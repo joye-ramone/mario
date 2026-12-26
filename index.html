@@ -749,13 +749,14 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v16</span>
+          <span class="ver-pill" id="title-version">v17</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
           <a href="./rules.html" class="btn btn-secondary" id="btn-title-rules">? Rules</a>
+          <button id="btn-title-settings" class="btn btn-secondary" type="button" aria-label="Settings" title="Settings" style="padding-left:12px; padding-right:12px;">⚙</button>
         </div>
         <div class="controls-hint">
           <span class="kbd">←</span><span class="kbd">→</span> Move ·
@@ -833,7 +834,7 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v16</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v17</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -862,7 +863,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v16';
+    const APP_VERSION = 'v17';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -916,7 +917,7 @@
           const nw = reg.installing;
           if (!nw) return;
           nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            if (nw.state === 'installed' && hadSwController) {
               if (manualUpdateCheck) applyUpdateReload();
               else showUpdateToast();
             }
@@ -6554,10 +6555,13 @@
     document.getElementById('btn-audio').addEventListener('click', toggleQuickMute);
 
     const modalSettings = document.getElementById('modal-settings');
-    document.getElementById('btn-settings').addEventListener('click', () => {
+    const openSettings = () => {
       if (game.mode === 'playing') setPaused(true);
       modalSettings.classList.remove('hidden');
-    });
+    };
+    document.getElementById('btn-settings').addEventListener('click', openSettings);
+    const btnTitleSettings = document.getElementById('btn-title-settings');
+    if (btnTitleSettings) btnTitleSettings.addEventListener('click', openSettings);
     document.getElementById('btn-close-settings').addEventListener('click', () => modalSettings.classList.add('hidden'));
     modalSettings.addEventListener('click', (e) => { if (e.target === modalSettings) modalSettings.classList.add('hidden'); });
 
