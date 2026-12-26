@@ -629,21 +629,46 @@
       .pad-btn.act-a { width: 74px; height: 74px; margin-bottom: 14px; }
     }
 
-    /* Handheld landscape mode: slim HUD, full-height canvas, floating thumb controls */
+    /* Handheld landscape mode: clean status-bar-safe HUD aligned over canvas, floating thumb controls */
     @media (orientation: landscape) and (max-height: 540px) {
+      .app-shell {
+        padding-top: max(24px, env(safe-area-inset-top, 0px));
+        padding-left: max(10px, env(safe-area-inset-left, 0px));
+        padding-right: max(10px, env(safe-area-inset-right, 0px));
+        padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+      }
       .hud-header {
         flex-wrap: nowrap;
-        max-width: 100%;
-        padding: 4px calc(10px + env(safe-area-inset-right, 0px)) 2px calc(10px + env(safe-area-inset-left, 0px));
+        width: 100%;
+        max-width: min(100%, 580px);
+        padding: 2px 4px 4px;
         gap: 6px;
+        align-items: center;
       }
+      .hud-left, .hud-right { gap: 5px; }
       .hud-brand { display: none !important; }
-      .hud-stats { flex: 0 1 auto; display: flex; gap: 6px; }
-      .stat-pill { flex-direction: row; gap: 5px; min-width: 0; padding: 3px 8px; border-radius: 8px; }
-      .stat-label { font-size: 9px; }
-      .stat-val { font-size: 12px; margin-top: 0; }
-      .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
-      .stage-wrap { flex: 1 1 auto; max-width: 100%; padding: 2px 6px 4px; }
+      .hud-stats {
+        flex: 0 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      .stat-pill {
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        height: 28px;
+        padding: 0 7px;
+        border-radius: 8px;
+        line-height: 1;
+      }
+      .stat-label { font-size: 8.5px; letter-spacing: 0.04em; }
+      .stat-val { font-size: 11.5px; margin-top: 0; }
+      .icon-btn { width: 30px; height: 28px; border-radius: 8px; }
+      .icon-btn svg { width: 15px; height: 15px; }
+      .stage-wrap { flex: 1 1 auto; max-width: 100%; padding: 2px 6px 2px; }
       .canvas-frame { height: 100%; width: auto; max-width: 100%; border-radius: 10px; }
       .overlay-card { padding: 12px 16px; max-width: 410px; }
       .title-logo { font-size: 20px; }
@@ -661,7 +686,7 @@
         margin-top: 0;
         border-top: none;
         background: transparent;
-        padding: 0 calc(14px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+        padding: 0 max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
         pointer-events: none;
       }
       .deck-utility-bar { display: none !important; }
@@ -749,7 +774,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v20</span>
+          <span class="ver-pill" id="title-version">v21</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
@@ -834,7 +859,7 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v20</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v21</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -863,7 +888,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v20';
+    const APP_VERSION = 'v21';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
