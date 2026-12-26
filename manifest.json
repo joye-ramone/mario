@@ -1,7 +1,7 @@
 {
   "name": "Super Mario — Offline Platformer",
   "short_name": "Super Mario",
-  "description": "Classic offline retro platformer with 4 handcrafted worlds, Super Mushroom, Fire Flower, Star power-ups, Koopa shells, castle boss, chiptune audio, and touch + keyboard controls.",
+  "description": "Classic offline retro platformer with 6 handcrafted NES-style worlds, bonus warp pipes, Super Mushroom, Fire Flower, Star power-ups, Koopa shells, castle bosses, chiptune audio, and touch + keyboard controls.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

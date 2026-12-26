@@ -853,6 +853,9 @@
       if (document.visibilityState === 'hidden') {
         flushSave();
         if (game.mode === 'playing') setPaused(true);
+        else AudioSys.stopMusic();
+      } else if (game.mode === 'pipe_anim' && save.music) {
+        AudioSys.startMusic(game.player && game.player.starTimer > 0 ? 'star' : activeTheme());
       }
     });
 
@@ -873,7 +876,7 @@
        2. RETRO 8-BIT WEB AUDIO SYNTHESIZER
        ===================================================================== */
     const AudioSys = (() => {
-      let ctx = null, musicTimer = null, stepIdx = 0, currentTrack = null;
+      let ctx = null, musicTimer = null, stepIdx = 0, currentTrack = null, noiseBuf = null;
 
       function ensureCtx() {
         if (!ctx) {
@@ -883,6 +886,15 @@
         }
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         return ctx;
+      }
+
+      function getNoiseBuffer(c) {
+        if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
+        const n = Math.max(1, Math.floor(c.sampleRate * 0.25));
+        noiseBuf = c.createBuffer(1, n, c.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return noiseBuf;
       }
 
       function tone(freq, dur, type = 'square', vol = 0.08, delay = 0, slideTo = null) {
@@ -905,15 +917,13 @@
         if (!save.sfx) return;
         const c = ensureCtx();
         if (!c) return;
-        const n = Math.max(1, Math.floor(c.sampleRate * dur));
-        const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-        const src = c.createBufferSource(); src.buffer = buf;
+        const src = c.createBufferSource();
+        src.buffer = getNoiseBuffer(c);
         const gain = c.createGain(), t0 = c.currentTime + delay;
         gain.gain.setValueAtTime(vol, t0);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
         src.connect(gain); gain.connect(c.destination);
-        src.start(t0);
+        src.start(t0); src.stop(t0 + dur + 0.02);
       }
 
       const sfx = {
@@ -1874,7 +1884,7 @@
         enemies.push({ type: 'goomba', x: 51 * 16, y: 11 * 16 }, { type: 'goomba', x: 53 * 16, y: 11 * 16 });
         pipe(g, 57, 8, false, plants);
         // Enterable pipe #4 -> secret underground coin room -> exits at pipe col 163!
-        warpPipes.push({ col: 57, topRow: 8, exitCol: 163, exitRow: 9 });
+        warpPipes.push({ col: 57, topRow: 8, exitCol: 163, exitRow: 10 });
 
         // Classic hidden 1-UP block right before first pit!
         set(g, 64, 7, '1');
@@ -1959,7 +1969,7 @@
         set(g, 80, 8, 'o'); set(g, 81, 7, 'o'); set(g, 82, 8, 'o');
         pipe(g, 92, 9, true, plants);
         pipe(g, 100, 8, false, plants);
-        warpPipes.push({ col: 100, topRow: 8, exitCol: 115, exitRow: 9 });
+        warpPipes.push({ col: 100, topRow: 8, exitCol: 115, exitRow: 10 });
         enemies.push({ type: 'goomba', x: 96 * 16, y: 11 * 16 }, { type: 'koopa', color: 'green', x: 106 * 16, y: 10 * 16 });
         pipe(g, 110, 9, true, plants);
         pipe(g, 115, 10, false, plants); // Exit from bonus room
@@ -2145,7 +2155,7 @@
 
         // Enterable pipe -> bonus room -> exits at col 158
         pipe(g, 53, 9, false, plants);
-        warpPipes.push({ col: 53, topRow: 9, exitCol: 158, exitRow: 9 });
+        warpPipes.push({ col: 53, topRow: 9, exitCol: 158, exitRow: 10 });
 
         // Pit 1 (57..59) + Hammer Bro Twin Brick Arena!
         set(g, 57, 8, 'o'); set(g, 58, 7, 'o'); set(g, 59, 8, 'o');
@@ -2244,7 +2254,22 @@
        5. INPUT MANAGER (KEYBOARD + MULTI-TOUCH POINTER GAMEPAD)
        ===================================================================== */
     const keys = { left: false, right: false, down: false, jump: false, run: false };
+    const kbKeys = { left: false, right: false, down: false, jump: false, run: false };
+    const touchKeys = { left: false, right: false, down: false, jump: false, run: false };
+    const KEY_NAMES = ['left', 'right', 'down', 'jump', 'run'];
     let jumpBufferTimer = 0, fireBufferTimer = 0;
+
+    function syncMergedKeys() {
+      for (let i = 0; i < KEY_NAMES.length; i++) {
+        const k = KEY_NAMES[i];
+        const next = kbKeys[k] || touchKeys[k];
+        if (next && !keys[k]) {
+          if (k === 'jump') jumpBufferTimer = 0.13;
+          if (k === 'run') fireBufferTimer = 0.12;
+        }
+        keys[k] = next;
+      }
+    }
 
     const keyMap = {
       ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left',
@@ -2269,35 +2294,35 @@
       if ((e.code === 'Enter' || k === 'Enter') && game.mode === 'title') { startNewRun(selectedWorldIdx); e.preventDefault(); return; }
       const mapped = keyMap[e.code] || keyMap[k];
       if (mapped) {
-        if (!keys[mapped]) {
-          if (mapped === 'jump') jumpBufferTimer = 0.13;
-          if (mapped === 'run') fireBufferTimer = 0.12;
-        }
-        keys[mapped] = true;
+        kbKeys[mapped] = true;
+        syncMergedKeys();
         if (['Space', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
       }
     });
-    window.addEventListener('keyup', (e) => { const m = keyMap[e.code] || keyMap[e.key || '']; if (m) keys[m] = false; });
-    window.addEventListener('blur', () => { keys.left = keys.right = keys.down = keys.jump = keys.run = false; });
+    window.addEventListener('keyup', (e) => {
+      const m = keyMap[e.code] || keyMap[e.key || ''];
+      if (m) { kbKeys[m] = false; syncMergedKeys(); }
+    });
 
+    const padBtns = Array.from(document.querySelectorAll('.pad-btn'));
     const activePointers = new Map();
     function recomputeTouchKeys() {
-      const touched = { left: false, right: false, down: false, jump: false, run: false };
-      for (const k of activePointers.values()) touched[k] = true;
-      ['left', 'right', 'down', 'jump', 'run'].forEach((k) => {
-        if (touched[k] && !keys[k]) {
-          if (k === 'jump') jumpBufferTimer = 0.13;
-          if (k === 'run') fireBufferTimer = 0.12;
-        }
-        keys[k] = touched[k];
-      });
-      document.querySelectorAll('.pad-btn').forEach((btn) => btn.classList.toggle('pressed', touched[btn.dataset.key]));
+      touchKeys.left = touchKeys.right = touchKeys.down = touchKeys.jump = touchKeys.run = false;
+      for (const k of activePointers.values()) touchKeys[k] = true;
+      syncMergedKeys();
+      for (let i = 0; i < padBtns.length; i++) padBtns[i].classList.toggle('pressed', touchKeys[padBtns[i].dataset.key]);
     }
-    document.querySelectorAll('.pad-btn').forEach((btn) => {
+    window.addEventListener('blur', () => {
+      for (let i = 0; i < KEY_NAMES.length; i++) kbKeys[KEY_NAMES[i]] = false;
+      activePointers.clear();
+      recomputeTouchKeys();
+    });
+    padBtns.forEach((btn) => {
       const k = btn.dataset.key;
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault(); AudioSys.ensureCtx();
-        btn.setPointerCapture(e.pointerId); activePointers.set(e.pointerId, k); recomputeTouchKeys();
+        try { btn.setPointerCapture(e.pointerId); } catch {}
+        activePointers.set(e.pointerId, k); recomputeTouchKeys();
       });
       const rel = (e) => { if (activePointers.has(e.pointerId)) { activePointers.delete(e.pointerId); recomputeTouchKeys(); } };
       btn.addEventListener('pointerup', rel); btn.addEventListener('pointercancel', rel); btn.addEventListener('lostpointercapture', rel);
@@ -2320,6 +2345,8 @@
     let VIEW_W = 384;
     const VIEW_H = 224;
     const TILE = 16;
+    let needsRender = true;
+    function markDirty() { needsRender = true; }
 
     const canvas = document.getElementById('game-canvas');
     const canvasFrame = document.querySelector('.canvas-frame');
@@ -2334,6 +2361,7 @@
         canvas.width = VIEW_W;
         canvas.height = VIEW_H;
         ctx.imageSmoothingEnabled = false;
+        markDirty();
       }
       if (canvasFrame) canvasFrame.style.aspectRatio = `${VIEW_W} / ${VIEW_H}`;
     }
@@ -2381,6 +2409,8 @@
     }
 
     function spawnParticles(x, y, color, count = 6, speed = 75) {
+      const MAX_PARTICLES = 120;
+      if (game.particles.length >= MAX_PARTICLES) game.particles.splice(0, Math.min(count, game.particles.length));
       for (let i = 0; i < count; i++) {
         const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5, spd = speed * (0.5 + Math.random() * 0.7);
         game.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45, size: 3 + Math.random() * 2, color, life: 0.45 + Math.random() * 0.25, grav: 380 });
@@ -2486,6 +2516,19 @@
       if (r >= 0 && r < area.height && c >= 0 && c < area.width) area.grid[r][c] = ch;
     }
     const aabb = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const aabbRect = (a, bx, by, bw, bh) => a.x < bx + bw && a.x + a.w > bx && a.y < by + bh && a.y + a.h > by;
+
+    function canStandHeight(p, targetH) {
+      const nextY = p.y + p.h - targetH;
+      const cL = Math.floor((p.x + 1) / TILE), cR = Math.floor((p.x + p.w - 1.01) / TILE);
+      const rT = Math.floor((nextY + 1) / TILE), rB = Math.floor((p.y + p.h - 0.01) / TILE);
+      for (let r = rT; r <= rB; r++) {
+        for (let c = cL; c <= cR; c++) {
+          if (isSolidTile(getTile(c, r))) return false;
+        }
+      }
+      return true;
+    }
 
     function flipEnemy(e, pts = 100) {
       e.dead = true; e.flipped = true; e.vy = -185; e.vx = (e.x < game.player.x ? -55 : 55);
@@ -2495,6 +2538,12 @@
     function hitBlockFromBelow(c, r) {
       const ch = getTile(c, r), p = game.player, bx = c * TILE + 8, by = r * TILE;
       game.bumps.push({ c, r, timer: 0.14 });
+      // Classic NES rule: bumping a block collects any floating coin resting directly above it!
+      if (r > 0 && getTile(c, r - 1) === 'o') {
+        setTile(c, r - 1, '.');
+        addCoin(bx, by - 12);
+        game.particles.push({ x: bx, y: by - 10, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true });
+      }
       if (!game.inBonusRoom) {
         const tx0 = c * TILE - 2, tx1 = (c + 1) * TILE + 2, ty = r * TILE;
         for (const e of game.enemies) if (!e.dead && e.type !== 'plant' && e.type !== 'boss' && e.x + e.w > tx0 && e.x < tx1 && Math.abs((e.y + e.h) - ty) < 8) flipEnemy(e, 100);
@@ -2523,7 +2572,7 @@
       if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
       if (p.power > 0) {
         p.power = p.power === 2 ? 1 : 0;
-        if (p.power === 0) { p.y += 10; p.h = 14; }
+        if (p.power === 0) { p.y += (p.h - 14); p.h = 14; p.ducking = false; }
         p.invulnTimer = 2.0; game.shakeTimer = 0.14; AudioSys.sfx.hurt(); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF6B6B', 8, 80);
       } else killPlayer();
     }
@@ -2539,6 +2588,7 @@
        7. FIXED-TIMESTEP UPDATE LOOP
        ===================================================================== */
     function update(dt) {
+      if (game.mode === 'paused' || game.mode === 'result') return;
       game.tick += dt;
       if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
 
@@ -2616,7 +2666,8 @@
     function triggerWarpPipeEnter(wp) {
       const p = game.player;
       game.mode = 'pipe_anim';
-      p.vx = 0; p.vy = 0; p.ducking = false;
+      if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      p.vx = 0; p.vy = 0;
       p.x = wp.col * TILE + 10;
       AudioSys.sfx.pipe();
       game.pipeAnim = {
@@ -2639,7 +2690,8 @@
       const p = game.player;
       const ex = game.bonusRoom.exitPipe;
       game.mode = 'pipe_anim';
-      p.vx = 0; p.vy = 0; p.ducking = false;
+      if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      p.vx = 0; p.vy = 0;
       p.x = ex.col * TILE + 10;
       AudioSys.sfx.pipe();
       game.pipeAnim = {
@@ -2648,15 +2700,18 @@
           game.inBonusRoom = false;
           game.bonusRoom = null;
           p.x = ex.destCol * TILE + 10;
-          p.y = ex.destRow * TILE + 14;
+          // Start cleanly hidden inside exit pipe top mouth (ex.destRow * TILE), rise exact p.h pixels smoothly!
+          const pipeTopY = ex.destRow * TILE;
+          p.y = pipeTopY;
           p.vx = 0; p.vy = 0;
           game.camX = Math.max(0, Math.min(game.level.width * TILE - VIEW_W, p.x - VIEW_W * 0.36));
           AudioSys.sfx.pipe();
           AudioSys.startMusic(p.starTimer > 0 ? 'star' : game.level.theme);
           game.pipeAnim = {
-            dir: 'up', timer: 0, duration: 0.55,
+            dir: 'up', timer: 0, duration: p.h / 42,
             onComplete: () => {
-              p.y = ex.destRow * TILE - p.h + 16;
+              p.y = pipeTopY - p.h;
+              p.onGround = true;
               game.mode = 'playing';
             }
           };
@@ -2698,10 +2753,27 @@
 
       if (p.power === 2 && fireBufferTimer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
         fireBufferTimer = 0; p.fireCooldown = 0.22; AudioSys.sfx.fireball();
-        game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + 8, w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2 });
+        game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2 });
       }
 
-      p.ducking = (p.power > 0 && p.onGround && keys.down);
+      // Real ducking hitbox (14px crouched vs 24px standing) with overhead ceiling clearance check
+      if (p.power > 0) {
+        const wantsDuck = p.onGround && keys.down;
+        if (wantsDuck && !p.ducking) {
+          p.y += (p.h - 14);
+          p.h = 14;
+          p.ducking = true;
+        } else if (!wantsDuck && p.ducking) {
+          if (canStandHeight(p, 24)) {
+            p.y -= (24 - p.h);
+            p.h = 24;
+            p.ducking = false;
+          }
+        }
+      } else {
+        p.ducking = false;
+      }
+
       const running = keys.run || p.starTimer > 0;
       const maxSpeed = running ? 162 : 108;
       const accel = p.onGround ? (running ? 560 : 440) : 340;
@@ -2732,21 +2804,25 @@
       p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
 
       const area = activeArea();
-      p.x += p.vx * dt;
-      if (p.x < 2) { p.x = 2; p.vx = 0; }
       const maxX = area.width * TILE - p.w - 2;
-      if (p.x > maxX) { p.x = maxX; p.vx = 0; }
-
-      const topR = Math.floor((p.y + 1) / TILE), botR = Math.floor((p.y + p.h - 0.01) / TILE);
-      if (p.vx > 0) {
-        const rightC = Math.floor((p.x + p.w - 0.01) / TILE);
-        for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(rightC, r))) { p.x = rightC * TILE - p.w; p.vx = 0; break; }
-      } else if (p.vx < 0) {
-        const leftC = Math.floor(p.x / TILE);
-        for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(leftC, r))) { p.x = (leftC + 1) * TILE; p.vx = 0; break; }
-      }
+      const resolveHoriz = (dx) => {
+        if (dx === 0) return;
+        p.x += dx;
+        if (p.x < 2) { p.x = 2; p.vx = 0; }
+        if (p.x > maxX) { p.x = maxX; p.vx = 0; }
+        const topR = Math.floor((p.y + 1) / TILE), botR = Math.floor((p.y + p.h - 0.01) / TILE);
+        if (dx > 0) {
+          const rightC = Math.floor((p.x + p.w - 0.01) / TILE);
+          for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(rightC, r))) { p.x = rightC * TILE - p.w; p.vx = 0; break; }
+        } else {
+          const leftC = Math.floor(p.x / TILE);
+          for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(leftC, r))) { p.x = (leftC + 1) * TILE; p.vx = 0; break; }
+        }
+      };
+      resolveHoriz(p.vx * dt);
 
       const prevBottom = p.y + p.h, prevTop = p.y;
+      const wasOnGround = p.onGround;
       p.y += p.vy * dt; p.onGround = false;
       const leftC = Math.floor((p.x + 1) / TILE), rightC = Math.floor((p.x + p.w - 1.01) / TILE);
 
@@ -2758,8 +2834,15 @@
         }
         if (!game.inBonusRoom) {
           for (const pl of game.level.platforms) {
-            if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && prevBottom <= pl.prevY + 4 && p.y + p.h >= pl.y) {
-              p.y = pl.y - p.h; p.x += (pl.x - pl.prevX); p.vy = 0; p.onGround = true; break;
+            const dyPl = Math.max(0, pl.y - pl.prevY);
+            const snapTol = wasOnGround ? (dyPl + 3) : 0;
+            if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && prevBottom <= pl.prevY + 4 && p.y + p.h >= pl.y - snapTol) {
+              p.y = pl.y - p.h;
+              p.vy = 0;
+              p.onGround = true;
+              const dxPl = pl.x - pl.prevX;
+              if (dxPl !== 0) resolveHoriz(dxPl);
+              break;
             }
           }
         }
@@ -2799,6 +2882,14 @@
 
     function updateItems(dt) {
       const p = game.player;
+      const growPlayerSafe = (targetPower) => {
+        if (p.power === 0) {
+          if (canStandHeight(p, 24)) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+          else { p.ducking = true; }
+          p.growTimer = 0.24;
+        }
+        p.power = Math.max(p.power, targetPower);
+      };
       for (let i = game.items.length - 1; i >= 0; i--) {
         const it = game.items[i];
         if (it.emerging) { it.y -= 24 * dt; if (it.y <= it.targetY) { it.y = it.targetY; it.emerging = false; } continue; }
@@ -2813,8 +2904,8 @@
         }
         if (it.y > VIEW_H + 32) { game.items.splice(i, 1); continue; }
         if (aabb(p, it)) {
-          if (it.type === 'mushroom') { if (p.power === 0) { p.power = 1; p.y -= 10; p.h = 24; p.growTimer = 0.24; } AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
-          else if (it.type === 'flower') { if (p.power === 0) { p.y -= 10; p.h = 24; p.growTimer = 0.24; } p.power = 2; AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
+          if (it.type === 'mushroom') { growPlayerSafe(1); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
+          else if (it.type === 'flower') { growPlayerSafe(2); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
           else if (it.type === 'star') { p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star'); addScore(1000, it.x + 7, it.y, 'STAR!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFD54F', 14, 110); }
           else if (it.type === 'oneup') { game.lives++; AudioSys.sfx.oneUp(); game.popups.push({ x: it.x + 7, y: it.y, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' }); spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85); }
           game.items.splice(i, 1);
@@ -2894,7 +2985,7 @@
         hm.x += hm.vx * dt;
         hm.y += hm.vy * dt;
         hm.rot += dt * 14;
-        if (aabb(p, { x: hm.x, y: hm.y, w: 9, h: 9 })) hurtPlayer();
+        if (aabbRect(p, hm.x, hm.y, 9, 9)) hurtPlayer();
         if (hm.y > VIEW_H + 24) game.hammers.splice(i, 1);
       }
     }
@@ -2913,7 +3004,7 @@
           else if (e.phase === 'rising') { e.y -= 32 * dt; if (e.y <= e.baseY - 19) { e.y = e.baseY - 19; e.phase = 'exposed'; e.timer = 1.5; } }
           else if (e.phase === 'exposed') { if (e.timer <= 0) { e.phase = 'lowering'; e.timer = 0.65; } }
           else if (e.phase === 'lowering') { e.y += 32 * dt; if (e.y >= e.baseY + 2) { e.y = e.baseY + 2; e.phase = 'hidden'; e.timer = 1.6; } }
-          if (e.phase !== 'hidden' && aabb(p, { x: e.x + 2, y: e.y + 2, w: e.w - 4, h: Math.max(4, e.baseY - e.y) })) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
+          if (e.phase !== 'hidden' && aabbRect(p, e.x + 2, e.y + 2, e.w - 4, Math.max(4, e.baseY - e.y))) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
           continue;
         }
 
@@ -2964,7 +3055,7 @@
               game.hammers.push({ x: e.x + 2, y: e.y - 4, vx: -95 - Math.random() * 35, vy: -225, rot: 0 });
             }
           }
-          if (aabb(p, { x: e.x + 3, y: e.y + 3, w: e.w - 6, h: e.h - 4 })) { if (p.starTimer > 0) flipEnemy(e, 5000); else hurtPlayer(); }
+          if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) { if (p.starTimer > 0) flipEnemy(e, 5000); else hurtPlayer(); }
           continue;
         }
 
@@ -3025,13 +3116,14 @@
       const p = game.player, lvl = game.level;
       for (const fb of lvl.fireBars) {
         fb.angle += fb.speed * dt;
+        const cosA = Math.cos(fb.angle), sinA = Math.sin(fb.angle);
         for (let k = 1; k <= fb.count; k++) {
-          if (aabb(p, { x: fb.x + Math.cos(fb.angle) * (k * 8.5) - 3.5, y: fb.y + Math.sin(fb.angle) * (k * 8.5) - 3.5, w: 7, h: 7 })) hurtPlayer();
+          if (aabbRect(p, fb.x + cosA * (k * 8.5) - 3.5, fb.y + sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
         }
       }
       for (const pd of lvl.podoboos) {
         if (pd.wait > 0) { pd.wait -= dt; if (pd.wait <= 0) { pd.y = pd.baseY; pd.vy = -315; } }
-        else { pd.vy += 470 * dt; pd.y += pd.vy * dt; if (pd.y >= pd.baseY && pd.vy > 0) { pd.y = pd.baseY; pd.wait = 1.1 + Math.random() * 0.9; } if (aabb(p, { x: pd.x - 5, y: pd.y - 5, w: 10, h: 10 })) hurtPlayer(); }
+        else { pd.vy += 470 * dt; pd.y += pd.vy * dt; if (pd.y >= pd.baseY && pd.vy > 0) { pd.y = pd.baseY; pd.wait = 1.1 + Math.random() * 0.9; } if (aabbRect(p, pd.x - 5, pd.y - 5, 10, 10)) hurtPlayer(); }
       }
       for (let i = game.bossFlames.length - 1; i >= 0; i--) {
         const bf = game.bossFlames[i]; bf.x += bf.vx * dt; bf.life -= dt;
@@ -3048,6 +3140,7 @@
       if (lvl.flagCol > 0) {
         const fx = lvl.flagCol * TILE + 6;
         if (p.x + p.w >= fx && p.x <= fx + 8 && p.y + p.h >= 3 * TILE) {
+          if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
           game.mode = 'flag_anim'; game.flagAnimPhase = 0; game.flagTimer = 0; p.x = fx - p.w + 4; p.vx = 0; p.vy = 0; p.facing = 1;
           AudioSys.stopMusic(); AudioSys.sfx.flagpole();
           const ratio = Math.max(0, Math.min(1, (11 * TILE - p.y) / (8 * TILE)));
@@ -3065,6 +3158,7 @@
         const mouthX = ex.col * TILE;
         const mouthTop = ex.topRow * TILE;
         if (p.x + p.w >= mouthX - 3 && p.x <= mouthX + 6 && p.y + p.h <= (ex.topRow + 2) * TILE + 2 && p.y >= mouthTop - 10 && (keys.right || p.vx > 0)) {
+          if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
           game.mode = 'pipe_anim';
           p.y = (ex.topRow + 2) * TILE - p.h;
           p.vx = 40; p.vy = 0; p.facing = 1; p.onGround = true; p.ducking = false;
@@ -3086,8 +3180,9 @@
           return;
         }
       }
-      if (lvl.axePos && aabb(p, { x: lvl.axePos.x, y: lvl.axePos.y, w: 14, h: 16 })) {
-        game.mode = 'axe_anim'; game.axeTimer = 0;
+      if (lvl.axePos && aabbRect(p, lvl.axePos.x, lvl.axePos.y, 14, 16)) {
+        if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+        game.mode = 'axe_anim'; game.axeTimer = 0; game.axeClearPlayed = false; game.axeGoalReached = false;
         const axeCol = Math.floor(lvl.axePos.x / TILE);
         game.bridgeCollapseCol = axeCol - 2;
         game.bridgeStartCol = axeCol - 19;
@@ -3178,15 +3273,23 @@
         game.bridgeCollapseCol--;
       }
       const boss = game.enemies.find((e) => e.type === 'boss');
-      if (boss && !boss.dead && game.bridgeCollapseCol < game.bridgeStartCol + 12) {
-        boss.vy += 520 * dt; boss.y += boss.vy * dt;
-        if (boss.y > 13 * TILE) {
-          boss.dead = true; boss.flipped = true;
-          addScore(5000, boss.x + 12, 10 * TILE, '+5000');
-          spawnParticles(boss.x + 12, 12.5 * TILE, '#FF7043', 18, 130); AudioSys.sfx.clear();
+      if (boss && !boss.dead) {
+        const bossCol = Math.floor((boss.x + boss.w / 2) / TILE);
+        if (bossCol > game.bridgeCollapseCol || game.bridgeCollapseCol < game.bridgeStartCol) {
+          boss.vy += 520 * dt; boss.y += boss.vy * dt;
+          if (boss.y > 13 * TILE) {
+            boss.dead = true; boss.flipped = true;
+            addScore(5000, boss.x + 12, 10 * TILE, '+5000');
+            spawnParticles(boss.x + 12, 12.5 * TILE, '#FF7043', 18, 130);
+            if (!game.axeClearPlayed) { game.axeClearPlayed = true; AudioSys.sfx.clear(); }
+          }
         }
       }
       if (game.bridgeCollapseCol < game.bridgeStartCol) {
+        if (!game.axeClearPlayed && (!boss || boss.dead)) {
+          game.axeClearPlayed = true;
+          AudioSys.sfx.clear();
+        }
         const p = game.player, goalX = (game.level.width - 14) * TILE;
         if (p.x < goalX) {
           p.facing = 1;
@@ -3199,9 +3302,13 @@
           } else {
             p.onGround = false;
           }
+          const maxCam = Math.max(0, game.level.width * TILE - VIEW_W);
+          const targetCam = Math.max(0, Math.min(maxCam, p.x - VIEW_W * 0.36));
+          game.camX += (targetCam - game.camX) * Math.min(1, dt * 6);
         } else {
           p.vx = 0;
-          if (game.axeTimer > 1.0) {
+          if (!game.axeGoalReached) { game.axeGoalReached = true; game.axeTimer = 0; }
+          if (game.axeTimer >= 0.9) {
             addScore(Math.floor(game.timeLeft) * 15);
             finishLevelSuccess();
           }
@@ -3434,84 +3541,89 @@
       'KKKKKKKKKKK.....',
     ];
 
-    function drawNesHill(x, groundY, big) {
+    function getNesHillCanvas(big) {
+      const key = big ? 'nes_hill_big' : 'nes_hill_sm';
+      let c = SPRITE_CACHE.get(key);
+      if (c) return c;
       const h = big ? 35 : 19;
       const w = big ? 80 : 48;
-      const cx = Math.floor(x + w / 2);
-      // Stepped 45-degree NES sloped hill with rounded pixel peak & crisp 2px black outline
+      const cx = Math.floor(w / 2);
+      c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
       for (let row = 0; row < h; row++) {
-        const y = groundY - h + row;
         const half = row < 2 ? 4 + row * 2 : (row < 4 ? 7 + (row - 2) * 2 : Math.min(w / 2, 10 + (row - 3)));
         const x0 = Math.floor(cx - half);
         const span = Math.floor(half * 2);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x0, y, span, 1);
+        g.fillStyle = '#000000';
+        g.fillRect(x0, row, span, 1);
         if (row >= 2 && span > 4) {
-          ctx.fillStyle = '#00A800';
-          ctx.fillRect(x0 + 2, y, span - 4, 1);
-          // Subtle NES highlight pixel along left inside slope
+          g.fillStyle = '#00A800';
+          g.fillRect(x0 + 2, row, span - 4, 1);
           if (row >= 3 && row % 2 === 1 && span > 8) {
-            ctx.fillStyle = '#80D010';
-            ctx.fillRect(x0 + 3, y, 1, 1);
+            g.fillStyle = '#80D010';
+            g.fillRect(x0 + 3, row, 1, 1);
           }
         }
       }
-      // Classic 1985 NES paired vertical black capsule markings inside hill
       const drawMarkPair = (sx, sy) => {
-        // Left capsule
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(sx, sy + 1, 2, 4);
-        ctx.fillRect(sx + 1, sy, 1, 6);
-        ctx.fillStyle = '#006800';
-        ctx.fillRect(sx + 2, sy + 1, 1, 4);
-        // Right capsule (staggered slightly like NES CHR hill tile)
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(sx + 5, sy + 3, 2, 4);
-        ctx.fillRect(sx + 6, sy + 2, 1, 6);
-        ctx.fillStyle = '#006800';
-        ctx.fillRect(sx + 7, sy + 3, 1, 4);
+        g.fillStyle = '#000000';
+        g.fillRect(sx, sy + 1, 2, 4); g.fillRect(sx + 1, sy, 1, 6);
+        g.fillStyle = '#006800';
+        g.fillRect(sx + 2, sy + 1, 1, 4);
+        g.fillStyle = '#000000';
+        g.fillRect(sx + 5, sy + 3, 2, 4); g.fillRect(sx + 6, sy + 2, 1, 6);
+        g.fillStyle = '#006800';
+        g.fillRect(sx + 7, sy + 3, 1, 4);
       };
       if (big) {
-        drawMarkPair(cx - 4, groundY - 27);
-        drawMarkPair(cx - 17, groundY - 13);
-        drawMarkPair(cx + 8, groundY - 13);
+        drawMarkPair(cx - 4, h - 27);
+        drawMarkPair(cx - 17, h - 13);
+        drawMarkPair(cx + 8, h - 13);
       } else {
-        drawMarkPair(cx - 4, groundY - 12);
+        drawMarkPair(cx - 4, h - 12);
       }
+      SPRITE_CACHE.set(key, c);
+      return c;
     }
+
+    function drawNesHill(x, groundY, big) {
+      const spr = getNesHillCanvas(big);
+      ctx.drawImage(spr, Math.floor(x), groundY - spr.height);
+    }
+
+    const SPR_SMALL_TREE = [
+      '.....KKKKKK.....',
+      '...KKWWWWWWKK...',
+      '..KWWWWWWWWWWK..',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWWSWWWWWWWWK.',
+      'KWWWSSWWWWWWWWWK',
+      'KWWWWWWWWWWWSWWK',
+      'KWWWWWWWWWWSSWWK',
+      'KWWWWWWWWWWWWWWK',
+      '.KWWWSWWWWWWWWK.',
+      '.KWWSSWWWWWSWWK.',
+      'KWWWWWWWWWSSWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWSSWWWWWWSSWWK',
+      '.KSSSSWWWWSSSSK.',
+      '..KSSSSSSSSSSK..',
+      '...KKKKKKKKKK...',
+    ];
+    const PAL_SMALL_TREE = { K: '#000000', W: '#80D010', S: '#00A800' };
 
     function drawNesSmallTree(x, groundY, tall) {
       const bx = Math.floor(x);
       const trunkH = tall ? 14 : 8;
       const topY = groundY - trunkH - 20;
-      // Trunk
       ctx.fillStyle = '#000000';
       ctx.fillRect(bx + 5, groundY - trunkH, 6, trunkH);
       ctx.fillStyle = '#C86818';
       ctx.fillRect(bx + 6, groundY - trunkH, 4, trunkH);
       ctx.fillStyle = '#FCBC3C';
       ctx.fillRect(bx + 6, groundY - trunkH, 1, trunkH);
-      // Iconic NES rounded foliage crown
-      const crown = [
-        '.....KKKKKK.....',
-        '...KKWWWWWWKK...',
-        '..KWWWWWWWWWWK..',
-        '.KWWWWWWWWWWWWK.',
-        '.KWWWSWWWWWWWWK.',
-        'KWWWSSWWWWWWWWWK',
-        'KWWWWWWWWWWWSWWK',
-        'KWWWWWWWWWWSSWWK',
-        'KWWWWWWWWWWWWWWK',
-        '.KWWWSWWWWWWWWK.',
-        '.KWWSSWWWWWSWWK.',
-        'KWWWWWWWWWSSWWWK',
-        'KWWWWWWWWWWWWWWK',
-        'KWWSSWWWWWWSSWWK',
-        '.KSSSSWWWWSSSSK.',
-        '..KSSSSSSSSSSK..',
-        '...KKKKKKKKKK...',
-      ];
-      drawMatrix('nsTree', crown, { K: '#000000', W: '#80D010', S: '#00A800' }, bx, topY + 3);
+      drawMatrix('nsTree', SPR_SMALL_TREE, PAL_SMALL_TREE, bx, topY + 3);
     }
 
     function drawNesFence(x, groundY, posts) {
@@ -3597,11 +3709,17 @@
       }
 
       // Draw non-pipe tiles
+      const hasBumps = game.bumps.length > 0;
       for (let r = 0; r < area.height; r++) for (let c = cStart; c <= cEnd; c++) {
         const ch = area.grid[r][c];
         if (ch === '.' || ch === '1' || ch === 'H' || ch === 'E' || '[]{}'.includes(ch)) continue;
         let bumpY = 0;
-        for (const b of game.bumps) if (b.c === c && b.r === r) bumpY = -Math.sin((b.timer / 0.14) * Math.PI) * 5;
+        if (hasBumps) {
+          for (let bi = 0; bi < game.bumps.length; bi++) {
+            const b = game.bumps[bi];
+            if (b.c === c && b.r === r) { bumpY = -Math.sin((b.timer / 0.14) * Math.PI) * 5; break; }
+          }
+        }
         drawTile(ch, c * TILE - camX, r * TILE + bumpY, pal, r, c, area, theme);
       }
 
@@ -3831,90 +3949,118 @@
       }
     }
 
+    const PAL_TREE_CANOPY = { K: '#000000', L: '#80D010', G: '#00A800', D: '#006800' };
+    const COIN_SEQ = [0, 0, 1, 2, 1, 0];
+    const COIN_PALS = [
+      { K: '#000000', Y: '#FCBC3C', H: '#FFF8C4', O: '#C84C0C' },
+      { K: '#000000', Y: '#FCE068', H: '#FFFFFF', O: '#C84C0C' },
+      { K: '#000000', Y: '#E49400', H: '#FCE068', O: '#C84C0C' },
+    ];
+
+    function getCachedTile(key, drawFn) {
+      let c = SPRITE_CACHE.get(key);
+      if (c) return c;
+      c = document.createElement('canvas');
+      c.width = TILE; c.height = TILE;
+      drawFn(c.getContext('2d'));
+      SPRITE_CACHE.set(key, c);
+      return c;
+    }
+
     function drawTile(ch, x, y, pal, r, c, area, theme) {
       x = Math.floor(x); y = Math.floor(y);
       if (ch === 'G') {
-        // Classic NES cobblestone ground tile!
-        ctx.fillStyle = pal.groundLine; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = pal.ground;
-        ctx.fillRect(x + 1, y + 1, 9, 7);
-        ctx.fillRect(x + 11, y + 1, 4, 7);
-        ctx.fillRect(x + 1, y + 9, 4, 6);
-        ctx.fillRect(x + 6, y + 9, 9, 6);
-        ctx.fillStyle = pal.groundHi;
-        ctx.fillRect(x + 1, y + 1, 8, 1); ctx.fillRect(x + 1, y + 1, 1, 6);
-        ctx.fillRect(x + 11, y + 1, 3, 1);
-        ctx.fillRect(x + 6, y + 9, 8, 1); ctx.fillRect(x + 6, y + 9, 1, 5);
+        const spr = getCachedTile('tG_' + theme, (g) => {
+          g.fillStyle = pal.groundLine; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = pal.ground;
+          g.fillRect(1, 1, 9, 7); g.fillRect(11, 1, 4, 7);
+          g.fillRect(1, 9, 4, 6); g.fillRect(6, 9, 9, 6);
+          g.fillStyle = pal.groundHi;
+          g.fillRect(1, 1, 8, 1); g.fillRect(1, 1, 1, 6);
+          g.fillRect(11, 1, 3, 1);
+          g.fillRect(6, 9, 8, 1); g.fillRect(6, 9, 1, 5);
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === 'B' || ch === 'C') {
-        ctx.fillStyle = pal.brick; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = pal.brickLine;
-        ctx.fillRect(x, y + 7, TILE, 1); ctx.fillRect(x, y + 15, TILE, 1);
-        ctx.fillRect(x + 7, y, 1, 7); ctx.fillRect(x + 15, y, 1, 7);
-        ctx.fillRect(x + 3, y + 8, 1, 7); ctx.fillRect(x + 11, y + 8, 1, 7);
-        ctx.fillStyle = pal.brickHi;
-        ctx.fillRect(x, y, 7, 1); ctx.fillRect(x + 8, y, 7, 1);
-        ctx.fillRect(x + 4, y + 8, 7, 1);
+        const spr = getCachedTile('tB_' + theme, (g) => {
+          g.fillStyle = pal.brick; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = pal.brickLine;
+          g.fillRect(0, 7, TILE, 1); g.fillRect(0, 15, TILE, 1);
+          g.fillRect(7, 0, 1, 7); g.fillRect(15, 0, 1, 7);
+          g.fillRect(3, 8, 1, 7); g.fillRect(11, 8, 1, 7);
+          g.fillStyle = pal.brickHi;
+          g.fillRect(0, 0, 7, 1); g.fillRect(8, 0, 7, 1);
+          g.fillRect(4, 8, 7, 1);
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === '?' || ch === 'M' || ch === 'S') {
         const pulse = Math.floor(game.tick * 5) % 4;
-        const gold = ['#FCBC3C', '#E49400', '#B86400', '#E49400'][pulse];
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = gold; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-        ctx.fillStyle = '#FCE0A8'; ctx.fillRect(x + 1, y + 1, TILE - 3, 1); ctx.fillRect(x + 1, y + 1, 1, TILE - 3);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x + 2, y + 2, 1, 1); ctx.fillRect(x + 13, y + 2, 1, 1);
-        ctx.fillRect(x + 2, y + 13, 1, 1); ctx.fillRect(x + 13, y + 13, 1, 1);
-        // Classic shadowed '?'
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x + 6, y + 4, 6, 2); ctx.fillRect(x + 10, y + 6, 2, 3); ctx.fillRect(x + 8, y + 8, 3, 2); ctx.fillRect(x + 8, y + 12, 2, 2);
-        ctx.fillStyle = '#8C3400';
-        ctx.fillRect(x + 5, y + 3, 6, 2); ctx.fillRect(x + 9, y + 5, 2, 3); ctx.fillRect(x + 7, y + 7, 3, 2); ctx.fillRect(x + 7, y + 11, 2, 2);
+        const spr = getCachedTile('tQ_' + pulse, (g) => {
+          const gold = ['#FCBC3C', '#E49400', '#B86400', '#E49400'][pulse];
+          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = gold; g.fillRect(1, 1, TILE - 2, TILE - 2);
+          g.fillStyle = '#FCE0A8'; g.fillRect(1, 1, TILE - 3, 1); g.fillRect(1, 1, 1, TILE - 3);
+          g.fillStyle = '#000000';
+          g.fillRect(2, 2, 1, 1); g.fillRect(13, 2, 1, 1);
+          g.fillRect(2, 13, 1, 1); g.fillRect(13, 13, 1, 1);
+          g.fillRect(6, 4, 6, 2); g.fillRect(10, 6, 2, 3); g.fillRect(8, 8, 3, 2); g.fillRect(8, 12, 2, 2);
+          g.fillStyle = '#8C3400';
+          g.fillRect(5, 3, 6, 2); g.fillRect(9, 5, 2, 3); g.fillRect(7, 7, 3, 2); g.fillRect(7, 11, 2, 2);
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === 'U') {
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#8C5838'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x + 2, y + 2, 2, 2); ctx.fillRect(x + 12, y + 2, 2, 2);
-        ctx.fillRect(x + 2, y + 12, 2, 2); ctx.fillRect(x + 12, y + 12, 2, 2);
+        const spr = getCachedTile('tU', (g) => {
+          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = '#8C5838'; g.fillRect(1, 1, TILE - 2, TILE - 2);
+          g.fillStyle = '#000000';
+          g.fillRect(2, 2, 2, 2); g.fillRect(12, 2, 2, 2);
+          g.fillRect(2, 12, 2, 2); g.fillRect(12, 12, 2, 2);
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === 'X') {
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = pal.stone; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-        ctx.fillStyle = pal.brickHi; ctx.fillRect(x + 1, y + 1, TILE - 3, 2); ctx.fillRect(x + 1, y + 1, 2, TILE - 3);
-        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x + 2, y + TILE - 3, TILE - 3, 2); ctx.fillRect(x + TILE - 3, y + 2, 2, TILE - 3);
+        const spr = getCachedTile('tX_' + theme, (g) => {
+          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = pal.stone; g.fillRect(1, 1, TILE - 2, TILE - 2);
+          g.fillStyle = pal.brickHi; g.fillRect(1, 1, TILE - 3, 2); g.fillRect(1, 1, 2, TILE - 3);
+          g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(2, TILE - 3, TILE - 3, 2); g.fillRect(TILE - 3, 2, 2, TILE - 3);
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === 'K' || ch === 'k') {
-        // Bill Blaster cannon head & base!
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = '#262A34'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-        ctx.fillStyle = '#94A3B8'; ctx.fillRect(x + 2, y + 2, 3, TILE - 4);
-        if (ch === 'K') {
-          // Skull emblem + cannon ports
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(x + 5, y + 4, 6, 5);
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(x + 6, y + 5, 1, 2); ctx.fillRect(x + 9, y + 5, 1, 2);
-          ctx.fillStyle = '#E2E8F0';
-          ctx.fillRect(x, y + 3, 2, 10); ctx.fillRect(x + 14, y + 3, 2, 10);
-        } else {
-          ctx.fillStyle = '#475569'; ctx.fillRect(x + 6, y + 2, 6, TILE - 4);
-        }
+        const spr = getCachedTile('tBl_' + ch, (g) => {
+          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
+          g.fillStyle = '#262A34'; g.fillRect(1, 1, TILE - 2, TILE - 2);
+          g.fillStyle = '#94A3B8'; g.fillRect(2, 2, 3, TILE - 4);
+          if (ch === 'K') {
+            g.fillStyle = '#FFFFFF'; g.fillRect(5, 4, 6, 5);
+            g.fillStyle = '#000000'; g.fillRect(6, 5, 1, 2); g.fillRect(9, 5, 1, 2);
+            g.fillStyle = '#E2E8F0'; g.fillRect(0, 3, 2, 10); g.fillRect(14, 3, 2, 10);
+          } else {
+            g.fillStyle = '#475569'; g.fillRect(6, 2, 6, TILE - 4);
+          }
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === '=') {
         if (theme === 'castle') {
-          // Castle Boss Arena elevated iron/stone walkway
-          ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, 10);
-          ctx.fillStyle = '#787C88'; ctx.fillRect(x, y + 1, TILE, 8);
-          ctx.fillStyle = '#BCBEC8'; ctx.fillRect(x, y + 1, TILE, 2);
-          ctx.fillStyle = '#383C46'; ctx.fillRect(x, y + 7, TILE, 2);
-          ctx.fillStyle = '#181820'; ctx.fillRect(x + 2, y + 4, 2, 2); ctx.fillRect(x + 12, y + 4, 2, 2);
+          const spr = getCachedTile('tEq_castle', (g) => {
+            g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, 10);
+            g.fillStyle = '#787C88'; g.fillRect(0, 1, TILE, 8);
+            g.fillStyle = '#BCBEC8'; g.fillRect(0, 1, TILE, 2);
+            g.fillStyle = '#383C46'; g.fillRect(0, 7, TILE, 2);
+            g.fillStyle = '#181820'; g.fillRect(2, 4, 2, 2); g.fillRect(12, 4, 2, 2);
+          });
+          ctx.drawImage(spr, x, y);
           return;
         }
         // Classic 1985 NES World 1-3 Lush Green Leafy Treetop Canopy (16x16 flush with trunk below!)
@@ -3922,22 +4068,25 @@
         const hasR = area && c < area.width - 1 && area.grid[r][c + 1] === '=';
         const spr = !hasL ? SPR_TREE_L : (!hasR ? SPR_TREE_R : SPR_TREE_M);
         const key = !hasL ? 'trL' : (!hasR ? 'trR' : 'trM');
-        drawMatrix(key, spr, { K: '#000000', L: '#80D010', G: '#00A800', D: '#006800' }, x, y);
+        drawMatrix(key, spr, PAL_TREE_CANOPY, x, y);
         return;
       }
       if (ch === 'T') {
-        // Classic 1985 NES Bowser Bridge (golden suspension rail + underside chain links)
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, 10);
-        ctx.fillStyle = '#FCBC3C'; ctx.fillRect(x, y + 1, TILE, 2);
-        ctx.fillStyle = '#FFF4B8'; ctx.fillRect(x, y + 1, TILE, 1);
-        ctx.fillStyle = '#C86818'; ctx.fillRect(x, y + 3, TILE, 2);
-        ctx.fillStyle = '#782800'; ctx.fillRect(x + 7, y + 1, 1, 4); ctx.fillRect(x + 15, y + 1, 1, 4);
-        for (const lx of [x + 1, x + 9]) {
-          ctx.fillStyle = '#FCBC3C'; ctx.fillRect(lx, y + 5, 6, 1);
-          ctx.fillStyle = '#E49400'; ctx.fillRect(lx + 1, y + 6, 4, 2);
-          ctx.fillStyle = '#984000'; ctx.fillRect(lx + 2, y + 8, 2, 2);
-          ctx.fillStyle = '#000000'; ctx.fillRect(lx + 2, y + 6, 2, 1);
-        }
+        // Classic 1985 NES Bowser Bridge (cached golden suspension rail + underside chain links)
+        const spr = getCachedTile('tBridge', (g) => {
+          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, 10);
+          g.fillStyle = '#FCBC3C'; g.fillRect(0, 1, TILE, 2);
+          g.fillStyle = '#FFF4B8'; g.fillRect(0, 1, TILE, 1);
+          g.fillStyle = '#C86818'; g.fillRect(0, 3, TILE, 2);
+          g.fillStyle = '#782800'; g.fillRect(7, 1, 1, 4); g.fillRect(15, 1, 1, 4);
+          for (const lx of [1, 9]) {
+            g.fillStyle = '#FCBC3C'; g.fillRect(lx, 5, 6, 1);
+            g.fillStyle = '#E49400'; g.fillRect(lx + 1, 6, 4, 2);
+            g.fillStyle = '#984000'; g.fillRect(lx + 2, 8, 2, 2);
+            g.fillStyle = '#000000'; g.fillRect(lx + 2, 6, 2, 1);
+          }
+        });
+        ctx.drawImage(spr, x, y);
         // Classic NES diagonal steel bridge chain on rightmost intact bridge tile leading up to the Axe!
         if (area && c < area.width - 1 && area.grid[r][c + 1] !== 'T') {
           for (let k = 0; k < 8; k++) {
@@ -3950,26 +4099,26 @@
         return;
       }
       if ('[]{}'.includes(ch)) {
-        const isTop = ch === '[' || ch === ']', isLeft = ch === '[' || ch === '{', px = isTop ? x : (isLeft ? x + 2 : x), pw = isTop ? TILE : TILE - 2;
-        ctx.fillStyle = '#000000'; ctx.fillRect(px, y, pw, TILE);
-        ctx.fillStyle = '#00A800'; ctx.fillRect(px + (isLeft ? 1 : 0), y + (isTop ? 1 : 0), pw - 1, TILE - (isTop ? 2 : 0));
-        if (isLeft) {
-          ctx.fillStyle = '#80D010'; ctx.fillRect(px + 2, y + (isTop ? 2 : 0), 5, TILE - (isTop ? 3 : 0));
-          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px + 4, y + (isTop ? 2 : 0), 2, TILE - (isTop ? 3 : 0));
-        } else {
-          ctx.fillStyle = '#006800'; ctx.fillRect(px + pw - 6, y + (isTop ? 2 : 0), 5, TILE - (isTop ? 3 : 0));
-          ctx.fillStyle = '#80D010'; ctx.fillRect(px + 1, y + (isTop ? 2 : 0), 2, TILE - (isTop ? 3 : 0));
-        }
+        const spr = getCachedTile('tPipe_' + ch, (g) => {
+          const isTop = ch === '[' || ch === ']', isLeft = ch === '[' || ch === '{', px = isTop ? 0 : (isLeft ? 2 : 0), pw = isTop ? TILE : TILE - 2;
+          g.fillStyle = '#000000'; g.fillRect(px, 0, pw, TILE);
+          g.fillStyle = '#00A800'; g.fillRect(px + (isLeft ? 1 : 0), isTop ? 1 : 0, pw - 1, TILE - (isTop ? 2 : 0));
+          if (isLeft) {
+            g.fillStyle = '#80D010'; g.fillRect(px + 2, isTop ? 2 : 0, 5, TILE - (isTop ? 3 : 0));
+            g.fillStyle = '#FFFFFF'; g.fillRect(px + 4, isTop ? 2 : 0, 2, TILE - (isTop ? 3 : 0));
+          } else {
+            g.fillStyle = '#006800'; g.fillRect(px + pw - 6, isTop ? 2 : 0, 5, TILE - (isTop ? 3 : 0));
+            g.fillStyle = '#80D010'; g.fillRect(px + 1, isTop ? 2 : 0, 2, TILE - (isTop ? 3 : 0));
+          }
+        });
+        ctx.drawImage(spr, x, y);
         return;
       }
       if (ch === 'o') {
-        const seq = [0, 0, 1, 2, 1, 0];
-        const cf = seq[Math.floor(game.tick * 7 + c * 0.35) % seq.length];
+        const cf = COIN_SEQ[Math.floor(game.tick * 7 + c * 0.35) % COIN_SEQ.length];
         const shim = Math.floor(game.tick * 4) % 3;
-        const gold = ['#FCBC3C', '#FCE068', '#E49400'][shim];
-        const hi = ['#FFF8C4', '#FFFFFF', '#FCE068'][shim];
         const bob = Math.sin(game.tick * 4 + c) * 1.1;
-        drawMatrix(`coin_${cf}_${shim}`, SPR_COIN[cf], { K: '#000000', Y: gold, H: hi, O: '#C84C0C' }, x + 2, y + 1 + bob);
+        drawMatrix(`coin_${cf}_${shim}`, SPR_COIN[cf], COIN_PALS[shim], x + 2, y + 1 + bob);
         return;
       }
       if (ch === 'L') {
@@ -3999,52 +4148,15 @@
       ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x + 12, fy + 3, 5, 3);
     }
 
-    function drawFlagpoleAndCastle(x) {
-      const fx = Math.floor(x);
-      // Classic NES Green Flagpole + Pixel-Art Finial Ball
-      ctx.fillStyle = '#000000'; ctx.fillRect(fx + 5, 3 * TILE, 6, 8 * TILE);
-      ctx.fillStyle = '#00A800'; ctx.fillRect(fx + 6, 3 * TILE, 4, 8 * TILE);
-      ctx.fillStyle = '#80D010'; ctx.fillRect(fx + 6, 3 * TILE, 2, 8 * TILE);
-      // Pixel-art green finial ball at top (10x10)
-      const by = 3 * TILE - 5;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(fx + 5, by, 6, 10); ctx.fillRect(fx + 3, by + 2, 10, 6); ctx.fillRect(fx + 4, by + 1, 8, 8);
-      ctx.fillStyle = '#00A800';
-      ctx.fillRect(fx + 5, by + 1, 6, 8); ctx.fillRect(fx + 4, by + 2, 8, 6);
-      ctx.fillStyle = '#80D010';
-      ctx.fillRect(fx + 5, by + 2, 3, 3);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(fx + 6, by + 2, 1, 1);
-
-      // Crisp Pixel-Art Flag Pennant (white triangle with black outline & green emblem)
-      const fy = Math.floor(game.flagY);
-      for (let r = 0; r < 16; r++) {
-        const dist = Math.abs(r - 7.5);
-        const w = Math.max(1, Math.round(16 - dist * 2));
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(fx + 6 - w - 1, fy + r, w + 1, 1);
-        if (r >= 1 && r <= 14 && w > 2) {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(fx + 6 - w + 1, fy + r, w - 1, 1);
-        }
-      }
-      ctx.fillStyle = '#00A800';
-      ctx.fillRect(fx - 3, fy + 5, 5, 6);
-      ctx.fillStyle = '#80D010';
-      ctx.fillRect(fx - 2, fy + 6, 3, 4);
-
-      // Flagpole Beveled Stone Base Block
-      ctx.fillStyle = '#000000'; ctx.fillRect(fx, 11 * TILE, 16, 16);
-      ctx.fillStyle = '#C84C0C'; ctx.fillRect(fx + 1, 11 * TILE + 1, 14, 14);
-      ctx.fillStyle = '#FCBCB0'; ctx.fillRect(fx + 1, 11 * TILE + 1, 13, 2); ctx.fillRect(fx + 1, 11 * TILE + 1, 2, 13);
-      ctx.fillStyle = '#782400'; ctx.fillRect(fx + 13, 11 * TILE + 2, 2, 13); ctx.fillRect(fx + 2, 11 * TILE + 13, 13, 2);
-
-      // Authentic 1985 NES 5-Tile x 5-Tile (80x80px) Brick Masonry End Castle!
-      // Centered cleanly on doorX (flagCol * 16 + 88 -> cx = flagCol * 16 + 48, width = 80)
-      const cx = fx + 48, cy = 12 * TILE - 80;
+    function getEndCastleCanvas() {
+      let c = SPRITE_CACHE.get('nes_end_castle');
+      if (c) return c;
+      c = document.createElement('canvas');
+      c.width = 80; c.height = 80;
+      const g = c.getContext('2d');
       const drawBrickArea = (bx, by, bw, bh) => {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(bx, by, bw, bh);
+        g.fillStyle = '#000000';
+        g.fillRect(bx, by, bw, bh);
         const rows = Math.ceil(bh / 8);
         for (let rr = 0; rr < rows; rr++) {
           const ry = by + rr * 8;
@@ -4056,86 +4168,105 @@
             const x1 = Math.min(bx + bw - 1, rx + 8);
             const cw = x1 - x0;
             if (cw <= 0) continue;
-            ctx.fillStyle = '#C84C0C';
-            ctx.fillRect(x0, ry + 1, cw, rh);
-            ctx.fillStyle = '#FCBCB0';
-            ctx.fillRect(x0, ry + 1, cw, 1);
-            ctx.fillRect(x0, ry + 1, 1, Math.max(1, rh - 1));
+            g.fillStyle = '#C84C0C';
+            g.fillRect(x0, ry + 1, cw, rh);
+            g.fillStyle = '#FCBCB0';
+            g.fillRect(x0, ry + 1, cw, 1);
+            g.fillRect(x0, ry + 1, 1, Math.max(1, rh - 1));
           }
         }
       };
+      // Upper 3-Tile Keep Tower
+      drawBrickArea(16, 8, 48, 24);
+      g.fillStyle = '#000000'; g.fillRect(16, 7, 48, 2);
+      const upperM = [16, 34, 52];
+      for (let i = 0; i < upperM.length; i++) {
+        const mx = upperM[i];
+        if (i < upperM.length - 1) {
+          g.fillStyle = '#000000'; g.fillRect(mx + 12, 4, 6, 4);
+          g.fillStyle = '#782400'; g.fillRect(mx + 13, 5, 4, 2);
+        }
+        drawBrickArea(mx, 0, 12, 8);
+      }
+      for (const wx of [21, 49]) {
+        g.fillStyle = '#782400'; g.fillRect(wx - 1, 12, 12, 16);
+        g.fillStyle = '#000000';
+        g.fillRect(wx + 3, 13, 4, 1); g.fillRect(wx + 2, 14, 6, 1);
+        g.fillRect(wx + 1, 15, 8, 2); g.fillRect(wx, 17, 10, 11);
+        g.fillStyle = '#FCBCB0'; g.fillRect(wx - 1, 28, 12, 1);
+      }
+      // Lower 5-Tile Fortress Base
+      drawBrickArea(0, 40, 80, 40);
+      g.fillStyle = '#000000'; g.fillRect(0, 39, 80, 2);
+      for (let i = 0; i < 5; i++) {
+        const mx = i * 17;
+        if (i < 4) {
+          g.fillStyle = '#000000'; g.fillRect(mx + 12, 35, 5, 5);
+          g.fillStyle = '#782400'; g.fillRect(mx + 13, 36, 3, 3);
+        }
+        drawBrickArea(mx, 32, 12, 8);
+      }
+      // Centered Arched Doorway
+      const dx = 32, dy = 48;
+      g.fillStyle = '#782400';
+      g.fillRect(dx + 4, dy - 1, 8, 2); g.fillRect(dx + 2, dy + 1, 12, 2); g.fillRect(dx - 1, dy + 4, 18, 28);
+      g.fillStyle = '#000000';
+      g.fillRect(dx + 5, dy, 6, 1); g.fillRect(dx + 3, dy + 1, 10, 1);
+      g.fillRect(dx + 2, dy + 2, 12, 2); g.fillRect(dx + 1, dy + 4, 14, 2); g.fillRect(dx, dy + 6, 16, 26);
+      SPRITE_CACHE.set('nes_end_castle', c);
+      return c;
+    }
 
-      // 1. Victory Star Flag (rises behind top tower when Mario enters castle!)
-      if ((game.mode === 'flag_anim' && game.flagAnimPhase === 3) || game.mode === 'level_clear') {
+    function drawFlagpoleAndCastle(x) {
+      const fx = Math.floor(x);
+      if (fx + 140 < 0 || fx - 24 > VIEW_W) return;
+      // Classic NES Green Flagpole + Pixel-Art Finial Ball
+      ctx.fillStyle = '#000000'; ctx.fillRect(fx + 5, 3 * TILE, 6, 8 * TILE);
+      ctx.fillStyle = '#00A800'; ctx.fillRect(fx + 6, 3 * TILE, 4, 8 * TILE);
+      ctx.fillStyle = '#80D010'; ctx.fillRect(fx + 6, 3 * TILE, 2, 8 * TILE);
+      const by = 3 * TILE - 5;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(fx + 5, by, 6, 10); ctx.fillRect(fx + 3, by + 2, 10, 6); ctx.fillRect(fx + 4, by + 1, 8, 8);
+      ctx.fillStyle = '#00A800';
+      ctx.fillRect(fx + 5, by + 1, 6, 8); ctx.fillRect(fx + 4, by + 2, 8, 6);
+      ctx.fillStyle = '#80D010'; ctx.fillRect(fx + 5, by + 2, 3, 3);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(fx + 6, by + 2, 1, 1);
+
+      // Crisp Pixel-Art Flag Pennant
+      const fy = Math.floor(game.flagY);
+      for (let r = 0; r < 16; r++) {
+        const dist = Math.abs(r - 7.5);
+        const w = Math.max(1, Math.round(16 - dist * 2));
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(fx + 6 - w - 1, fy + r, w + 1, 1);
+        if (r >= 1 && r <= 14 && w > 2) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(fx + 6 - w + 1, fy + r, w - 1, 1);
+        }
+      }
+      ctx.fillStyle = '#00A800'; ctx.fillRect(fx - 3, fy + 5, 5, 6);
+      ctx.fillStyle = '#80D010'; ctx.fillRect(fx - 2, fy + 6, 3, 4);
+
+      // Flagpole Beveled Stone Base Block
+      ctx.fillStyle = '#000000'; ctx.fillRect(fx, 11 * TILE, 16, 16);
+      ctx.fillStyle = '#C84C0C'; ctx.fillRect(fx + 1, 11 * TILE + 1, 14, 14);
+      ctx.fillStyle = '#FCBCB0'; ctx.fillRect(fx + 1, 11 * TILE + 1, 13, 2); ctx.fillRect(fx + 1, 11 * TILE + 1, 2, 13);
+      ctx.fillStyle = '#782400'; ctx.fillRect(fx + 13, 11 * TILE + 2, 2, 13); ctx.fillRect(fx + 2, 11 * TILE + 13, 13, 2);
+
+      // Cached 80x80 NES Brick Castle + Victory Star Flag
+      const cx = fx + 48, cy = 12 * TILE - 80;
+      if ((game.mode === 'flag_anim' && game.flagAnimPhase === 3) || (game.mode === 'result' && game.lastResultWon)) {
         ctx.fillStyle = '#000000'; ctx.fillRect(cx + 39, cy - 18, 2, 18);
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx + 31, cy - 17, 16, 11);
         ctx.fillStyle = '#000000';
         ctx.fillRect(cx + 30, cy - 18, 18, 1); ctx.fillRect(cx + 30, cy - 6, 18, 1);
         ctx.fillRect(cx + 30, cy - 18, 1, 13); ctx.fillRect(cx + 47, cy - 18, 1, 13);
-        // Little red star emblem inside victory flag
         ctx.fillStyle = '#E52521';
         ctx.fillRect(cx + 38, cy - 15, 2, 7);
         ctx.fillRect(cx + 35, cy - 13, 8, 2);
         ctx.fillRect(cx + 36, cy - 11, 6, 2);
       }
-
-      // 2. Upper 3-Tile Keep Tower (48x32px at cx+16..cx+64, cy..cy+32)
-      drawBrickArea(cx + 16, cy + 8, 48, 24);
-      // Upper battlements (3 symmetric raised brick merlons flush across 48px tower)
-      ctx.fillStyle = '#000000'; ctx.fillRect(cx + 16, cy + 7, 48, 2);
-      const upperM = [16, 34, 52];
-      for (let i = 0; i < upperM.length; i++) {
-        const mx = cx + upperM[i];
-        if (i < upperM.length - 1) {
-          ctx.fillStyle = '#000000'; ctx.fillRect(mx + 12, cy + 4, 6, 4);
-          ctx.fillStyle = '#782400'; ctx.fillRect(mx + 13, cy + 5, 4, 2);
-        }
-        drawBrickArea(mx, cy, 12, 8);
-      }
-      // Classic NES Left & Right Arched Castle Windows in Upper Keep (pixel-stepped arches!)
-      for (const wx of [cx + 21, cx + 49]) {
-        // Subtle bevel frame
-        ctx.fillStyle = '#782400';
-        ctx.fillRect(wx - 1, cy + 12, 12, 16);
-        // Stepped black pixel arch window (10x14)
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(wx + 3, cy + 13, 4, 1);
-        ctx.fillRect(wx + 2, cy + 14, 6, 1);
-        ctx.fillRect(wx + 1, cy + 15, 8, 2);
-        ctx.fillRect(wx, cy + 17, 10, 11);
-        // Sill highlight
-        ctx.fillStyle = '#FCBCB0';
-        ctx.fillRect(wx - 1, cy + 28, 12, 1);
-      }
-
-      // 3. Lower 5-Tile Fortress Base (80x48px at cx..cx+80, cy+32..cy+80)
-      drawBrickArea(cx, cy + 40, 80, 40);
-      // Crisp lower parapet horizontal ledge band
-      ctx.fillStyle = '#000000'; ctx.fillRect(cx, cy + 39, 80, 2);
-      // 5 Symmetric Lower Battlement Merlons flush across 80px wall (0, 17, 34, 51, 68)
-      for (let i = 0; i < 5; i++) {
-        const mx = cx + i * 17;
-        if (i < 4) {
-          ctx.fillStyle = '#000000'; ctx.fillRect(mx + 12, cy + 35, 5, 5);
-          ctx.fillStyle = '#782400'; ctx.fillRect(mx + 13, cy + 36, 3, 3);
-        }
-        drawBrickArea(mx, cy + 32, 12, 8);
-      }
-
-      // 4. Iconic Centered Arched Castle Doorway (16x32px at cx+32..cx+48, cy+48..cy+80)
-      const dx = cx + 32, dy = cy + 48;
-      // Darkened brick arch rim
-      ctx.fillStyle = '#782400';
-      ctx.fillRect(dx + 4, dy - 1, 8, 2);
-      ctx.fillRect(dx + 2, dy + 1, 12, 2);
-      ctx.fillRect(dx - 1, dy + 4, 18, 28);
-      // Pure black stepped Roman arch doorway
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(dx + 5, dy, 6, 1);
-      ctx.fillRect(dx + 3, dy + 1, 10, 1);
-      ctx.fillRect(dx + 2, dy + 2, 12, 2);
-      ctx.fillRect(dx + 1, dy + 4, 14, 2);
-      ctx.fillRect(dx, dy + 6, 16, 26);
+      ctx.drawImage(getEndCastleCanvas(), cx, cy);
     }
 
     function drawAxe(x, y) {
@@ -4291,26 +4422,27 @@
       }
     }
 
+    const MARIO_PAL_NORM = { R: '#E52521', B: '#1D4ED8', S: '#FCBC74', H: '#78350F', Y: '#FCBC3C', K: '#000000' };
+    const MARIO_PAL_FIRE = { R: '#FFFFFF', B: '#E52521', S: '#FCBC74', H: '#944818', Y: '#FCBC3C', K: '#000000' };
+    const MARIO_PAL_STARS = [
+      { R: '#FFD54F', B: '#00A800', S: '#FFFFFF', H: '#C84C0C', Y: '#FF5252', K: '#000000' },
+      { R: '#38BDF8', B: '#E52521', S: '#FFD54F', H: '#1E3A8A', Y: '#FFFFFF', K: '#000000' },
+      { R: '#4ADE80', B: '#F59E0B', S: '#FFFFFF', H: '#065F46', Y: '#EF4444', K: '#000000' },
+      { R: '#F472B6', B: '#38BDF8', S: '#FEF08A', H: '#831843', Y: '#FFFFFF', K: '#000000' },
+    ];
+
     function drawMario(p, camX) {
       if (p.invulnTimer > 0 && Math.floor(game.tick * 22) % 2 === 0) return;
       const x = Math.floor(p.x - camX) - 2, y = Math.floor(p.y);
       const big = p.power > 0, fire = p.power === 2;
 
       let palKey = fire ? 'fire' : 'norm';
-      let pal = fire
-        ? { R: '#FFFFFF', B: '#E52521', S: '#FCBC74', H: '#944818', Y: '#FCBC3C', K: '#000000' }
-        : { R: '#E52521', B: '#1D4ED8', S: '#FCBC74', H: '#78350F', Y: '#FCBC3C', K: '#000000' };
+      let pal = fire ? MARIO_PAL_FIRE : MARIO_PAL_NORM;
 
       if (p.starTimer > 0) {
         const idx = Math.floor(game.tick * 18) % 4;
         palKey = 'star_' + idx;
-        const sets = [
-          { R: '#FFD54F', B: '#00A800', S: '#FFFFFF', H: '#C84C0C', Y: '#FF5252', K: '#000000' },
-          { R: '#38BDF8', B: '#E52521', S: '#FFD54F', H: '#1E3A8A', Y: '#FFFFFF', K: '#000000' },
-          { R: '#4ADE80', B: '#F59E0B', S: '#FFFFFF', H: '#065F46', Y: '#EF4444', K: '#000000' },
-          { R: '#F472B6', B: '#38BDF8', S: '#FEF08A', H: '#831843', Y: '#FFFFFF', K: '#000000' },
-        ];
-        pal = sets[idx];
+        pal = MARIO_PAL_STARS[idx];
       }
 
       const flipX = p.facing < 0;
@@ -4326,7 +4458,7 @@
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
-        const sy = big ? (y + 8) : (y - 2);
+        const sy = y + p.h - 16;
         drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
@@ -4335,7 +4467,9 @@
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
-        drawMatrix(`mb_${palKey}_${frame}`, MARIO_BIG[frame], pal, x, y, flipX, false);
+        // Align visible boot soles flush with hitbox bottom (duck boots end at row 13; standing at row 20)
+        const sy = p.ducking ? y : (y + 3);
+        drawMatrix(`mb_${palKey}_${frame}`, MARIO_BIG[frame], pal, x, sy, flipX, false);
       }
     }
 
@@ -4348,18 +4482,38 @@
     const hudTime  = document.getElementById('hud-time');
     const hudLives = document.getElementById('hud-lives');
     const hudPower = document.getElementById('hud-power');
+    const hudCache = { score: -1, coins: -1, world: '', time: -1, lives: -1, power: '' };
 
     function updateHud() {
-      hudScore.textContent = String(game.score).padStart(6, '0');
-      hudCoins.textContent = String(game.coins).padStart(2, '0');
-      hudWorld.textContent = (game.level ? game.level.code : WORLD_META[selectedWorldIdx].code) + (game.loopCount > 0 ? '+' : '');
-      hudTime.textContent = String(Math.ceil(game.timeLeft));
-      hudLives.textContent = `×${Math.max(0, game.lives)}`;
+      if (game.score !== hudCache.score) {
+        hudCache.score = game.score;
+        hudScore.textContent = String(game.score).padStart(6, '0');
+      }
+      if (game.coins !== hudCache.coins) {
+        hudCache.coins = game.coins;
+        hudCoins.textContent = String(game.coins).padStart(2, '0');
+      }
+      const worldStr = (game.level ? game.level.code : WORLD_META[selectedWorldIdx].code) + (game.loopCount > 0 ? '+' : '');
+      if (worldStr !== hudCache.world) {
+        hudCache.world = worldStr;
+        hudWorld.textContent = worldStr;
+      }
+      const timeVal = Math.ceil(game.timeLeft);
+      if (timeVal !== hudCache.time) {
+        hudCache.time = timeVal;
+        hudTime.textContent = String(timeVal);
+      }
+      const livesVal = Math.max(0, game.lives);
+      if (livesVal !== hudCache.lives) {
+        hudCache.lives = livesVal;
+        hudLives.textContent = `×${livesVal}`;
+      }
       if (hudPower && game.player) {
-        if (game.player.starTimer > 0) hudPower.textContent = '★ STAR';
-        else if (game.player.power === 2) hudPower.textContent = 'FIRE';
-        else if (game.player.power === 1) hudPower.textContent = 'SUPER';
-        else hudPower.textContent = 'SMALL';
+        const powerStr = game.player.starTimer > 0 ? '★ STAR' : (game.player.power === 2 ? 'FIRE' : (game.player.power === 1 ? 'SUPER' : 'SMALL'));
+        if (powerStr !== hudCache.power) {
+          hudCache.power = powerStr;
+          hudPower.textContent = powerStr;
+        }
       }
     }
 
@@ -4394,6 +4548,7 @@
           game.level = buildLevel(selectedWorldIdx);
           game.inBonusRoom = false;
           game.camX = 0;
+          markDirty();
           renderWorldGrid();
           updateHud();
         });
@@ -4402,6 +4557,7 @@
 
     function showTitleScreen() {
       game.mode = 'title';
+      game.lastResultWon = false;
       AudioSys.stopMusic();
       game.inBonusRoom = false;
       game.level = buildLevel(selectedWorldIdx);
@@ -4410,6 +4566,7 @@
       hideAllOverlays();
       renderWorldGrid();
       document.getElementById('overlay-title').classList.remove('hidden');
+      markDirty();
       updateHud();
     }
 
@@ -4418,14 +4575,16 @@
         game.mode = 'paused'; AudioSys.stopMusic();
         document.getElementById('pause-world-name').textContent = `World ${game.level.code} · ${game.level.name}`;
         document.getElementById('overlay-pause').classList.remove('hidden');
+        markDirty();
       } else if (!paused && game.mode === 'paused') {
         game.mode = 'playing'; document.getElementById('overlay-pause').classList.add('hidden');
         AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+        markDirty();
       }
     }
 
     function showResultScreen(won, stars = 0) {
-      game.mode = 'result'; AudioSys.stopMusic(); hideAllOverlays();
+      game.mode = 'result'; game.lastResultWon = !!won; AudioSys.stopMusic(); hideAllOverlays();
       const btnPrim = document.getElementById('btn-res-primary');
       document.getElementById('res-score').textContent = game.score.toLocaleString();
       document.getElementById('res-coins').textContent = String(game.levelCoins);
@@ -4449,6 +4608,7 @@
         btnPrim.onclick = () => startNewRun(game.worldIdx);
       }
       document.getElementById('overlay-result').classList.remove('hidden');
+      markDirty();
     }
 
     function syncAudioUI() {
@@ -4531,7 +4691,8 @@
     document.getElementById('tog-sfx').addEventListener('click', () => { save.sfx = !save.sfx; syncAudioUI(); flushSave(); });
     document.getElementById('tog-music').addEventListener('click', () => {
       save.music = !save.music;
-      if (!save.music) AudioSys.stopMusic(); else if (game.mode === 'playing') AudioSys.startMusic(activeTheme());
+      if (!save.music) AudioSys.stopMusic();
+      else if (game.mode === 'playing') AudioSys.startMusic(game.player && game.player.starTimer > 0 ? 'star' : activeTheme());
       syncAudioUI(); flushSave();
     });
     document.getElementById('tog-touch').addEventListener('click', () => {
@@ -4554,9 +4715,16 @@
     function frame(now) {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-      accum += dt;
-      while (accum >= STEP) { update(STEP); accum -= STEP; }
-      render();
+      const idleStatic = (game.mode === 'paused' || game.mode === 'result');
+      if (!idleStatic) {
+        accum += dt;
+        while (accum >= STEP) { update(STEP); accum -= STEP; }
+        render();
+        needsRender = false;
+      } else {
+        accum = 0;
+        if (needsRender) { render(); needsRender = false; }
+      }
       requestAnimationFrame(frame);
     }
 
