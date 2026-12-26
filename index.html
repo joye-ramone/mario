@@ -1657,62 +1657,142 @@
       '.KKKK......KKKK.',
     ];
 
-    // 28×26 King Koopa Boss (2 frames: walk + open-jaw roar!)
+    // 32×32 Authentic 1985 NES King Koopa (Bowser) Boss (2 frames: stalking + open-jaw fire roar!)
     const SPR_BOSS_1 = [
-      '.......KK....KK.............',
-      '......KWWK..KWWK..KKK.......',
-      '.....KGGWWKKGGWWKKRRRK......',
-      '....KGGGGGGGGGGGGKRRRRK.....',
-      '...KGGKKRGGGGGGGGGKKKKKK....',
-      '..KGGWWKKGGGGGGGGKKGGGGKK...',
-      '.KGGWWWKGGGGGGGGGKKGDDGGKK..',
-      '.KGGGGGGGGGGGGGGGKKGGGGGGWK.',
-      '.KGGWWWWKGGGGYYYYKKGDDGGWWK.',
-      '..KKKKKKGGGGYYYYYKKGGGGGGKK.',
-      '....KGGGGGGGYYYYYKKGDDGGGWK.',
-      '.....KGGGGGGYYYYYKKGGGGGGWWK',
-      '.....KGGGGGYYYYYYKKGDDGGGKK.',
-      '....KWWGGGGYYYYYYKKGGGGGGWK.',
-      '...KWWWGGGGYYYYYYKKGDDGGWWK.',
-      '...KGGGGGGGYYYYYYKKGGGGGGKK.',
-      '....KGGGGGGYYYYYYKKGDDGGWK..',
-      '.....KGGGGGYYYYYYKKGGGGWWK..',
-      '.....KGGGGGYYYYYYYKKGGGKK...',
-      '......KGGGGYYYYYYYYKKKKK....',
-      '......KGGGGGGYYYYYYGGGK.....',
-      '.....KGGGGGGGGGGGGGGGGK.....',
-      '....KGGGGGG....GGGGGGK......',
-      '....KGGGGG......GGGGGK......',
-      '...KWWGGGG.....KWWGGGGK.....',
-      '..KKKKKKKK.....KKKKKKKK.....',
+      '......WW........WW..............',
+      '.....WWW.......WWW..............',
+      '.....WWWW.....WWWW..............',
+      '......WWWW...WWWRR..............',
+      '.......GGWW.WWGRRRR.............',
+      '....GGGGGGGGGGGRRRRR............',
+      '...GGGGGGRRRGGGGRRRR............',
+      '..GLLLLGWWKRRGGGGGG....WW.......',
+      '.GLLLLLGWWKWGGGGGGWW..WWW.......',
+      '.GLLLLLLWWWGGGGGGWGGWWWWW.......',
+      'GLLLLLLLLGGGGGGGWGGDDGGW........',
+      'GLLKLLLLLGGGGGGWGGDDDDGGWW......',
+      'GLLLLWWKGGGGGGWGGDDGGDDGGWWW....',
+      '.KKKKWWKGGYYYWGGDDDDDDDDGGW.....',
+      '..KYYYYKKYYYYWGGDDGGDDGGDGWW....',
+      '...KKKKGGYYYYWGGDDDDDDDDGGWWW...',
+      '...WW.KGGYOOYWGGDDGGDDGGDGW.....',
+      '..WWGGGGGYYYYWGGDDDDDDDDGGWW....',
+      '..WGKGGGGYOOYWGGDDGGDDGGDGWWW...',
+      '...KKGGGGYYYYWGGDDDDDDDDGGW.....',
+      '.....KGGGYOOYWGGDDGGDDGGGW......',
+      '.....KGGGYYYYWGGDDDDDDDDW.......',
+      '......KGGYOOYWWGGDDGGDDW........',
+      '......KGGYYYYKWWGGGGGGW.........',
+      '......KGGGYYYYKKWWWWWWGGW.......',
+      '.....KGGGGGGYYYYYGGGGGGGGW......',
+      '....KGGGGGGGGGGGGGGGGGKKGGWW....',
+      '...KGGGGGGK...KGGGGGGK..KGGWW...',
+      '...KGGGGGK.....KGGGGGK...KKK....',
+      '..KWWGGGGK.....KWWGGGGK.........',
+      '.KWWGGGGGK....KWWGGGGGK.........',
+      '.KKKKKKKKK....KKKKKKKKK.........',
     ];
     const SPR_BOSS_2 = [
-      '.......KK....KK.............',
-      '......KWWK..KWWK..KKK.......',
-      '.....KGGWWKKGGWWKKRRRK......',
-      '....KGGGGGGGGGGGGKRRRRK.....',
-      '...KGGKKRGGGGGGGGGKKKKKK....',
-      '..KGGWWKKGGGGGGGGKKGGGGKK...',
-      '.KGGWWWKGGGGGGGGGKKGDDGGKK..',
-      '.KGGGGGGGGGGGGGGGKKGGGGGGWK.',
-      '.KGGWW..KGGGGYYYYKKGDDGGWWK.',
-      '.KGGWWKKGGGGYYYYYKKGGGGGGKK.',
-      '..KKKKKGGGGGYYYYYKKGDDGGGWK.',
-      '.....KGGGGGGYYYYYKKGGGGGGWWK',
-      '.....KGGGGGYYYYYYKKGDDGGGKK.',
-      '...KWWWGGGGYYYYYYKKGGGGGGWK.',
-      '..KWWWWGGGGYYYYYYKKGDDGGWWK.',
-      '...KGGGGGGGYYYYYYKKGGGGGGKK.',
-      '....KGGGGGGYYYYYYKKGDDGGWK..',
-      '.....KGGGGGYYYYYYKKGGGGWWK..',
-      '.....KGGGGGYYYYYYYKKGGGKK...',
-      '......KGGGGYYYYYYYYKKKKK....',
-      '......KGGGGGGYYYYYYGGGK.....',
-      '.....KGGGGGGGGGGGGGGGGK.....',
-      '.....KGGGGGG..GGGGGGK.......',
-      '.....KGGGGG....GGGGGK.......',
-      '....KWWGGGG...KWWGGGGK......',
-      '...KKKKKKKK...KKKKKKKK......',
+      '......WW........WW..............',
+      '.....WWW.......WWW..............',
+      '.....WWWW.....WWWW..............',
+      '......WWWW...WWWRR..............',
+      '.......GGWW.WWGRRRR.............',
+      '....GGGGGGGGGGGRRRRR............',
+      '...GGGGGGRRRGGGGRRRR............',
+      '..GLLLLGWWKRRGGGGGG....WW.......',
+      '.GLLLLLGWWKWGGGGGGWW..WWW.......',
+      '.GLLLLLLWWWGGGGGGWGGWWWWW.......',
+      'GLLLLLLLLGGGGGGGWGGDDGGW........',
+      'GLLWWLLWWGGGGGGWGGDDDDGGWW......',
+      'GLLWWKRRKGGGGGWGGDDGGDDGGWWW....',
+      '.KKKKRYYKGGYYWGGDDDDDDDDGGW.....',
+      '....KRRYKYYYYWGGDDGGDDGGDGWW....',
+      '..KWWKKKKYYYYWGGDDDDDDDDGGWWW...',
+      '.KYYYYYGGYOOYWGGDDGGDDGGDGW.....',
+      '.WWKKKKGGYYYYWGGDDDDDDDDGGWW....',
+      'WWGGGGGGGYOOYWGGDDGGDDGGDGWWW...',
+      '.WK..KGGGYYYYWGGDDDDDDDDGGW.....',
+      '.....KGGGYOOYWGGDDGGDDGGGW......',
+      '.....KGGGYYYYWGGDDDDDDDDW.......',
+      '......KGGYOOYWWGGDDGGDDW........',
+      '......KGGYYYYKWWGGGGGGW.........',
+      '......KGGGYYYYKKWWWWWWGGW.......',
+      '.....KGGGGGGYYYYYGGGGGGGGW......',
+      '.....KGGGGGGGGGGGGGGGGKKGGWW....',
+      '.....KGGGGGGK.KGGGGGGK..KGGWW...',
+      '.....KGGGGGK...KGGGGGK...KKK....',
+      '....KWWGGGGK...KWWGGGGK.........',
+      '...KWWGGGGGK..KWWGGGGGK.........',
+      '...KKKKKKKKK..KKKKKKKKK.........',
+    ];
+
+    // 24×10 Flickering NES Boss Fire Breath (2 frames)
+    const SPR_BOSS_FLAME_1 = [
+      '.........RR...RR........',
+      '......RRRYYRRR..R...R...',
+      '....RRYYYYYYOORR..RR....',
+      '..RRYYWWWWWYYYOOORRR..R.',
+      '.RYYWWWWWWWWYYYYOOORRR..',
+      '.RYYWWWWWWWWYYYYOOORRR..',
+      '..RRYYWWWWWYYYOOORRR..R.',
+      '....RRYYYYYYOORR..RR....',
+      '......RRRYYRRR..R...R...',
+      '.........RR...RR........',
+    ];
+    const SPR_BOSS_FLAME_2 = [
+      '.......RR...RR....R.....',
+      '.....RRYYYYR..RR........',
+      '...RRYYYYYYOOORR...RR...',
+      '.RRYYWWWWWWYYYYOORRR....',
+      'RYYWWWWWWWWWYYYYOOORRR.R',
+      'RYYWWWWWWWWWYYYYOOORRR.R',
+      '.RRYYWWWWWWYYYYOORRR....',
+      '...RRYYYYYYOOORR...RR...',
+      '.....RRYYYYR..RR........',
+      '.......RR...RR....R.....',
+    ];
+
+    // 16×16 Classic NES Shimmering Castle Battle-Axe
+    const SPR_AXE = [
+      '....KKKKKK......',
+      '..KKWWYYYYKK....',
+      '.KWWYYYYYOOYK...',
+      'KWWYYYYYOOKKKK..',
+      'KWWYYYYYOKTTTK..',
+      'KWWYYYYYOKTTTK..',
+      'KWWYYYYYOKTTTK..',
+      '.KWWYYYYOKTTTK..',
+      '..KKWYYOOKTTTK..',
+      '....KKKK.KTTTK..',
+      '.........KTTTK..',
+      '.........KTTTK..',
+      '.........KTTTK..',
+      '.........KOOOK..',
+      '........KKOOOKK.',
+      '........KKKKKKK.',
+    ];
+
+    // 8×8 Rotating NES Player Fireball (2 spin frames + flip = 4 smooth frames)
+    const SPR_FIREBALL_1 = [
+      '..RRRR..',
+      '.ROYYOR.',
+      'ROYWWYOR',
+      'RYYWWYRR',
+      'ROYYYYOR',
+      '.ROYYOR.',
+      '..RRRR..',
+      '........',
+    ];
+    const SPR_FIREBALL_2 = [
+      '...RR...',
+      '.RROORR.',
+      '.ROWWYR.',
+      'ROYWWYOR',
+      'ROYYYYOR',
+      '.ROOORR.',
+      '..RRRR..',
+      '........',
     ];
 
     /* =====================================================================
@@ -3644,12 +3724,13 @@
         if (game.level) drawHazards(game.level, camX);
       }
 
-      // Draw Player Fireballs
+      // Draw Player Fireballs (4-frame rotating NES flame orb!)
       for (const fb of game.fireballs) {
-        const fx = Math.floor(fb.x - camX), fy = Math.floor(fb.y);
-        const phase = Math.floor(game.tick * 18) % 2;
-        ctx.fillStyle = '#FF3D00'; ctx.fillRect(fx, fy, 6, 6);
-        ctx.fillStyle = phase ? '#FFEB3B' : '#FFFFFF'; ctx.fillRect(fx + 1, fy + 1, 4, 4);
+        const fx = Math.floor(fb.x - camX) - 1, fy = Math.floor(fb.y) - 1;
+        const spin = Math.floor(game.tick * 22) % 4;
+        const spr = (spin % 2 === 0) ? SPR_FIREBALL_1 : SPR_FIREBALL_2;
+        const palFb = { R: '#D82800', O: '#FC7400', Y: '#FCBC3C', W: '#FFFFFF' };
+        drawMatrix('pfb_' + (spin % 2), spr, palFb, fx, fy, spin >= 2, spin === 1 || spin === 2);
       }
 
       // Draw Mario (normal foreground)
@@ -3845,10 +3926,27 @@
         return;
       }
       if (ch === 'T') {
-        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, 9);
-        ctx.fillStyle = '#D97706'; ctx.fillRect(x + 1, y + 1, TILE - 2, 4);
-        ctx.fillStyle = '#FEF08A'; ctx.fillRect(x + 2, y + 2, TILE - 4, 2);
-        ctx.fillStyle = '#92400E'; ctx.fillRect(x + 4, y + 5, 2, 4); ctx.fillRect(x + 11, y + 5, 2, 4);
+        // Classic 1985 NES Bowser Bridge (golden suspension rail + underside chain links)
+        ctx.fillStyle = '#000000'; ctx.fillRect(x, y, TILE, 10);
+        ctx.fillStyle = '#FCBC3C'; ctx.fillRect(x, y + 1, TILE, 2);
+        ctx.fillStyle = '#FFF4B8'; ctx.fillRect(x, y + 1, TILE, 1);
+        ctx.fillStyle = '#C86818'; ctx.fillRect(x, y + 3, TILE, 2);
+        ctx.fillStyle = '#782800'; ctx.fillRect(x + 7, y + 1, 1, 4); ctx.fillRect(x + 15, y + 1, 1, 4);
+        for (const lx of [x + 1, x + 9]) {
+          ctx.fillStyle = '#FCBC3C'; ctx.fillRect(lx, y + 5, 6, 1);
+          ctx.fillStyle = '#E49400'; ctx.fillRect(lx + 1, y + 6, 4, 2);
+          ctx.fillStyle = '#984000'; ctx.fillRect(lx + 2, y + 8, 2, 2);
+          ctx.fillStyle = '#000000'; ctx.fillRect(lx + 2, y + 6, 2, 1);
+        }
+        // Classic NES diagonal steel bridge chain on rightmost intact bridge tile leading up to the Axe!
+        if (area && c < area.width - 1 && area.grid[r][c + 1] !== 'T') {
+          for (let k = 0; k < 8; k++) {
+            const cxp = x + 6 + k * 2, cyp = y - 1 - k * 2;
+            ctx.fillStyle = '#BCBEC8'; ctx.fillRect(cxp, cyp, 3, 3);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cxp, cyp, 2, 1);
+            ctx.fillStyle = '#484C5C'; ctx.fillRect(cxp + 1, cyp + 1, 1, 1);
+          }
+        }
         return;
       }
       if ('[]{}'.includes(ch)) {
@@ -3875,10 +3973,19 @@
         return;
       }
       if (ch === 'L') {
-        const wave = Math.sin(game.tick * 5 + c * 0.9) * 2;
-        ctx.fillStyle = '#C81D00'; ctx.fillRect(x, y + 2 + wave, TILE, TILE);
-        ctx.fillStyle = '#FF5722'; ctx.fillRect(x, y + 1 + wave, TILE, 5);
-        ctx.fillStyle = '#FFEA00'; ctx.fillRect(x + 2, y + 2 + wave, 6, 2);
+        // Classic 1985 NES animated double-crest castle lava waves
+        const shift = Math.floor(game.tick * 12) % 8;
+        ctx.fillStyle = '#C81D00'; ctx.fillRect(x, y + 3, TILE, TILE);
+        ctx.fillStyle = '#E52521'; ctx.fillRect(x, y + 4, TILE, 5);
+        for (let wx = 0; wx < TILE; wx += 8) {
+          const sx = x + ((wx + shift) % TILE);
+          ctx.fillStyle = '#D82800';
+          ctx.fillRect(sx, y + 2, 6, 3);
+          ctx.fillStyle = '#FC7400';
+          ctx.fillRect(sx + 1, y + 1, 4, 2);
+          ctx.fillStyle = '#FCBC3C';
+          ctx.fillRect(sx + 2, y + 1, 2, 1);
+        }
       }
     }
 
@@ -4032,11 +4139,13 @@
     }
 
     function drawAxe(x, y) {
-      const bob = Math.sin(game.tick * 7) * 2;
-      ctx.fillStyle = '#000000'; ctx.fillRect(x, y + bob, 13, 10); ctx.fillRect(x + 4, y + 8 + bob, 5, 9);
-      ctx.fillStyle = '#92400E'; ctx.fillRect(x + 5, y + 6 + bob, 3, 10);
-      ctx.fillStyle = '#FCBC3C'; ctx.fillRect(x + 1, y + 1 + bob, 11, 8);
-      ctx.fillStyle = '#FEF3C7'; ctx.fillRect(x + 2, y + 2 + bob, 4, 5);
+      const bob = Math.round(Math.sin(game.tick * 7) * 1.5);
+      const shim = Math.floor(game.tick * 6) % 3;
+      const blade = ['#FCBC3C', '#FCE068', '#E49400'][shim];
+      const edge  = ['#FFFFFF', '#FFF8C4', '#FCE068'][shim];
+      drawMatrix('axe_' + shim, SPR_AXE, {
+        K: '#000000', W: edge, Y: blade, O: '#C86818', T: '#A44810'
+      }, Math.floor(x) - 2, Math.floor(y) + bob);
     }
 
     function drawItem(it, camX) {
@@ -4128,13 +4237,13 @@
       } else if (e.type === 'boss') {
         const fl = e.hurtFlash > 0 && Math.floor(game.tick * 30) % 2 === 0;
         const pal = fl
-          ? { G: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', R: '#FFFFFF', K: '#FFFFFF' }
-          : { G: '#00A800', D: '#005800', W: '#FFFFFF', Y: '#FCBC3C', R: '#E52521', K: '#000000' };
+          ? { G: '#FFFFFF', L: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0', R: '#FFFFFF', K: '#FFFFFF' }
+          : { G: '#00B800', L: '#58E028', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', O: '#C86818', R: '#E52521', K: '#000000' };
         const roar = e.fireTimer < 0.45 || Math.floor(game.tick * 4) % 2 === 1;
-        drawMatrix((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 1, y, false, e.flipped);
+        drawMatrix((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 3, y - 5, false, e.flipped);
         if (!e.dead) {
-          ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x + 2, y - 8, 22, 4);
-          ctx.fillStyle = '#EF4444'; ctx.fillRect(x + 3, y - 7, Math.max(0, (e.hp / e.maxHp) * 20), 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x, y - 12, 26, 4);
+          ctx.fillStyle = '#E52521'; ctx.fillRect(x + 1, y - 11, Math.max(0, (e.hp / e.maxHp) * 24), 2);
         }
       }
     }
@@ -4175,10 +4284,10 @@
         ctx.fillRect(px + 1, py - (rising ? 2 : 0), 2, 2);
       }
       for (const bf of game.bossFlames) {
-        const bx = Math.floor(bf.x - camX), by = Math.floor(bf.y);
-        ctx.fillStyle = '#D82800'; ctx.fillRect(bx, by, 16, 8);
-        ctx.fillStyle = '#FC9838'; ctx.fillRect(bx + 2, by + 1, 11, 6);
-        ctx.fillStyle = flick ? '#FCFC80' : '#FFFFFF'; ctx.fillRect(bx + 2, by + 2, 5, 4);
+        const bx = Math.floor(bf.x - camX) - 4, by = Math.floor(bf.y) - 1;
+        drawMatrix('bfl_' + flick, flick ? SPR_BOSS_FLAME_2 : SPR_BOSS_FLAME_1, {
+          R: '#D82800', O: '#FC7400', Y: '#FCBC3C', W: '#FFFFFF'
+        }, bx, by, bf.vx > 0);
       }
     }
 
