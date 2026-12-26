@@ -531,6 +531,53 @@
     }
     .theme-chip.active { border-color: #FFC61A; }
 
+    .title-head {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: rgba(255, 198, 26, 0.16);
+      color: #FFC61A;
+      border: 1px solid rgba(255, 198, 26, 0.36);
+    }
+    .update-status {
+      font-size: 12px;
+      font-weight: 600;
+      color: #93C5FD;
+      padding: 2px 0 8px;
+      text-align: right;
+    }
+    .update-status.hidden { display: none; }
+    .update-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 28, 48, 0.96);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 198, 26, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .update-toast.hidden { display: none; }
+
     /* Portrait & narrow mobile: 2-row zero-clip HUD + Handheld Console layout */
     @media (max-width: 640px) {
       .hud-header {
@@ -700,7 +747,10 @@
     <!-- Overlays -->
     <div id="overlay-title" class="stage-overlay">
       <div class="overlay-card">
-        <h1 class="title-logo">SUPER MARIO</h1>
+        <div class="title-head">
+          <h1 class="title-logo">SUPER MARIO</h1>
+          <span class="ver-pill" id="title-version">v15</span>
+        </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
@@ -782,6 +832,11 @@
       <div class="setting-row"><span>Sound Effects (SFX)</span><button id="tog-sfx" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
+      <div class="setting-row">
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v15</span></span>
+        <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
+      </div>
+      <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
       <div style="margin-top:12px; font-size:12px; font-weight:700; opacity:0.7; text-transform:uppercase; letter-spacing:0.06em;">Shell Color Theme</div>
       <div class="theme-grid" id="theme-grid"></div>
       <div class="btn-row" style="margin-top:12px;">
@@ -794,18 +849,140 @@
     </div>
   </div>
 
+  <!-- In-App Update Toast -->
+  <div id="update-toast" class="update-toast hidden" role="status" aria-live="polite">
+    <span id="update-toast-text">New version ready!</span>
+    <button id="btn-reload-update" class="btn btn-primary" type="button" style="padding:6px 12px; font-size:12px;">↻ Update</button>
+  </div>
+
   <script>
   (() => {
     'use strict';
 
     /* =====================================================================
-       1. PWA SERVICE WORKER, THEMES & LOCALSTORAGE PERSISTENCE
+       1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
+    const APP_VERSION = 'v15';
+    const elTitleVer = document.getElementById('title-version');
+    const elSettingsVer = document.getElementById('settings-version');
+    const elUpdateStatus = document.getElementById('update-status');
+    const elUpdateToast = document.getElementById('update-toast');
+    const elUpdateToastText = document.getElementById('update-toast-text');
+    const btnCheckUpdate = document.getElementById('btn-check-update');
+    const btnReloadUpdate = document.getElementById('btn-reload-update');
+    if (elTitleVer) elTitleVer.textContent = APP_VERSION;
+    if (elSettingsVer) elSettingsVer.textContent = APP_VERSION;
+
+    let swReg = null;
+    let reloadingForUpdate = false;
+    let manualUpdateCheck = false;
+    const hadSwController = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
+
+    function setUpdateStatus(msg, color = '#93C5FD') {
+      if (!elUpdateStatus) return;
+      elUpdateStatus.textContent = msg;
+      elUpdateStatus.style.color = color;
+      elUpdateStatus.classList.toggle('hidden', !msg);
+    }
+
+    function showUpdateToast(verLabel = '') {
+      if (!elUpdateToast) return;
+      if (elUpdateToastText) elUpdateToastText.textContent = verLabel ? `Update ready (${verLabel})` : 'New version ready!';
+      elUpdateToast.classList.remove('hidden');
+    }
+
+    function applyUpdateReload() {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      if (swReg && swReg.waiting) {
+        try { swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch {}
+      }
+      setTimeout(() => { window.location.reload(); }, 120);
+    }
+
+    if (btnReloadUpdate) btnReloadUpdate.addEventListener('click', applyUpdateReload);
+
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadSwController || reloadingForUpdate) return;
+        const ovTitle = document.getElementById('overlay-title');
+        const onTitle = ovTitle && !ovTitle.classList.contains('hidden');
+        if (manualUpdateCheck || onTitle) applyUpdateReload();
+        else showUpdateToast();
+      });
+
+      const watchReg = (reg) => {
+        swReg = reg;
+        if (reg.waiting && hadSwController) showUpdateToast();
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              if (manualUpdateCheck) applyUpdateReload();
+              else showUpdateToast();
+            }
+          });
+        });
+      };
+
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-          .then((reg) => reg.update())
+          .then((reg) => { watchReg(reg); return reg.update(); })
           .catch(() => {});
+      });
+    }
+
+    if (btnCheckUpdate) {
+      btnCheckUpdate.addEventListener('click', async () => {
+        if (location.protocol === 'file:') {
+          setUpdateStatus(`Local file mode (${APP_VERSION})`, '#94A3B8');
+          return;
+        }
+        if (!navigator.onLine) {
+          setUpdateStatus('Offline — connect to internet to check', '#FDE68A');
+          return;
+        }
+        btnCheckUpdate.disabled = true;
+        btnCheckUpdate.textContent = 'Checking…';
+        setUpdateStatus('Checking for updates…', '#93C5FD');
+        try {
+          let remoteVer = null;
+          const res = await fetch(`./sw.js?t=${Date.now()}`, { cache: 'no-store' });
+          if (res && res.ok) {
+            const text = await res.text();
+            const m = text.match(/CACHE_NAME\s*=\s*['"]mario-pwa-(v[0-9A-Za-z._-]+)['"]/);
+            if (m) remoteVer = m[1];
+          }
+          if ('serviceWorker' in navigator) {
+            if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
+            if (swReg) await swReg.update();
+          }
+          const hasNew = (remoteVer && remoteVer !== APP_VERSION) || (swReg && (swReg.waiting || swReg.installing));
+          if (hasNew) {
+            manualUpdateCheck = true;
+            setUpdateStatus(`Updating to ${remoteVer || 'latest'}…`, '#69F0AE');
+            showUpdateToast(remoteVer || '');
+            if (swReg && swReg.installing) {
+              const nw = swReg.installing;
+              await new Promise((resolve) => {
+                const done = () => resolve();
+                nw.addEventListener('statechange', () => {
+                  if (nw.state === 'installed' || nw.state === 'activated' || nw.state === 'redundant') done();
+                });
+                setTimeout(done, 2500);
+              });
+            }
+            applyUpdateReload();
+            return;
+          }
+          setUpdateStatus(`Up to date (${APP_VERSION})`, '#69F0AE');
+        } catch {
+          setUpdateStatus('Could not reach server — try again online', '#FDE68A');
+        } finally {
+          btnCheckUpdate.disabled = false;
+          btnCheckUpdate.textContent = '↻ Check Update';
+        }
       });
     }
 

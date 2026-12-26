@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mario-pwa-v14';
+const CACHE_NAME = 'mario-pwa-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,10 @@ self.addEventListener('install', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -30,12 +34,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
 
-  // Network-first for HTML navigations so updates load immediately online while staying 100% offline-capable
+  // Network-first (no-cache revalidation) for HTML navigations so updates apply immediately online
   const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   if (isNav) {
     event.respondWith(
-      fetch(req).then((response) => {
+      fetch(url.href, { cache: 'no-cache' }).then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
           const cleanUrl = url.origin + url.pathname;
