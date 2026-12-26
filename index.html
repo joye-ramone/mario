@@ -930,8 +930,8 @@
             tone(320, 0.075, 'square', 0.07, k * 0.11, 145);
           }
         },
-        powerSpawn() { [330, 392, 494, 587, 659].forEach((f, i) => tone(f, 0.06, 'square', 0.05, i * 0.045)); },
-        powerUp() { [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.075, 'square', 0.07, i * 0.055)); },
+        powerSpawn() { [330, 392, 494, 587, 659].forEach((f, i) => tone(f, 0.055, 'square', 0.05, i * 0.04)); },
+        powerUp() { [330, 440, 523, 659, 880].forEach((f, i) => tone(f, 0.06, 'square', 0.07, i * 0.042)); },
         oneUp() { [659, 784, 1319, 1046, 1175, 1568].forEach((f, i) => tone(f, 0.09, 'square', 0.075, i * 0.08)); },
         checkpoint() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.1, 'triangle', 0.09, i * 0.07)); },
         hurt() { [440, 370, 311, 247, 185].forEach((f, i) => tone(f, 0.07, 'sawtooth', 0.07, i * 0.055)); },
@@ -1171,22 +1171,18 @@
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '....RRRRBBRR....',
-        '...RRRRRBBRRR...',
+        '...RRRRRBBBRR...',
         '..RRRRRBBBBBBR..',
-        '..RRRRBBYBBYBR..',
-        '..SSRRBBBBBBBRS.',
-        '..SSSRBBBBBBSSS.',
+        '..SSRRBBYBBYBR..',
+        '..SSSRBBBBBBBRS.',
         '..SS..BBBBBB..SS',
         '.....BBBBBBBB...',
-        '....BBBBBBBBBB..',
         '....BBBB..BBBB..',
         '....BBBB..BBBB..',
-        '....BBB....BBB..',
         '...BBBB....BBBB.',
         '...HHHH....HHHH.',
         '..HHHHH....HHHHH',
         '..HHHHH....HHHHH',
-        '................',
         '................',
       ],
       run1: [
@@ -1206,19 +1202,13 @@
         '...BBBBBBBBBB...',
         '..BBBB....BBBB..',
         '..BBB......BBBB.',
+        '..BBB......BBBB.',
         '.HHHH......HHHH.',
         '.HHHH.......HHHH',
         '.HHH........HHH.',
         '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
       ],
       run2: [
-        '................',
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
@@ -1234,15 +1224,11 @@
         '....BBBBBBBB....',
         '....BBBBBBBB....',
         '.....BBBBBB.....',
+        '....BBBBBBBB....',
         '....BBB..BBB....',
         '....HHH..HHH....',
         '...HHHH..HHHH...',
         '...HHHH...HHH...',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
         '................',
       ],
       jump: [
@@ -1260,28 +1246,35 @@
         '.SSSRBBBBBBB....',
         '...BBBBBBBBBBB..',
         '..BBBBBBBBBBBB..',
+        '..BBBB....BBBB..',
         '.HHHH.BBBB..BBB.',
         '.HHHH..BB..HHHH.',
         '.HHH.......HHHH.',
         '...........HHH..',
         '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
+      ],
+      skid: [
+        '.....RRRRRR.....',
+        '....RRRRRRRR....',
+        '...RRRRRRRRRRR..',
+        '....HHHHSSKS....',
+        '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
+        '...HHHSSSSHHHH..',
+        '.....SSSSSSSSS..',
+        '...RRRRRBBBRR...',
+        '..SSRRRBYBBRRR..',
+        '..SSSRBBBBBBB...',
+        '....BBBBBBBB....',
+        '...BBBBBBBBBB...',
+        '...BBB....BBBB..',
+        '..BBBB....BBBB..',
+        '..HHHH....HHHH..',
+        '.HHHHH....HHHH..',
+        '.HHHH......HHH..',
         '................',
       ],
       duck: [
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
-        '................',
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
@@ -1297,12 +1290,9 @@
         '..HHHH....HHHH..',
         '..HHHHH..HHHHH..',
         '................',
-        '................',
-        '................',
-        '................',
       ],
     };
-    // Align Big Mario run1/run2/jump/duck boots to bottom of 26px hitbox
+    // Align Big Mario boots flush to bottom of 24px hitbox
     function alignBottom(rows, targetH) {
       let lastNonEmpty = rows.length - 1;
       while (lastNonEmpty > 0 && !/[^.]/.test(rows[lastNonEmpty])) lastNonEmpty--;
@@ -1311,7 +1301,7 @@
       const empty = '.'.repeat(rows[0].length);
       return Array(pad).fill(empty).concat(content);
     }
-    Object.keys(MARIO_BIG).forEach((k) => { MARIO_BIG[k] = alignBottom(MARIO_BIG[k], 26); });
+    Object.keys(MARIO_BIG).forEach((k) => { MARIO_BIG[k] = alignBottom(MARIO_BIG[k], 24); });
 
     // --- ENEMY & ITEM PIXEL MATRICES ---
     const SPR_GOOMBA_1 = [
@@ -1635,7 +1625,7 @@
       const pipe = (g, c, topRow, withPlant = false, plants = []) => {
         set(g, c, topRow, '['); set(g, c + 1, topRow, ']');
         for (let r = topRow + 1; r < 12; r++) { set(g, c, r, '{'); set(g, c + 1, r, '}'); }
-        if (withPlant) plants.push({ x: c * 16 + 8, baseY: topRow * 16 });
+        if (withPlant) plants.push({ x: c * 16 + 16, baseY: topRow * 16 });
       };
       const stairs = (g, c0, steps, dir = 1) => {
         for (let i = 0; i < steps; i++) {
@@ -2147,8 +2137,8 @@
     };
 
     const createPlayer = (x, y, power = 0) => ({
-      x, y, vx: 0, vy: 0, w: 12, h: power > 0 ? 26 : 14, facing: 1, power,
-      onGround: false, coyoteTimer: 0, invulnTimer: 0, starTimer: 0, ducking: false,
+      x, y, vx: 0, vy: 0, w: 12, h: power > 0 ? 24 : 14, facing: 1, power,
+      onGround: false, coyoteTimer: 0, invulnTimer: 0, growTimer: 0, starTimer: 0, ducking: false,
       animTimer: 0, skidding: false, stompCombo: 0, fireCooldown: 0,
     });
 
@@ -2209,7 +2199,7 @@
       const startX = (fromCheckpoint && lvl.checkpointCol > 0) ? lvl.checkpointCol * TILE : lvl.spawn.x;
       const startY = (fromCheckpoint && lvl.checkpointCol > 0) ? (lvl.theme === 'sky' ? 6 * TILE : 9 * TILE) : lvl.spawn.y;
       game.player = createPlayer(startX, startY, prevPower);
-      if (prevPower > 0) game.player.y -= 12;
+      if (prevPower > 0) game.player.y -= 10;
 
       game.camX = Math.max(0, startX - 96);
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
@@ -2290,9 +2280,9 @@
         for (const it of game.items) if (!it.emerging && it.x + it.w > tx0 && it.x < tx1 && Math.abs((it.y + it.h) - ty) < 8) { it.vy = -170; if (it.vx !== 0) it.vx = -it.vx; }
       }
       if (ch === '?' || ch === 'H') { setTile(c, r, 'U'); addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true }); return; }
-      if (ch === 'M') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); const kind = p.power === 0 ? 'mushroom' : 'flower'; game.items.push({ type: kind, x: c * TILE + 1, y: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true }); return; }
-      if (ch === 'S') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'star', x: c * TILE + 1, y: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 72, vy: -180, emerging: true }); return; }
-      if (ch === '1') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'oneup', x: c * TILE + 1, y: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 56, vy: 0, emerging: true }); return; }
+      if (ch === 'M') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); const kind = p.power === 0 ? 'mushroom' : 'flower'; game.items.push({ type: kind, x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true }); return; }
+      if (ch === 'S') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'star', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 72, vy: -180, emerging: true }); return; }
+      if (ch === '1') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'oneup', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 56, vy: 0, emerging: true }); return; }
       if (ch === 'C') {
         const key = `${c},${r}`, rem = game.coinBlocks.has(key) ? game.coinBlocks.get(key) : 10;
         addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true });
@@ -2312,7 +2302,7 @@
       if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
       if (p.power > 0) {
         p.power = p.power === 2 ? 1 : 0;
-        if (p.power === 0) { p.y += 12; p.h = 14; }
+        if (p.power === 0) { p.y += 10; p.h = 14; }
         p.invulnTimer = 2.0; game.shakeTimer = 0.14; AudioSys.sfx.hurt(); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF6B6B', 8, 80);
       } else killPlayer();
     }
@@ -2446,6 +2436,7 @@
     function updatePlayer(dt) {
       const p = game.player;
       if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      if (p.growTimer > 0) p.growTimer = Math.max(0, p.growTimer - dt);
       if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
       if (p.starTimer > 0) {
         p.starTimer -= dt;
@@ -2579,7 +2570,7 @@
       const p = game.player;
       for (let i = game.items.length - 1; i >= 0; i--) {
         const it = game.items[i];
-        if (it.emerging) { it.y -= 28 * dt; if (it.y <= it.targetY) { it.y = it.targetY; it.emerging = false; } continue; }
+        if (it.emerging) { it.y -= 24 * dt; if (it.y <= it.targetY) { it.y = it.targetY; it.emerging = false; } continue; }
         if (it.type !== 'flower') {
           it.vy = Math.min(320, it.vy + 620 * dt); it.x += it.vx * dt;
           if (isSolidTile(getTile(it.vx > 0 ? Math.floor((it.x + it.w) / TILE) : Math.floor(it.x / TILE), Math.floor((it.y + 7) / TILE)))) it.vx = -it.vx;
@@ -2591,8 +2582,8 @@
         }
         if (it.y > VIEW_H + 32) { game.items.splice(i, 1); continue; }
         if (aabb(p, it)) {
-          if (it.type === 'mushroom') { if (p.power === 0) { p.power = 1; p.y -= 12; p.h = 26; } AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
-          else if (it.type === 'flower') { if (p.power === 0) { p.y -= 12; p.h = 26; } p.power = 2; AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
+          if (it.type === 'mushroom') { if (p.power === 0) { p.power = 1; p.y -= 10; p.h = 24; p.growTimer = 0.24; } AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
+          else if (it.type === 'flower') { if (p.power === 0) { p.y -= 10; p.h = 24; p.growTimer = 0.24; } p.power = 2; AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
           else if (it.type === 'star') { p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star'); addScore(1000, it.x + 7, it.y, 'STAR!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFD54F', 14, 110); }
           else if (it.type === 'oneup') { game.lives++; AudioSys.sfx.oneUp(); game.popups.push({ x: it.x + 7, y: it.y, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' }); spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85); }
           game.items.splice(i, 1);
@@ -2971,6 +2962,11 @@
         if (game.level.axePos) drawAxe(game.level.axePos.x - camX, game.level.axePos.y);
       }
 
+      // Draw emerging power-up items BEHIND tiles so they slide smoothly out of ? blocks!
+      if (!game.inBonusRoom) {
+        for (const it of game.items) if (it.emerging) drawItem(it, camX);
+      }
+
       // Draw non-pipe tiles
       for (let r = 0; r < area.height; r++) for (let c = cStart; c <= cEnd; c++) {
         const ch = area.grid[r][c];
@@ -3018,9 +3014,9 @@
         }
       }
 
-      // Draw Items, Enemies, Bullets, Hammers, Hazards
+      // Draw Active Items, Enemies, Bullets, Hammers, Hazards
       if (!game.inBonusRoom) {
-        for (const it of game.items) drawItem(it, camX);
+        for (const it of game.items) if (!it.emerging) drawItem(it, camX);
         for (const e of game.enemies) if (e.type !== 'plant') drawEnemy(e, camX);
         for (const b of game.bullets) drawBullet(b, camX);
         for (const hm of game.hammers) drawHammer(hm, camX);
@@ -3283,6 +3279,12 @@
 
     function drawItem(it, camX) {
       const x = Math.floor(it.x - camX) - 1, y = Math.floor(it.y) - 1;
+      ctx.save();
+      if (it.emerging && it.blockTopY !== undefined) {
+        ctx.beginPath();
+        ctx.rect(0, 0, VIEW_W, it.blockTopY);
+        ctx.clip();
+      }
       if (it.type === 'mushroom' || it.type === 'oneup') {
         const isOneUp = it.type === 'oneup';
         drawMatrix(isOneUp ? 'item_1up' : 'item_mush', SPR_MUSHROOM, {
@@ -3298,6 +3300,7 @@
         const i = Math.floor(game.tick * 14) % 4;
         drawMatrix('item_star_' + i, SPR_STAR, { K: '#000000', Y: cols[i] }, x, y);
       }
+      ctx.restore();
     }
 
     function drawPiranhaPlant(e, camX) {
@@ -3418,18 +3421,22 @@
       const flipX = p.facing < 0;
       const step = Math.floor(p.animTimer) % 3;
 
-      if (!big) {
+      const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
+
+      if (showSmall) {
         let frame = 'idle';
         if (game.mode === 'dying') frame = 'die';
         else if (game.mode === 'flag_anim' && game.flagAnimPhase === 0) frame = 'climb';
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
-        drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, y - 2, flipX, false);
+        const sy = big ? (y + 8) : (y - 2);
+        drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
         if (p.ducking) frame = 'duck';
         else if (!p.onGround) frame = 'jump';
+        else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
         drawMatrix(`mb_${palKey}_${frame}`, MARIO_BIG[frame], pal, x, y, flipX, false);
       }
