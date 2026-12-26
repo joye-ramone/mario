@@ -196,6 +196,8 @@
       background: rgba(24, 29, 48, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     .title-logo {
@@ -208,7 +210,7 @@
     }
 
     .title-sub {
-      margin: 6px 0 12px;
+      margin: 6px 0 10px;
       font-size: 13px;
       color: #C3CCE6;
       line-height: 1.4;
@@ -217,13 +219,13 @@
     .world-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin: 10px 0 14px;
+      gap: 5px;
+      margin: 8px 0 12px;
     }
 
     .world-btn {
-      padding: 8px 4px;
-      border-radius: 12px;
+      padding: 6px 3px;
+      border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(255, 255, 255, 0.07);
       color: #F4F7FF;
@@ -231,7 +233,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
       transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .world-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
@@ -240,8 +242,8 @@
       border-color: #FFC61A;
     }
     .world-btn:disabled { opacity: 0.38; cursor: not-allowed; }
-    .world-num { font-size: 13px; font-weight: 800; }
-    .world-stars { font-size: 10px; color: #FFD54F; letter-spacing: 1px; }
+    .world-num { font-size: 12.5px; font-weight: 800; }
+    .world-stars { font-size: 9.5px; color: #FFD54F; letter-spacing: 1px; }
 
     .btn-row {
       display: flex;
@@ -699,7 +701,7 @@
     <div id="overlay-title" class="stage-overlay">
       <div class="overlay-card">
         <h1 class="title-logo">SUPER MARIO</h1>
-        <p class="title-sub" id="title-best-line">8 Classic NES-Style Worlds · Underwater &amp; Night · Boss Castles</p>
+        <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
@@ -936,6 +938,9 @@
           const notes = [523, 659, 784, 587, 740, 880, 659, 831, 988];
           notes.forEach((f, i) => tone(f, 0.075, 'square', 0.075, i * 0.07));
         },
+        vine() { [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.07, 'square', 0.055, i * 0.055)); },
+        tick() { tone(1180, 0.032, 'square', 0.05, 0); },
+        warp() { [523, 659, 784, 1046, 1319, 1568].forEach((f, i) => tone(f, 0.08, 'triangle', 0.08, i * 0.055)); },
         coin() { tone(988, 0.07, 'square', 0.07, 0); tone(1319, 0.22, 'square', 0.07, 0.065); },
         bump() { tone(150, 0.09, 'triangle', 0.12, 0, 75); },
         breakBrick() { noise(0.14, 0.11, 0); tone(220, 0.08, 'square', 0.06, 0, 90); },
@@ -962,8 +967,11 @@
 
       const TRACKS = {
         overworld:   { tempo: 155, melody: [76,76,0,76,0,72,76,0,79,0,0,0,67,0,0,0,72,0,0,67,0,0,64,0,0,69,0,71,0,70,69,0,67,76,79,81,0,77,79,0,76,0,72,74,71,0,0,0,72,0,0,67,0,0,64,0,69,0,71,0,72,0,0,0], bass: [48,0,55,0,48,0,55,0,55,0,59,0,55,0,50,0,48,0,52,0,45,0,48,0,53,0,57,0,55,0,50,0,48,0,52,0,53,0,57,0,48,0,55,0,55,0,50,0,48,0,52,0,45,0,48,0,53,0,55,0,48,0,0,0] },
+        snow:        { tempo: 158, melody: [79,0,76,72,0,74,76,79,84,0,81,79,0,76,74,0,72,0,74,76,0,79,81,79,76,0,74,71,0,72,0,0], bass: [48,55,52,55,48,55,52,55,53,60,57,60,53,60,55,59,48,55,52,55,53,60,57,60,55,59,50,55,48,55,48,0] },
         underground: { tempo: 150, melody: [48,60,45,57,46,58,0,0,0,0,0,0,0,0,0,0,48,60,45,57,46,58,0,0,53,65,50,62,51,63,0,0,63,62,60,0,58,0,55,0,53,0,51,0,48,0,0,0], bass: [36,0,36,0,34,0,34,0,36,0,39,0,43,0,39,0,36,0,36,0,34,0,34,0,41,0,41,0,39,0,39,0,36,0,39,0,41,0,43,0,39,0,34,0,36,0,0,0] },
         sky:         { tempo: 168, melody: [72,76,79,84,79,76,74,77,79,83,79,74,72,0,79,0,81,84,81,77,79,84,79,76,74,77,79,83,84,0,0,0], bass: [48,55,52,55,50,55,53,55,43,50,47,50,48,52,55,52,53,57,60,57,48,52,55,52,50,53,55,59,48,55,48,0] },
+        mushroom:    { tempo: 170, melody: [76,79,84,81,79,76,74,79,83,79,77,74,72,76,79,84,81,84,86,84,79,76,72,76,74,77,79,83,84,0,0,0], bass: [48,55,52,55,50,55,53,55,43,50,47,50,48,52,55,52,53,57,60,57,48,52,55,52,50,53,55,59,48,55,48,0] },
+        cloud:       { tempo: 176, melody: [84,0,79,84,88,0,84,79,81,0,77,81,84,0,81,77,79,0,76,79,84,0,79,76,74,77,79,83,84,0,0,0], bass: [60,0,67,0,60,0,67,0,57,0,65,0,57,0,65,0,55,0,64,0,55,0,64,0,55,0,59,0,60,0,0,0] },
         underwater:  { tempo: 122, melody: [62,0,64,66,0,67,69,0,70,71,0,0,76,0,0,74,0,71,72,0,0,0,0,0,64,0,66,67,0,69,71,0,72,74,0,0,79,0,0,76,0,74,72,0,0,0,0,0], bass: [48,55,60,48,55,60,50,55,59,50,55,59,48,55,60,48,55,60,45,52,57,45,52,57,50,57,62,50,57,62,43,50,55,43,50,55,48,55,60,43,50,55,48,55,60,48,0,0] },
         night:       { tempo: 160, melody: [76,0,79,84,0,79,76,72,74,0,77,81,0,77,74,71,72,0,76,79,0,76,72,69,71,0,74,79,0,74,71,0], bass: [48,0,55,48,0,55,48,0,50,0,57,50,0,57,50,0,45,0,52,45,0,52,45,0,43,0,50,43,0,50,43,0] },
         castle:      { tempo: 165, melody: [64,63,64,67,64,63,64,60,62,61,62,65,62,61,62,59,64,67,71,70,69,67,66,64,63,66,69,66,64,0,59,0], bass: [40,40,43,40,40,40,43,40,38,38,41,38,38,38,41,38,40,43,47,46,45,43,42,40,39,42,45,42,40,0,35,0] },
@@ -2092,17 +2100,21 @@
     ];
 
     /* =====================================================================
-       4. 8 CLASSIC NES-INSPIRED WORLDS + ENTERABLE WARP-PIPE BONUS ROOMS
+       4. 12 CLASSIC NES-INSPIRED WORLDS + WARP ZONE + CLOUD HEAVEN
        ===================================================================== */
     const WORLD_META = [
-      { id: 1, code: '1-1', name: 'Mushroom Plains',     short: 'Plains'  },
-      { id: 2, code: '1-2', name: 'Underground Caverns', short: 'Cavern'  },
-      { id: 3, code: '1-3', name: 'Treetop Bridges',     short: 'Bridges' },
-      { id: 4, code: '1-4', name: 'Lava Fortress',       short: 'Castle'  },
-      { id: 5, code: '2-1', name: 'Blaster Hills',       short: 'Blaster' },
-      { id: 6, code: '2-2', name: 'Coral Reef',          short: 'Reef'    },
-      { id: 7, code: '2-3', name: 'Starlight Bridge',    short: 'Night'   },
-      { id: 8, code: '2-4', name: 'Fortress Keep',       short: 'Keep'    },
+      { id: 1,  code: '1-1', name: 'Mushroom Plains',     short: 'Plains'   },
+      { id: 2,  code: '1-2', name: 'Underground Caverns', short: 'Cavern'   },
+      { id: 3,  code: '1-3', name: 'Treetop Bridges',     short: 'Bridges'  },
+      { id: 4,  code: '1-4', name: 'Lava Fortress',       short: 'Castle 1' },
+      { id: 5,  code: '2-1', name: 'Blaster Hills',       short: 'Blaster'  },
+      { id: 6,  code: '2-2', name: 'Coral Reef',          short: 'Reef'     },
+      { id: 7,  code: '2-3', name: 'Starlight Bridge',    short: 'Night'    },
+      { id: 8,  code: '2-4', name: 'Fortress Keep',       short: 'Castle 2' },
+      { id: 9,  code: '3-1', name: 'Frosty Plains',       short: 'Snow'     },
+      { id: 10, code: '3-2', name: 'Mushroom Canopy',     short: 'Shroom'   },
+      { id: 11, code: '3-3', name: 'Abyssal Trench',      short: 'Abyss'    },
+      { id: 12, code: '3-4', name: 'Royal Maze Keep',     short: 'Final'    },
     ];
 
     function buildBonusRoom(exitCol, exitRow, returnTheme) {
@@ -2118,7 +2130,7 @@
       for (let c = 6; c <= 13; c++) g[8][c] = 'o';
       for (let c = 6; c <= 13; c++) g[6][c] = 'o';
       for (let c = 7; c <= 12; c++) g[4][c] = 'o';
-      // Exit pipe on right wall (enter by walking right or pressing down on floor pipe)
+      // Exit pipe on right wall
       rect(18, 10, 1, 2, '{'); rect(19, 10, 1, 2, '}');
       g[9][18] = '['; g[9][19] = ']';
       rect(21, 0, 3, 12, 'B');
@@ -2126,6 +2138,26 @@
         theme: 'underground', width: W, height: H, grid: g,
         spawn: { x: 2 * 16 + 4, y: 2 * 16 },
         exitPipe: { col: 18, topRow: 9, destCol: exitCol, destRow: exitRow, returnTheme },
+      };
+    }
+
+    function buildCloudHeaven(returnCol, returnTheme) {
+      // Classic NES Beanstalk Cloud Heaven Bonus Stage — fluffy cloud runway + 34 coins + drop-off return!
+      const W = 54, H = 14;
+      const g = Array.from({ length: H }, () => Array(W).fill('.'));
+      for (let c = 2; c <= 46; c++) g[11][c] = 'Q'; // Solid fluffy cloud tile!
+      for (let c = 10; c <= 18; c++) g[8][c] = 'o';
+      for (let c = 12; c <= 16; c++) g[6][c] = 'o';
+      for (let c = 22; c <= 30; c++) g[7][c] = 'o';
+      for (let c = 24; c <= 28; c++) g[5][c] = 'o';
+      for (let c = 34; c <= 42; c++) g[8][c] = 'o';
+      g[7][44] = 'o'; g[8][45] = 'o'; g[9][46] = 'o';
+      return {
+        theme: 'cloud', isCloudHeaven: true, width: W, height: H, grid: g,
+        spawn: { x: 4 * 16, y: 10 * 16 - 24 },
+        returnCol, returnTheme,
+        exitPipe: null,
+        entryVine: { col: 3, topRow: 6, bottomRow: 14 },
       };
     }
 
@@ -2147,24 +2179,33 @@
         }
       };
 
-      const enemies = [], platforms = [], fireBars = [], podoboos = [], plants = [], blasters = [], warpPipes = [], trunks = [], springs = [];
-      let flagCol = 0, checkpointCol = 0, axePos = null, spawn = { x: 40, y: 160 }, rescueNpc = null, cheepSpawner = false;
+      const enemies = [], platforms = [], pulleys = [], fireBars = [], podoboos = [], plants = [], blasters = [];
+      const warpPipes = [], warpZonePipes = [], trunks = [], springs = [], whirlpools = [];
+      let flagCol = 0, checkpointCol = 0, axePos = null, spawn = { x: 40, y: 160 };
+      let rescueNpc = null, cheepSpawner = false, bulletStorm = false, bowserFireApproach = false;
+      let warpZoneBanner = null, mazeSection = null, vineReturnCol = 140;
+
+      const wrap = (extra) => ({
+        height: H, spawn, enemies, platforms, pulleys, fireBars, podoboos, plants, blasters,
+        warpPipes, warpZonePipes, warpZoneBanner, trunks, springs, whirlpools,
+        flagCol, checkpointCol, axePos, rescueNpc, cheepSpawner, bulletStorm, bowserFireApproach,
+        mazeSection, vineReturnCol,
+        ...extra,
+      });
 
       if (worldIdx === 0) {
-        // WORLD 1-1: CLASSIC NES MUSHROOM PLAINS (~208 tiles, iconic sequence + enterable pipe bonus room!)
+        // WORLD 1-1: CLASSIC NES MUSHROOM PLAINS (~208 tiles, iconic sequence + hidden coin blocks + bonus pipe!)
         const W = 208, g = fill(W);
         ground(g, 0, 68);
         ground(g, 71, 85);
         ground(g, 89, 152);
         ground(g, 155, W - 1);
 
-        // Iconic opening ? & B M B ? B cluster + high ? block + first Goomba
         set(g, 16, 8, '?');
         set(g, 20, 8, 'B'); set(g, 21, 8, 'M'); set(g, 22, 8, 'B'); set(g, 23, 8, '?'); set(g, 24, 8, 'B');
         set(g, 22, 4, '?');
         enemies.push({ type: 'goomba', x: 22 * 16, y: 11 * 16 });
 
-        // Classic 4 escalating pipes (2h, 3h, 4h, 4h ENTERABLE BONUS PIPE!)
         pipe(g, 28, 10, false, plants);
         pipe(g, 38, 9, false, plants);
         enemies.push({ type: 'goomba', x: 42 * 16, y: 11 * 16 });
@@ -2173,20 +2214,18 @@
         pipe(g, 57, 8, false, plants);
         warpPipes.push({ col: 57, topRow: 8, exitCol: 163, exitRow: 10 });
 
-        // Classic hidden 1-UP block right before first pit!
+        // Classic hidden 1-UP & hidden coin block!
         set(g, 64, 7, '1');
+        set(g, 66, 7, 'H');
 
-        // Pit 1 (69..70) + classic B M B + high 8-brick skyway with 2 Goombas
         set(g, 77, 8, 'B'); set(g, 78, 8, 'M'); set(g, 79, 8, 'B');
         rect(g, 80, 4, 8, 1, 'B');
         enemies.push({ type: 'goomba', x: 81 * 16, y: 3 * 16 }, { type: 'goomba', x: 83 * 16, y: 3 * 16 });
 
-        // Pit 2 (86..88) + Checkpoint + high bricks & multi-coin block!
         rect(g, 91, 4, 3, 1, 'B'); set(g, 94, 4, '?'); set(g, 94, 8, 'C');
         checkpointCol = 96;
         enemies.push({ type: 'goomba', x: 98 * 16, y: 11 * 16 }, { type: 'goomba', x: 100 * 16, y: 11 * 16 });
 
-        // Starman brick (col 101) + classic 3 ? triangle + Koopa Troopa
         set(g, 100, 8, 'B'); set(g, 101, 8, 'S');
         set(g, 106, 8, '?'); set(g, 109, 8, '?'); set(g, 112, 8, '?'); set(g, 109, 4, 'M');
         enemies.push({ type: 'koopa', color: 'green', x: 108 * 16, y: 10 * 16 });
@@ -2197,99 +2236,94 @@
         set(g, 129, 8, 'B'); set(g, 130, 8, 'B');
         enemies.push({ type: 'goomba', x: 125 * 16, y: 11 * 16 }, { type: 'goomba', x: 127 * 16, y: 11 * 16 });
 
-        // Classic double pyramids + Pit 3 (153..154)
         stairs(g, 134, 4, 1); stairs(g, 140, 4, -1);
         stairs(g, 148, 4, 1); rect(g, 152, 8, 1, 4, 'X');
         stairs(g, 155, 4, -1);
 
-        // Exit pipe from underground coin room (col 163) + final bricks + Goombas
         pipe(g, 163, 10, false, plants);
         set(g, 168, 8, 'B'); set(g, 169, 8, 'B'); set(g, 170, 8, '?'); set(g, 171, 8, 'B');
         enemies.push({ type: 'goomba', x: 173 * 16, y: 11 * 16 }, { type: 'goomba', x: 175 * 16, y: 11 * 16 });
         pipe(g, 179, 10, true, plants);
 
-        // Iconic 8-step grand staircase + Flagpole + Castle
         stairs(g, 181, 8, 1);
         rect(g, 189, 4, 1, 8, 'X');
         flagCol = 197;
 
-        return {
-          id: 1, code: '1-1', name: 'Mushroom Plains', theme: 'overworld',
-          timeLimit: 400, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol, checkpointCol, axePos, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 1, code: '1-1', name: 'Mushroom Plains', theme: 'overworld', timeLimit: 400, width: W, grid: g });
       }
 
       if (worldIdx === 1) {
-        // WORLD 1-2: CLASSIC NES UNDERGROUND CAVERNS + BUZZY BEETLES + BONUS PIPE + ELEVATORS
-        const W = 186, g = fill(W);
-        rect(g, 5, 0, W - 26, 1, 'B');
+        // WORLD 1-2: UNDERGROUND CAVERNS + BUZZY BEETLES + BONUS PIPE + SECRET WARP ZONE OVER CEILING!
+        const W = 210, g = fill(W);
+        // Ceiling row 1 up to elevator shaft (col 144), then row-2 ceiling bridge (152..172) leading OVER the exit wall into the Warp Zone!
+        rect(g, 5, 1, 139, 1, 'B');
+        rect(g, 152, 2, 21, 1, 'B');
         ground(g, 0, 79);
         ground(g, 83, 120);
         ground(g, 124, 138);
         ground(g, 152, W - 1);
 
-        // Classic 5 ? row (first is Mushroom/Fire!)
         set(g, 10, 8, 'M'); set(g, 11, 8, '?'); set(g, 12, 8, '?'); set(g, 13, 8, '?'); set(g, 14, 8, '?');
         enemies.push({ type: 'goomba', x: 15 * 16, y: 11 * 16 }, { type: 'goomba', x: 17 * 16, y: 11 * 16 });
 
-        // Classic escalating stone pillar columns + coins
         rect(g, 18, 11, 1, 1, 'X'); rect(g, 20, 10, 1, 2, 'X'); rect(g, 22, 9, 1, 3, 'X');
         rect(g, 24, 8, 1, 4, 'X'); rect(g, 26, 8, 1, 4, 'X'); rect(g, 28, 9, 1, 3, 'X');
-        set(g, 29, 7, 'C'); // 10-coin brick!
+        set(g, 29, 7, 'C');
         enemies.push({ type: 'koopa', color: 'green', x: 32 * 16, y: 10 * 16 });
 
-        // Classic brick coin vault + Fireball-Immune Buzzy Beetle!
         rect(g, 39, 7, 8, 1, 'B');
         for (let c = 40; c <= 45; c++) set(g, c, 6, 'o');
-        set(g, 43, 7, 'S'); // Starman!
+        set(g, 43, 7, 'S');
         rect(g, 51, 8, 6, 1, 'B');
         enemies.push({ type: 'buzzy', x: 48 * 16, y: 11 * 16 }, { type: 'goomba', x: 54 * 16, y: 11 * 16 }, { type: 'koopa', color: 'red', x: 60 * 16, y: 10 * 16 });
 
-        // Brick room with hidden 1-UP & Power-Up
         rect(g, 66, 7, 8, 1, 'B'); set(g, 69, 7, 'M'); set(g, 72, 4, '1');
         for (let c = 67; c <= 73; c++) set(g, c, 10, 'o');
         checkpointCol = 77;
 
-        // Pit 1 (80..82) + Classic 3 Piranha Pipes (middle enterable to bonus coin room!)
         set(g, 80, 8, 'o'); set(g, 81, 7, 'o'); set(g, 82, 8, 'o');
         pipe(g, 92, 9, true, plants);
         pipe(g, 100, 8, false, plants);
         warpPipes.push({ col: 100, topRow: 8, exitCol: 115, exitRow: 10 });
         enemies.push({ type: 'goomba', x: 96 * 16, y: 11 * 16 }, { type: 'buzzy', x: 106 * 16, y: 11 * 16 });
         pipe(g, 110, 9, true, plants);
-        pipe(g, 115, 10, false, plants); // Exit from bonus room
+        pipe(g, 115, 10, false, plants);
 
-        // Pit 2 (121..123) + Brick ceiling bridge + Power-Up
         rect(g, 128, 8, 7, 1, 'B'); set(g, 131, 8, 'M');
         enemies.push({ type: 'buzzy', x: 130 * 16, y: 11 * 16 }, { type: 'koopa', color: 'red', x: 135 * 16, y: 10 * 16 });
 
-        // Classic dual vertical elevator platforms across chasm (139..151)
+        // Classic dual vertical elevators — ride the right lift up to hop onto the row-2 ceiling bridge for the Warp Zone!
         platforms.push(
-          { x: 140 * 16, y: 10 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 38, dir: -1 },
-          { x: 146.5 * 16, y: 6 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 38, dir: 1 }
+          { x: 140 * 16, y: 10 * 16, w: 44, h: 8, axis: 'y', min: 4.5 * 16, max: 11 * 16, speed: 38, dir: -1 },
+          { x: 146.5 * 16, y: 5 * 16, w: 44, h: 8, axis: 'y', min: 3.2 * 16, max: 11 * 16, speed: 38, dir: 1 }
         );
-        set(g, 141, 4, 'o'); set(g, 142, 4, 'o'); set(g, 147, 4, 'o'); set(g, 148, 4, 'o');
+        set(g, 141, 4, 'o'); set(g, 142, 4, 'o'); set(g, 147, 3, 'o'); set(g, 148, 3, 'o');
 
-        // Classic Underground Horizontal L-Shaped Exit Pipe!
+        // Normal Underground Horizontal L-Shaped Exit Pipe (cols 167..170, divider wall cols 171..172 up to row 2!)
         enemies.push({ type: 'goomba', x: 156 * 16, y: 11 * 16 }, { type: 'koopa', color: 'green', x: 160 * 16, y: 10 * 16 });
-        for (let r = 0; r < 12; r++) { set(g, 169, r, '{'); set(g, 170, r, '}'); }
-        rect(g, 171, 0, W - 171, 12, 'B');
+        for (let r = 3; r < 12; r++) { set(g, 169, r, '{'); set(g, 170, r, '}'); }
+        rect(g, 171, 3, 2, 9, 'B');
         set(g, 167, 10, 'E'); set(g, 168, 10, 'E');
         set(g, 167, 11, 'E'); set(g, 168, 11, 'E');
         const exitGoalPipe = { col: 167, topRow: 10 };
 
-        return {
-          id: 2, code: '1-2', name: 'Underground Caverns', theme: 'underground',
-          timeLimit: 400, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol: 0, checkpointCol, axePos, exitGoalPipe, rescueNpc, cheepSpawner
-        };
+        // Legendary Secret 1-2 WARP ZONE Chamber (cols 174..206) behind the exit wall!
+        pipe(g, 180, 9, false, plants);
+        pipe(g, 188, 9, false, plants);
+        pipe(g, 196, 9, false, plants);
+        rect(g, 206, 0, 4, 12, 'B');
+        warpZoneBanner = { col: 189, row: 4 };
+        warpZonePipes.push(
+          { col: 180, topRow: 9, destWorldIdx: 4,  label: '2-1' },
+          { col: 188, topRow: 9, destWorldIdx: 8,  label: '3-1' },
+          { col: 196, topRow: 9, destWorldIdx: 11, label: '3-4' }
+        );
+
+        return wrap({ id: 2, code: '1-2', name: 'Underground Caverns', theme: 'underground', timeLimit: 400, width: W, grid: g, flagCol: 0, exitGoalPipe });
       }
 
       if (worldIdx === 2) {
-        // WORLD 1-3: CLASSIC NES TREETOP BRIDGES (Athletic Sky with Paratroopas & Springboard!)
+        // WORLD 1-3: TREETOP BRIDGES (Leafy Canopies, Paratroopas, Springboard & Classic Pulley Balance Lift!)
         const W = 180, g = fill(W);
         ground(g, 0, 16);
         ground(g, 154, W - 1);
@@ -2308,7 +2342,6 @@
         set(g, 33, 4, '?');
         enemies.push({ type: 'goomba', x: 32 * 16, y: 7 * 16 }, { type: 'goomba', x: 35 * 16, y: 7 * 16 });
 
-        // High/low split treetops with classic NES Springboard boost to high canopy!
         treePlatform(40, 11, 9);
         springs.push({ col: 41, groundRow: 11, comp: 0 });
         treePlatform(42, 6, 7);
@@ -2316,24 +2349,20 @@
         for (let c = 43; c <= 47; c++) set(g, c, 5, 'o');
         enemies.push({ type: 'koopa', color: 'red', x: 45 * 16, y: 9 * 16 });
 
-        // Horizontal gliding platform
         platforms.push({ x: 51 * 16, y: 9 * 16, w: 48, h: 8, axis: 'x', min: 50.5 * 16, max: 56.5 * 16, speed: 40, dir: 1 });
         set(g, 54, 6, 'o'); set(g, 55, 6, 'o'); set(g, 56, 6, 'o');
 
-        // Midway Treetop Island + Checkpoint + Green Hopping Paratroopa!
         treePlatform(61, 9, 14);
         set(g, 66, 5, 'M'); set(g, 67, 5, 'C');
         enemies.push({ type: 'paratroopa', color: 'green', x: 69 * 16, y: 7 * 16 });
         checkpointCol = 73;
 
-        // Vertical lift + Star treetop
         platforms.push({ x: 77 * 16, y: 9 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 42, dir: -1 });
         treePlatform(82, 6, 9);
         set(g, 86, 2, 'S');
         for (let c = 83; c <= 89; c++) set(g, c, 5, 'o');
         enemies.push({ type: 'koopa', color: 'red', x: 87 * 16, y: 4 * 16 });
 
-        // Fast treetop run + Red Hovering Paratroopa between canopies!
         treePlatform(93, 9, 13);
         enemies.push({ type: 'goomba', x: 96 * 16, y: 8 * 16 }, { type: 'goomba', x: 99 * 16, y: 8 * 16 }, { type: 'koopa', color: 'red', x: 102 * 16, y: 7 * 16 });
         enemies.push({ type: 'paratroopa', color: 'red', x: 106.5 * 16, y: 6.5 * 16, baseY: 6.5 * 16, amp: 28 });
@@ -2342,12 +2371,9 @@
         enemies.push({ type: 'paratroopa', color: 'green', x: 112 * 16, y: 5 * 16 }, { type: 'goomba', x: 116 * 16, y: 6 * 16 });
         for (let c = 109; c <= 117; c += 2) set(g, c, 5, 'o');
 
-        // Dual alternating lifts
-        platforms.push(
-          { x: 121 * 16, y: 9 * 16, w: 44, h: 8, axis: 'x', min: 120.5 * 16, max: 126 * 16, speed: 44, dir: 1 },
-          { x: 131 * 16, y: 7 * 16, w: 44, h: 8, axis: 'x', min: 129 * 16, max: 135 * 16, speed: 44, dir: -1 }
-        );
-        set(g, 125, 6, 'o'); set(g, 126, 6, 'o'); set(g, 132, 4, 'o'); set(g, 133, 4, 'o');
+        // Classic 1985 NES Twin Pulley / Balance Scale Lift across chasm (cols 122..135)!
+        pulleys.push({ xA: 122.5 * 16, xB: 131.5 * 16, yA: 7.5 * 16, yB: 8.5 * 16, topY: 2.5 * 16, w: 44, h: 8, vyA: 0, vyB: 0, snapped: false, maxDrop: 66 });
+        set(g, 124, 5, 'o'); set(g, 125, 5, 'o'); set(g, 132, 5, 'o'); set(g, 133, 5, 'o');
 
         treePlatform(139, 8, 11);
         set(g, 144, 4, 'M');
@@ -2355,26 +2381,19 @@
 
         stairs(g, 157, 6, 1); rect(g, 163, 6, 1, 6, 'X'); flagCol = 169;
 
-        return {
-          id: 3, code: '1-3', name: 'Treetop Bridges', theme: 'sky',
-          timeLimit: 360, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol, checkpointCol, axePos, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 3, code: '1-3', name: 'Treetop Bridges', theme: 'sky', timeLimit: 360, width: W, grid: g });
       }
 
       if (worldIdx === 3) {
-        // WORLD 1-4: CLASSIC NES LAVA FORTRESS (Fire Bars, Podoboos, King Koopa, Axe & Toad Rescue!)
+        // WORLD 1-4: LAVA FORTRESS (False Bowser -> Goomba on Fireball kill + Toad Rescue!)
         const W = 174, g = fill(W);
         rect(g, 0, 0, W, 2, 'X');
         rect(g, 0, 13, W, 1, 'L');
         ground(g, 0, 20, 'X'); set(g, 12, 8, 'M'); set(g, 14, 8, '?');
 
-        // Lava Pit 1 with leaping Podoboo
         podoboos.push({ x: 22.5 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.6 });
         set(g, 22, 8, 'o'); set(g, 23, 8, 'o');
 
-        // Classic Fire Bar Corridor
         ground(g, 25, 58, 'X');
         set(g, 33, 9, 'U'); fireBars.push({ x: 33 * 16 + 8, y: 9 * 16 + 8, angle: 0, speed: 2.0, count: 5 });
         enemies.push({ type: 'goomba', x: 39 * 16, y: 11 * 16 });
@@ -2382,49 +2401,41 @@
         for (let c = 43; c <= 47; c++) set(g, c, 10, 'o');
         set(g, 52, 8, 'C'); enemies.push({ type: 'koopa', color: 'red', x: 55 * 16, y: 10 * 16 });
 
-        // Lava Pit 2 with stepping pillars
         rect(g, 61, 10, 3, 4, 'X');
         podoboos.push({ x: 59.8 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.2 }, { x: 65.8 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 1.3 });
         set(g, 62, 7, 'o'); set(g, 66, 7, 'o');
 
-        // Checkpoint + Hidden 1-UP + Low-Ceiling Fire Bar Gauntlet
         ground(g, 69, 98, 'X');
         checkpointCol = 72; set(g, 76, 8, 'M'); set(g, 78, 5, '1');
         rect(g, 82, 2, 12, 3, 'X');
         set(g, 87, 9, 'U'); fireBars.push({ x: 87 * 16 + 8, y: 9 * 16 + 8, angle: 0.5, speed: 2.3, count: 4 });
         enemies.push({ type: 'goomba', x: 92 * 16, y: 11 * 16 }, { type: 'koopa', color: 'green', x: 95 * 16, y: 10 * 16 });
 
-        // Moving lava ferry
         platforms.push({ x: 100 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 99.5 * 16, max: 110.5 * 16, speed: 42, dir: 1 });
         podoboos.push({ x: 105 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.9 });
         set(g, 104, 7, 'o'); set(g, 106, 6, 'o'); set(g, 108, 7, 'o');
 
-        // Pre-Boss Deck + Boss Bridge + King Koopa + Axe + Toad Rescue!
         ground(g, 115, 131, 'X'); set(g, 121, 8, 'M'); set(g, 123, 8, '?'); set(g, 125, 8, '?');
         enemies.push({ type: 'koopa', color: 'red', x: 127 * 16, y: 10 * 16 });
         rect(g, 132, 10, 18, 1, 'T');
         rect(g, 137, 6, 8, 1, '=');
         for (let c = 138; c <= 143; c++) set(g, c, 5, 'o');
-        enemies.push({ type: 'boss', x: 144 * 16, y: 10 * 16 - 26, minX: 134 * 16, maxX: 147 * 16, hp: 5, fireTimer: 1.5, jumpTimer: 2.2, throwsHammers: false });
+        enemies.push({ type: 'boss', x: 144 * 16, y: 10 * 16 - 26, minX: 134 * 16, maxX: 147 * 16, hp: 5, fireTimer: 1.5, jumpTimer: 2.2, throwsHammers: false, falseBossType: 'goomba' });
         rect(g, 150, 10, 4, 4, 'X'); ground(g, 154, W - 1, 'X');
         axePos = { x: 151 * 16 + 2, y: 8 * 16 + 2 };
         rescueNpc = 'toad';
 
-        return {
-          id: 4, code: '1-4', name: 'Lava Fortress', theme: 'castle',
-          timeLimit: 360, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol: 0, checkpointCol, axePos, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 4, code: '1-4', name: 'Lava Fortress', theme: 'castle', timeLimit: 360, width: W, grid: g, flagCol: 0 });
       }
 
       if (worldIdx === 4) {
-        // WORLD 2-1: BLASTER HILLS (Bullet Bills, Hammer Bros, Paratroopa, Springboard & Bonus Pipe!)
+        // WORLD 2-1: BLASTER HILLS (Bullet Bills, Hammer Bros, Beanstalk Vine -> Cloud Heaven, Bonus Pipe!)
         const W = 192, g = fill(W);
         ground(g, 0, 56);
         ground(g, 60, 114);
         ground(g, 118, 150);
         ground(g, 154, W - 1);
+        vineReturnCol = 156;
 
         const addBlaster = (c, topRow) => {
           set(g, c, topRow, 'K');
@@ -2435,34 +2446,31 @@
         set(g, 12, 8, 'M'); set(g, 14, 8, '?'); set(g, 15, 8, 'B'); set(g, 16, 8, '?');
         enemies.push({ type: 'goomba', x: 18 * 16, y: 11 * 16 }, { type: 'paratroopa', color: 'green', x: 24 * 16, y: 10 * 16 });
 
-        // First Bill Blaster turret + pipe
         addBlaster(30, 10);
         pipe(g, 38, 9, true, plants);
         addBlaster(47, 9);
         set(g, 42, 6, 'C'); set(g, 52, 8, 'M');
 
-        // Enterable pipe -> bonus room -> exits at col 158
         pipe(g, 53, 9, false, plants);
         warpPipes.push({ col: 53, topRow: 9, exitCol: 158, exitRow: 10 });
 
-        // Pit 1 (57..59) + Springboard + Hammer Bro Twin Brick Arena!
+        // Pit 1 + Springboard + Hammer Bro Arena + Classic Secret Beanstalk Vine Brick ('V' at col 75, row 8 -> Cloud Heaven!)
         set(g, 57, 8, 'o'); set(g, 58, 7, 'o'); set(g, 59, 8, 'o');
         springs.push({ col: 63, groundRow: 12, comp: 0 });
         rect(g, 66, 8, 12, 1, 'B');
+        set(g, 75, 8, 'V'); // Beanstalk Vine block!
         rect(g, 68, 4, 8, 1, 'B');
         set(g, 71, 8, 'M'); set(g, 72, 4, '1');
         enemies.push({ type: 'hammerbro', x: 72 * 16, y: 8 * 16 - 20, minX: 67 * 16, maxX: 76 * 16, throwTimer: 1.2, jumpTimer: 2.5 });
         enemies.push({ type: 'goomba', x: 69 * 16, y: 11 * 16 });
 
-        // Checkpoint + Blaster Canyon
         checkpointCol = 82;
         addBlaster(88, 10);
         addBlaster(96, 8);
-        set(g, 92, 7, 'S'); // Super Star!
+        set(g, 92, 7, 'S'); set(g, 99, 8, 'H');
         enemies.push({ type: 'goomba', x: 101 * 16, y: 11 * 16 }, { type: 'paratroopa', color: 'green', x: 105 * 16, y: 10 * 16 });
         addBlaster(111, 9);
 
-        // Pit 2 (115..117) + Second Hammer Bro Gauntlet
         set(g, 115, 7, 'o'); set(g, 116, 6, 'o'); set(g, 117, 7, 'o');
         rect(g, 124, 8, 10, 1, 'B');
         set(g, 128, 8, 'M'); set(g, 129, 8, '?');
@@ -2470,29 +2478,23 @@
         addBlaster(140, 10);
         addBlaster(146, 8);
 
-        // Pit 3 (151..153) + Bonus Exit Pipe + Grand Staircase + Flagpole
         pipe(g, 158, 10, false, plants);
         enemies.push({ type: 'koopa', color: 'red', x: 164 * 16, y: 10 * 16 });
         stairs(g, 168, 7, 1); rect(g, 175, 5, 1, 7, 'X'); flagCol = 181;
 
-        return {
-          id: 5, code: '2-1', name: 'Blaster Hills', theme: 'overworld',
-          timeLimit: 400, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol, checkpointCol, axePos, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 5, code: '2-1', name: 'Blaster Hills', theme: 'overworld', timeLimit: 400, width: W, grid: g });
       }
 
       if (worldIdx === 5) {
-        // WORLD 2-2: CLASSIC NES CORAL REEF (Underwater Swimming, Cheep-Cheeps, Bloopers & Exit Pipe!)
+        // WORLD 2-2: CORAL REEF (Underwater Swimming, Cheep-Cheeps, Bloopers, Trench Whirlpools & Exit Pipe!)
         const W = 176, g = fill(W);
         spawn = { x: 40, y: 7 * 16 };
         ground(g, 0, 44);
         ground(g, 49, 96);
         ground(g, 101, 132);
         ground(g, 136, W - 1);
+        whirlpools.push({ c0: 45, c1: 48 }, { c0: 97, c1: 100 });
 
-        // Coral arches, reef pillars & floating coin ribbons
         set(g, 12, 8, 'M'); set(g, 13, 8, '?');
         for (let c = 16; c <= 21; c++) set(g, c, 6, 'o');
         rect(g, 24, 9, 2, 3, 'X');
@@ -2504,10 +2506,8 @@
           { type: 'blooper', x: 39 * 16, y: 6 * 16 }
         );
 
-        // Reef Trench 1 (45..48) with high coin arc
         set(g, 45, 7, 'o'); set(g, 46, 6, 'o'); set(g, 47, 6, 'o'); set(g, 48, 7, 'o');
 
-        // Mid-Reef Coral Columns + Power-Up + Hidden 1-UP
         rect(g, 54, 8, 2, 4, 'X');
         rect(g, 60, 2, 2, 4, 'X');
         set(g, 64, 7, 'M'); set(g, 65, 7, '?'); set(g, 66, 4, '1');
@@ -2520,12 +2520,10 @@
           { type: 'cheep', color: 'red',  mode: 'swim', x: 82 * 16, y: 4 * 16 }
         );
 
-        // Checkpoint on Coral Shelf
         checkpointCol = 86;
         rect(g, 90, 8, 3, 4, 'X');
         set(g, 91, 5, 'o'); set(g, 92, 5, 'o');
 
-        // Reef Trench 2 (97..100) + Coral Tunnel
         set(g, 98, 6, 'o'); set(g, 99, 6, 'o');
         rect(g, 106, 2, 10, 2, 'B');
         rect(g, 108, 10, 6, 2, 'X');
@@ -2538,7 +2536,6 @@
           { type: 'blooper', x: 130 * 16, y: 5 * 16 }
         );
 
-        // Reef Trench 3 (133..135) + Final Coral Sprint
         for (let c = 139; c <= 146; c += 2) set(g, c, 7, 'o');
         rect(g, 144, 9, 2, 3, 'X');
         enemies.push(
@@ -2546,19 +2543,13 @@
           { type: 'cheep', color: 'red', mode: 'swim', x: 150 * 16, y: 8 * 16 }
         );
 
-        // Classic Underwater Horizontal Exit Pipe!
         for (let r = 0; r < 12; r++) { set(g, 161, r, '{'); set(g, 162, r, '}'); }
         rect(g, 163, 0, W - 163, 12, 'X');
         set(g, 159, 10, 'E'); set(g, 160, 10, 'E');
         set(g, 159, 11, 'E'); set(g, 160, 11, 'E');
         const exitGoalPipe = { col: 159, topRow: 10 };
 
-        return {
-          id: 6, code: '2-2', name: 'Coral Reef', theme: 'underwater',
-          timeLimit: 380, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol: 0, checkpointCol, axePos, exitGoalPipe, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 6, code: '2-2', name: 'Coral Reef', theme: 'underwater', timeLimit: 380, width: W, grid: g, flagCol: 0, exitGoalPipe });
       }
 
       if (worldIdx === 6) {
@@ -2571,109 +2562,315 @@
         set(g, 10, 8, 'M'); set(g, 12, 8, '?');
         enemies.push({ type: 'goomba', x: 14 * 16, y: 11 * 16 });
 
-        // Bridge Span 1 (18..48) over moonlit river
         rect(g, 18, 11, 14, 1, 'T');
         rect(g, 32, 11, 2, 3, 'X');
         rect(g, 34, 11, 16, 1, 'T');
         for (let c = 22; c <= 28; c++) set(g, c, 7, 'o');
         rect(g, 39, 7, 6, 1, 'B'); set(g, 42, 7, 'C');
-        // Classic Lakitu patrolling overhead throwing Spiny Eggs!
         enemies.push({ type: 'lakitu', x: 38 * 16, y: 2.2 * 16, throwTimer: 1.8 });
 
-        // Gap 1 (50..52) + Bridge Span 2 (53..77)
         set(g, 50, 7, 'o'); set(g, 51, 6, 'o'); set(g, 52, 7, 'o');
         rect(g, 53, 11, 2, 3, 'X');
         rect(g, 55, 11, 23, 1, 'T');
         rect(g, 63, 7, 5, 1, 'B'); set(g, 65, 7, 'M');
         enemies.push({ type: 'paratroopa', color: 'green', x: 70 * 16, y: 9 * 16 });
 
-        // Mid-Bridge Stone Pier + Checkpoint!
         rect(g, 78, 11, 9, 3, 'X');
         checkpointCol = 82;
-        set(g, 84, 7, 'S'); // Super Star for thrilling night bridge dash!
+        set(g, 84, 7, 'S');
 
-        // Bridge Span 3 (87..118) with Red Hovering Paratroopa & elevated bricks
         rect(g, 87, 11, 18, 1, 'T');
         rect(g, 105, 11, 2, 3, 'X');
         rect(g, 107, 11, 13, 1, 'T');
         for (let c = 92; c <= 100; c += 2) set(g, c, 8, 'o');
         enemies.push({ type: 'paratroopa', color: 'red', x: 112 * 16, y: 6.5 * 16, baseY: 6.5 * 16, amp: 24 });
 
-        // Gap 2 (120..122) + Final Bridge Span (123..153)
         rect(g, 123, 11, 2, 3, 'X');
         rect(g, 125, 11, 29, 1, 'T');
         rect(g, 134, 7, 7, 1, 'B'); set(g, 137, 7, 'M'); set(g, 138, 4, '1');
         enemies.push({ type: 'paratroopa', color: 'green', x: 141 * 16, y: 9 * 16 });
 
-        // Classic Springboard launch into Grand Staircase + Flagpole + Castle!
         springs.push({ col: 158, groundRow: 12, comp: 0 });
         stairs(g, 162, 7, 1); rect(g, 169, 5, 1, 7, 'X'); flagCol = 175;
 
-        return {
-          id: 7, code: '2-3', name: 'Starlight Bridge', theme: 'night',
-          timeLimit: 360, width: W, height: H, grid: g,
-          spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-          flagCol, checkpointCol, axePos, rescueNpc, cheepSpawner
-        };
+        return wrap({ id: 7, code: '2-3', name: 'Starlight Bridge', theme: 'night', timeLimit: 360, width: W, grid: g });
       }
 
-      // WORLD 2-4: FORTRESS KEEP (Final Castle — Blasters + Fire Bars + Buzzy Beetles + Hammer Bros + King Koopa II + Princess Rescue!)
-      const W = 180, g = fill(W);
+      if (worldIdx === 7) {
+        // WORLD 2-4: FORTRESS KEEP (Off-screen Bowser Fire Approach, False Bowser -> Hammer Bro + Toad Rescue!)
+        const W = 180, g = fill(W);
+        rect(g, 0, 0, W, 2, 'X');
+        rect(g, 0, 13, W, 1, 'L');
+        bowserFireApproach = true;
+        const addBlaster = (c, topRow) => {
+          set(g, c, topRow, 'K');
+          for (let r = topRow + 1; r < 12; r++) set(g, c, r, 'k');
+          blasters.push({ c, r: topRow, timer: 1.6 + Math.random() });
+        };
+
+        ground(g, 0, 22, 'X'); set(g, 11, 8, 'M'); set(g, 13, 8, '?');
+        podoboos.push({ x: 24.5 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.4 });
+
+        ground(g, 27, 64, 'X');
+        set(g, 35, 9, 'U'); fireBars.push({ x: 35 * 16 + 8, y: 9 * 16 + 8, angle: 0, speed: 2.3, count: 5 });
+        enemies.push({ type: 'buzzy', x: 39 * 16, y: 11 * 16 });
+        addBlaster(44, 10);
+        set(g, 52, 7, 'U'); fireBars.push({ x: 52 * 16 + 8, y: 7 * 16 + 8, angle: Math.PI, speed: -2.4, count: 5 });
+        set(g, 58, 8, 'C');
+
+        platforms.push(
+          { x: 66 * 16, y: 10 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 40, dir: -1 },
+          { x: 72 * 16, y: 6 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 40, dir: 1 }
+        );
+        podoboos.push({ x: 69.5 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.7 });
+
+        ground(g, 78, 112, 'X');
+        checkpointCol = 81; set(g, 85, 8, 'M'); set(g, 87, 5, '1');
+        rect(g, 92, 8, 10, 1, 'B');
+        enemies.push({ type: 'hammerbro', x: 97 * 16, y: 8 * 16 - 20, minX: 93 * 16, maxX: 101 * 16, throwTimer: 1.0, jumpTimer: 2.3 });
+        set(g, 106, 8, 'U'); fireBars.push({ x: 106 * 16 + 8, y: 8 * 16 + 8, angle: 0, speed: 2.5, count: 5 });
+
+        platforms.push({ x: 114 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 113.5 * 16, max: 123.5 * 16, speed: 46, dir: 1 });
+        podoboos.push({ x: 118 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.5 });
+
+        ground(g, 128, 137, 'X'); set(g, 132, 8, 'M'); set(g, 134, 8, '?');
+        enemies.push({ type: 'buzzy', x: 135 * 16, y: 11 * 16 });
+
+        rect(g, 138, 10, 18, 1, 'T');
+        rect(g, 143, 6, 8, 1, '=');
+        for (let c = 144; c <= 149; c++) set(g, c, 5, 'o');
+        enemies.push({ type: 'boss', x: 150 * 16, y: 10 * 16 - 26, minX: 140 * 16, maxX: 153 * 16, hp: 6, fireTimer: 1.3, jumpTimer: 2.0, throwsHammers: true, hammerTimer: 2.2, falseBossType: 'hammerbro' });
+        rect(g, 156, 10, 4, 4, 'X'); ground(g, 160, W - 1, 'X');
+        axePos = { x: 157 * 16 + 2, y: 8 * 16 + 2 };
+        rescueNpc = 'toad';
+
+        return wrap({ id: 8, code: '2-4', name: 'Fortress Keep', theme: 'castle', timeLimit: 380, width: W, grid: g, flagCol: 0 });
+      }
+
+      if (worldIdx === 8) {
+        // WORLD 3-1: FROSTY PLAINS (Snow Biome, Falling Platforms, Bullet Bill Storm, Beanstalk Vine -> Cloud Heaven!)
+        const W = 196, g = fill(W);
+        ground(g, 0, 48);
+        ground(g, 62, 114);
+        ground(g, 128, W - 1);
+        bulletStorm = true;
+        vineReturnCol = 142;
+
+        set(g, 12, 8, 'M'); set(g, 14, 8, '?'); set(g, 15, 8, 'B'); set(g, 16, 8, '?');
+        enemies.push({ type: 'buzzy', x: 20 * 16, y: 11 * 16 }, { type: 'paratroopa', color: 'green', x: 26 * 16, y: 10 * 16 });
+        pipe(g, 32, 9, true, plants);
+        set(g, 38, 8, 'H'); set(g, 39, 8, 'H');
+        rect(g, 40, 5, 5, 1, 'B'); set(g, 42, 5, 'C');
+
+        // Ice Chasm 1 (49..61) with Drop-Away Falling Platforms!
+        platforms.push(
+          { x: 50.5 * 16, y: 10 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false },
+          { x: 56.5 * 16, y: 8.5 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false }
+        );
+        set(g, 52, 7, 'o'); set(g, 53, 7, 'o'); set(g, 57, 6, 'o'); set(g, 58, 6, 'o');
+
+        // Snowy Brick Fortress + Beanstalk Vine ('V' at col 74, row 8) + Hammer Bro
+        rect(g, 69, 8, 9, 1, 'B'); set(g, 71, 8, 'M'); set(g, 74, 8, 'V');
+        enemies.push({ type: 'hammerbro', x: 74 * 16, y: 8 * 16 - 20, minX: 70 * 16, maxX: 77 * 16, throwTimer: 1.1, jumpTimer: 2.4 });
+        checkpointCol = 82;
+
+        // Frozen Hills + Buzzy Patrol + Starman
+        stairs(g, 88, 4, 1); stairs(g, 92, 4, -1);
+        set(g, 100, 7, 'S');
+        enemies.push({ type: 'buzzy', x: 102 * 16, y: 11 * 16 }, { type: 'buzzy', x: 106 * 16, y: 11 * 16 }, { type: 'paratroopa', color: 'green', x: 111 * 16, y: 10 * 16 });
+
+        // Ice Chasm 2 (115..127) with Falling Platforms
+        platforms.push(
+          { x: 116.5 * 16, y: 9.5 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false },
+          { x: 122.5 * 16, y: 8 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false }
+        );
+        set(g, 118, 6, 'o'); set(g, 123, 5, 'o');
+
+        // Final Snow Sprint + Springboard + Grand Staircase + Flagpole!
+        pipe(g, 134, 9, true, plants);
+        set(g, 146, 8, 'M'); set(g, 148, 4, '1');
+        enemies.push({ type: 'koopa', color: 'red', x: 152 * 16, y: 10 * 16 }, { type: 'buzzy', x: 158 * 16, y: 11 * 16 });
+        springs.push({ col: 164, groundRow: 12, comp: 0 });
+        stairs(g, 168, 8, 1); rect(g, 176, 4, 1, 8, 'X'); flagCol = 184;
+
+        return wrap({ id: 9, code: '3-1', name: 'Frosty Plains', theme: 'snow', timeLimit: 380, width: W, grid: g });
+      }
+
+      if (worldIdx === 9) {
+        // WORLD 3-2: MUSHROOM CANOPY (Giant Spotted Mushroom Islands, Twin Pulley Balance Lifts & Falling Lifts!)
+        const W = 186, g = fill(W);
+        ground(g, 0, 16);
+        ground(g, 158, W - 1);
+        const mushPlatform = (c0, r, w) => {
+          rect(g, c0, r, w, 1, '=');
+          trunks.push({ c0, r: r + 1, w });
+        };
+
+        set(g, 10, 8, 'M'); set(g, 12, 8, '?');
+
+        mushPlatform(19, 10, 8);
+        for (let c = 20; c <= 25; c++) set(g, c, 8, 'o');
+        enemies.push({ type: 'koopa', color: 'red', x: 23 * 16, y: 8 * 16 });
+
+        mushPlatform(29, 8, 9);
+        enemies.push({ type: 'paratroopa', color: 'green', x: 33 * 16, y: 6 * 16 });
+
+        // Classic NES Pulley Balance Scale Lift #1 (cols 41..52)
+        pulleys.push({ xA: 41 * 16, xB: 49.5 * 16, yA: 7.5 * 16, yB: 9 * 16, topY: 2.5 * 16, w: 44, h: 8, vyA: 0, vyB: 0, snapped: false, maxDrop: 66 });
+        set(g, 43, 5, 'o'); set(g, 44, 5, 'o'); set(g, 50, 6, 'o'); set(g, 51, 6, 'o');
+
+        // High/low Giant Mushrooms + Springboard
+        mushPlatform(56, 10, 10);
+        springs.push({ col: 58, groundRow: 10, comp: 0 });
+        mushPlatform(59, 5, 7);
+        set(g, 62, 2, '1');
+        for (let c = 60; c <= 64; c++) set(g, c, 4, 'o');
+        enemies.push({ type: 'koopa', color: 'red', x: 62 * 16, y: 8 * 16 });
+
+        // Midway Mushroom Island + Checkpoint
+        mushPlatform(70, 9, 13);
+        set(g, 74, 5, 'M'); set(g, 75, 5, 'C');
+        checkpointCol = 80;
+        enemies.push({ type: 'paratroopa', color: 'green', x: 76 * 16, y: 7 * 16 });
+
+        // Falling Lifts Gauntlet (cols 85..98)
+        platforms.push(
+          { x: 85.5 * 16, y: 9 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false },
+          { x: 92 * 16, y: 7.5 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false }
+        );
+        set(g, 87, 6, 'o'); set(g, 93, 5, 'o');
+
+        mushPlatform(99, 8, 12);
+        enemies.push({ type: 'paratroopa', color: 'red', x: 112.5 * 16, y: 6.5 * 16, baseY: 6.5 * 16, amp: 28 });
+        set(g, 104, 4, 'S');
+
+        mushPlatform(115, 7, 10);
+        enemies.push({ type: 'koopa', color: 'red', x: 119 * 16, y: 5 * 16 });
+
+        // Pulley Balance Scale Lift #2 (cols 128..141)
+        pulleys.push({ xA: 128.5 * 16, xB: 137.5 * 16, yA: 7 * 16, yB: 9.5 * 16, topY: 2.5 * 16, w: 44, h: 8, vyA: 0, vyB: 0, snapped: false, maxDrop: 66 });
+        set(g, 130, 4, 'o'); set(g, 138, 6, 'o');
+
+        mushPlatform(144, 8, 11);
+        set(g, 149, 4, 'M');
+        enemies.push({ type: 'paratroopa', color: 'green', x: 150 * 16, y: 6 * 16 });
+
+        stairs(g, 162, 7, 1); rect(g, 169, 5, 1, 7, 'X'); flagCol = 175;
+
+        return wrap({ id: 10, code: '3-2', name: 'Mushroom Canopy', theme: 'mushroom', timeLimit: 360, width: W, grid: g });
+      }
+
+      if (worldIdx === 10) {
+        // WORLD 3-3: ABYSSAL TRENCH (Deep Underwater Reef, 3 Strong Whirlpools, Bloopers & Fast Cheep-Cheeps!)
+        const W = 180, g = fill(W);
+        spawn = { x: 40, y: 7 * 16 };
+        ground(g, 0, 34);
+        ground(g, 39, 76);
+        ground(g, 81, 118);
+        ground(g, 123, W - 1);
+        whirlpools.push({ c0: 35, c1: 38 }, { c0: 77, c1: 80 }, { c0: 119, c1: 122 });
+
+        set(g, 11, 8, 'M'); set(g, 12, 8, '?');
+        rect(g, 18, 8, 2, 4, 'X');
+        rect(g, 25, 2, 4, 3, 'B');
+        for (let c = 24; c <= 29; c++) set(g, c, 7, 'o');
+        enemies.push(
+          { type: 'cheep', color: 'red', mode: 'swim', x: 22 * 16, y: 5 * 16 },
+          { type: 'blooper', x: 31 * 16, y: 6 * 16 }
+        );
+
+        set(g, 35, 6, 'o'); set(g, 36, 5, 'o'); set(g, 37, 5, 'o'); set(g, 38, 6, 'o');
+        rect(g, 44, 7, 2, 5, 'X');
+        rect(g, 52, 2, 8, 2, 'B'); set(g, 56, 7, 'M');
+        rect(g, 64, 9, 3, 3, 'X');
+        enemies.push(
+          { type: 'cheep', color: 'red', mode: 'swim', x: 48 * 16, y: 5 * 16 },
+          { type: 'blooper', x: 58 * 16, y: 5 * 16 },
+          { type: 'cheep', color: 'gray', mode: 'swim', x: 66 * 16, y: 7 * 16 },
+          { type: 'cheep', color: 'red', mode: 'swim', x: 73 * 16, y: 4 * 16 }
+        );
+
+        checkpointCol = 84;
+        set(g, 78, 6, 'o'); set(g, 79, 6, 'o');
+        rect(g, 90, 8, 3, 4, 'X');
+        rect(g, 98, 2, 10, 2, 'B'); set(g, 103, 7, 'M'); set(g, 105, 4, '1');
+        for (let c = 99; c <= 106; c++) set(g, c, 5, 'o');
+        enemies.push(
+          { type: 'blooper', x: 94 * 16, y: 6 * 16 },
+          { type: 'cheep', color: 'red', mode: 'swim', x: 108 * 16, y: 5 * 16 },
+          { type: 'blooper', x: 114 * 16, y: 6 * 16 }
+        );
+
+        set(g, 120, 6, 'o'); set(g, 121, 6, 'o');
+        rect(g, 130, 8, 2, 4, 'X');
+        rect(g, 140, 3, 2, 4, 'X');
+        for (let c = 134; c <= 146; c += 2) set(g, c, 8, 'o');
+        enemies.push(
+          { type: 'cheep', color: 'red', mode: 'swim', x: 136 * 16, y: 4 * 16 },
+          { type: 'blooper', x: 146 * 16, y: 5 * 16 },
+          { type: 'cheep', color: 'red', mode: 'swim', x: 152 * 16, y: 7 * 16 }
+        );
+
+        for (let r = 0; r < 12; r++) { set(g, 165, r, '{'); set(g, 166, r, '}'); }
+        rect(g, 167, 0, W - 167, 12, 'X');
+        set(g, 163, 10, 'E'); set(g, 164, 10, 'E');
+        set(g, 163, 11, 'E'); set(g, 164, 11, 'E');
+        const exitGoalPipe = { col: 163, topRow: 10 };
+
+        return wrap({ id: 11, code: '3-3', name: 'Abyssal Trench', theme: 'underwater', timeLimit: 360, width: W, grid: g, flagCol: 0, exitGoalPipe });
+      }
+
+      // WORLD 3-4: ROYAL MAZE KEEP (Castle Maze Loop, Long 12-Orb & Double Fire Bars, Off-Screen Bowser Fire, True King Koopa & Princess Peach!)
+      const W = 192, g = fill(W);
       rect(g, 0, 0, W, 2, 'X');
       rect(g, 0, 13, W, 1, 'L');
-      const addBlaster = (c, topRow) => {
-        set(g, c, topRow, 'K');
-        for (let r = topRow + 1; r < 12; r++) set(g, c, r, 'k');
-        blasters.push({ c, r: topRow, timer: 1.6 + Math.random() });
-      };
+      bowserFireApproach = true;
 
       ground(g, 0, 22, 'X'); set(g, 11, 8, 'M'); set(g, 13, 8, '?');
       podoboos.push({ x: 24.5 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.4 });
 
-      // Fire Bar + Blaster + Buzzy Beetle Keep
-      ground(g, 27, 64, 'X');
-      set(g, 35, 9, 'U'); fireBars.push({ x: 35 * 16 + 8, y: 9 * 16 + 8, angle: 0, speed: 2.3, count: 5 });
-      enemies.push({ type: 'buzzy', x: 39 * 16, y: 11 * 16 });
-      addBlaster(44, 10);
-      set(g, 52, 7, 'U'); fireBars.push({ x: 52 * 16 + 8, y: 7 * 16 + 8, angle: Math.PI, speed: -2.4, count: 5 });
-      set(g, 58, 8, 'C');
+      // Double-Arm Spinning Castle Fire Bar Corridor
+      ground(g, 27, 41, 'X');
+      set(g, 34, 8, 'U'); fireBars.push({ x: 34 * 16 + 8, y: 8 * 16 + 8, angle: 0, speed: 2.1, count: 5, doubleArm: true });
 
-      // Lava lifts
+      // Classic NES Castle Maze Loop Section (cols 42..80): take the UPPER gold-coin deck (row 7) to advance; lower floor loops back to col 44!
+      ground(g, 42, 84, 'X');
+      rect(g, 46, 7, 32, 1, 'X');
+      // Stepping stone up to upper maze path + coin trail hint!
+      rect(g, 43, 10, 2, 2, 'X');
+      for (let c = 50; c <= 60; c += 2) set(g, c, 5, 'o');
+      set(g, 58, 7, 'U'); fireBars.push({ x: 58 * 16 + 8, y: 7 * 16 + 8, angle: 0, speed: 2.2, count: 4 });
+      enemies.push({ type: 'buzzy', x: 64 * 16, y: 6 * 16 }, { type: 'buzzy', x: 68 * 16, y: 11 * 16 });
+      mazeSection = { checkCol: 78, loopBackX: 43 * 16, correctMaxY: 7.5 * 16, cleared: false };
+
+      // Checkpoint + Long 10-Orb Rotating Fire Bar!
+      checkpointCol = 82;
+      ground(g, 85, 118, 'X');
+      set(g, 88, 8, 'M'); set(g, 90, 5, '1');
+      set(g, 98, 9, 'U'); fireBars.push({ x: 98 * 16 + 8, y: 9 * 16 + 8, angle: 0.6, speed: 1.75, count: 8 });
+      rect(g, 106, 8, 8, 1, 'B');
+      enemies.push({ type: 'hammerbro', x: 110 * 16, y: 8 * 16 - 20, minX: 106 * 16, maxX: 113 * 16, throwTimer: 1.0, jumpTimer: 2.2 });
+
+      // Lava Chasm with Falling Lifts + Podoboo
       platforms.push(
-        { x: 66 * 16, y: 10 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 40, dir: -1 },
-        { x: 72 * 16, y: 6 * 16, w: 44, h: 8, axis: 'y', min: 5 * 16, max: 11 * 16, speed: 40, dir: 1 }
+        { x: 120 * 16, y: 10 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false },
+        { x: 127 * 16, y: 9 * 16, w: 44, h: 8, kind: 'fall', vy: 0, triggered: false }
       );
-      podoboos.push({ x: 69.5 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.7 });
+      podoboos.push({ x: 125 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.5 });
 
-      // Checkpoint + Hammer Bro Bridge
-      ground(g, 78, 112, 'X');
-      checkpointCol = 81; set(g, 85, 8, 'M'); set(g, 87, 5, '1');
-      rect(g, 92, 8, 10, 1, 'B');
-      enemies.push({ type: 'hammerbro', x: 97 * 16, y: 8 * 16 - 20, minX: 93 * 16, maxX: 101 * 16, throwTimer: 1.0, jumpTimer: 2.3 });
-      set(g, 106, 8, 'U'); fireBars.push({ x: 106 * 16 + 8, y: 8 * 16 + 8, angle: 0, speed: 2.5, count: 5 });
+      // Pre-Boss Deck + True Final King Koopa + Princess Peach Rescue!
+      ground(g, 134, 146, 'X'); set(g, 139, 8, 'M'); set(g, 141, 8, '?');
+      enemies.push({ type: 'buzzy', x: 143 * 16, y: 11 * 16 });
 
-      // Lava Ferry + Pre-Boss Power-Up + Buzzy Beetle
-      platforms.push({ x: 114 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 113.5 * 16, max: 123.5 * 16, speed: 46, dir: 1 });
-      podoboos.push({ x: 118 * 16, baseY: 13.5 * 16, vy: 0, y: 13.5 * 16, wait: 0.5 });
-
-      ground(g, 128, 137, 'X'); set(g, 132, 8, 'M'); set(g, 134, 8, '?');
-      enemies.push({ type: 'buzzy', x: 135 * 16, y: 11 * 16 });
-
-      // Final Boss Arena: King Koopa II (Fire + Hammers!) + Princess Rescue!
-      rect(g, 138, 10, 18, 1, 'T');
-      rect(g, 143, 6, 8, 1, '=');
-      for (let c = 144; c <= 149; c++) set(g, c, 5, 'o');
-      enemies.push({ type: 'boss', x: 150 * 16, y: 10 * 16 - 26, minX: 140 * 16, maxX: 153 * 16, hp: 7, fireTimer: 1.3, jumpTimer: 2.0, throwsHammers: true, hammerTimer: 2.2 });
-      rect(g, 156, 10, 4, 4, 'X'); ground(g, 160, W - 1, 'X');
-      axePos = { x: 157 * 16 + 2, y: 8 * 16 + 2 };
+      rect(g, 147, 10, 20, 1, 'T');
+      rect(g, 152, 6, 9, 1, '=');
+      for (let c = 153; c <= 159; c++) set(g, c, 5, 'o');
+      enemies.push({ type: 'boss', x: 161 * 16, y: 10 * 16 - 26, minX: 149 * 16, maxX: 164 * 16, hp: 8, fireTimer: 1.15, jumpTimer: 1.9, throwsHammers: true, hammerTimer: 1.9, falseBossType: null });
+      rect(g, 167, 10, 4, 4, 'X'); ground(g, 171, W - 1, 'X');
+      axePos = { x: 168 * 16 + 2, y: 8 * 16 + 2 };
       rescueNpc = 'princess';
 
-      return {
-        id: 8, code: '2-4', name: 'Fortress Keep', theme: 'castle',
-        timeLimit: 380, width: W, height: H, grid: g,
-        spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks, springs,
-        flagCol: 0, checkpointCol, axePos, rescueNpc, cheepSpawner
-      };
+      return wrap({ id: 12, code: '3-4', name: 'Royal Maze Keep', theme: 'castle', timeLimit: 400, width: W, grid: g, flagCol: 0 });
     }
 
     /* =====================================================================
@@ -2803,18 +3000,19 @@
       level: null, mainLevel: null, inBonusRoom: false, bonusRoom: null,
       score: 0, levelStartScore: 0, coins: 0, levelCoins: 0, lives: 3, timeLeft: 400,
       camX: 0, tick: 0, shakeTimer: 0, introTimer: 0, hurryTriggered: false, cheepSpawnTimer: 1.5,
+      bulletStormTimer: 2.2, bowserApproachTimer: 2.6, timeTallyTimer: 0, timeTallyTotal: 0,
       checkpointReached: false, lostLifeInLevel: false, topFlagHit: false, rescueShown: false,
       player: null, enemies: [], items: [], fireballs: [], bossFlames: [], bullets: [], hammers: [],
-      particles: [], popups: [], bumps: [], coinBlocks: new Map(),
+      vines: [], particles: [], popups: [], bumps: [], coinBlocks: new Map(),
       flagY: 0, flagAnimPhase: 0, flagTimer: 0, fireworksLeft: 0,
       axeTimer: 0, bridgeCollapseCol: 0, bridgeStartCol: 132, dyingTimer: 0,
-      pipeAnim: null, // { dir: 'down'|'up'|'right'|'wait', timer, duration, onComplete }
+      pipeAnim: null, // { dir: 'down'|'up'|'right'|'tally'|'wait', timer, duration, onComplete }
     };
 
     const createPlayer = (x, y, power = 0) => ({
       x, y, vx: 0, vy: 0, w: 12, h: power > 0 ? 24 : 14, facing: 1, power,
       onGround: false, coyoteTimer: 0, invulnTimer: 0, growTimer: 0, starTimer: 0, ducking: false,
-      animTimer: 0, swimAnimTimer: 0, skidding: false, stompCombo: 0, fireCooldown: 0,
+      climbingVine: null, animTimer: 0, swimAnimTimer: 0, skidding: false, stompCombo: 0, fireCooldown: 0,
     });
 
     function addScore(pts, x, y, label = null) {
@@ -2846,12 +3044,12 @@
     function spawnBrickDebris(c, r) {
       const bx = c * TILE + 8, by = r * TILE + 8;
       const th = activeTheme();
-      const col = th === 'underground' ? '#5B8FB9' : (th === 'castle' ? '#90A4AE' : (th === 'underwater' ? '#D87830' : '#C84C0C'));
+      const col = th === 'underground' ? '#5B8FB9' : (th === 'castle' ? '#90A4AE' : (th === 'underwater' ? '#D87830' : (th === 'snow' ? '#7898B8' : '#C84C0C')));
       [[-65, -210], [65, -210], [-45, -145], [45, -145]].forEach(([vx, vy]) => game.particles.push({ x: bx, y: by, vx, vy, size: 5, color: col, life: 0.85, grav: 650 }));
     }
 
     const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);
-    const activeTheme = () => (game.inBonusRoom ? 'underground' : (game.level ? game.level.theme : 'overworld'));
+    const activeTheme = () => (game.inBonusRoom ? game.bonusRoom.theme : (game.level ? game.level.theme : 'overworld'));
 
     function startNewRun(worldIdx) {
       selectedWorldIdx = worldIdx;
@@ -2870,6 +3068,10 @@
       game.introTimer = 0.95;
       game.hurryTriggered = false;
       game.cheepSpawnTimer = 1.4;
+      game.bulletStormTimer = 2.0;
+      game.bowserApproachTimer = 2.4;
+      game.timeTallyTimer = 0;
+      game.timeTallyTotal = 0;
       game.rescueShown = false;
       AudioSys.setHurry(false);
       AudioSys.stopMusic();
@@ -2882,16 +3084,23 @@
       const prevPower = keepPower !== null ? keepPower : (game.player ? game.player.power : 0);
       const startX = (fromCheckpoint && lvl.checkpointCol > 0) ? lvl.checkpointCol * TILE : lvl.spawn.x;
       const startY = (fromCheckpoint && lvl.checkpointCol > 0)
-        ? (lvl.theme === 'sky' ? 6 * TILE : (lvl.theme === 'underwater' ? 7 * TILE : 8 * TILE))
+        ? (lvl.theme === 'sky' || lvl.theme === 'mushroom' ? 6 * TILE : (lvl.theme === 'underwater' ? 7 * TILE : 8 * TILE))
         : lvl.spawn.y;
       game.player = createPlayer(startX, startY, prevPower);
       if (prevPower > 0) game.player.y -= 10;
 
       game.camX = Math.max(0, startX - 96);
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
-      game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
+      game.vines = []; game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
       game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0; game.fireworksLeft = 0;
       game.axeTimer = 0; game.pipeAnim = null;
+
+      // True 1985 NES Second Quest (Loop+) Hard Mode: swap Goombas -> fireproof Buzzy Beetles & narrow moving lifts!
+      const isSecondQuest = game.loopCount > 0;
+      if (isSecondQuest) {
+        for (const pl of lvl.platforms) pl.w = Math.max(28, Math.round(pl.w * 0.78));
+        for (const pu of lvl.pulleys) pu.w = Math.max(28, Math.round(pu.w * 0.8));
+      }
 
       const sm = 1 + game.loopCount * 0.16;
       game.enemies = lvl.enemies.map((e) => {
@@ -2901,6 +3110,7 @@
             minX: e.minX, maxX: e.maxX, hp: e.hp, maxHp: e.hp,
             fireTimer: e.fireTimer, jumpTimer: e.jumpTimer,
             throwsHammers: !!e.throwsHammers, hammerTimer: e.hammerTimer || 2.2,
+            falseBossType: e.falseBossType || null, unmaskedType: null,
             dead: false, flipped: false, hurtFlash: 0, active: false
           };
         }
@@ -2920,7 +3130,7 @@
             dead: false, flipped: false, active: false
           };
         }
-        if (e.type === 'buzzy') {
+        if (e.type === 'buzzy' || (isSecondQuest && e.type === 'goomba')) {
           return {
             type: 'buzzy', x: e.x, y: e.y, w: 14, h: 14,
             vx: -34 * sm, vy: 0, onGround: false, state: 'walk', shellTimer: 0, kickGrace: 0, combo: 0,
@@ -2968,12 +3178,13 @@
       });
 
       lvl.platforms.forEach((pl) => { pl.prevX = pl.x; pl.prevY = pl.y; });
+      lvl.pulleys.forEach((pu) => { pu.prevYA = pu.yA; pu.prevYB = pu.yB; pu.rider = null; });
 
       hideAllOverlays();
       updateHud();
     }
 
-    const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkE'.includes(ch);
+    const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkEVQ'.includes(ch);
     const isHiddenBlock = (ch) => ch === '1' || ch === 'H';
     function getTile(c, r) {
       const area = activeArea();
@@ -3018,6 +3229,14 @@
         const tx0 = c * TILE - 2, tx1 = (c + 1) * TILE + 2, ty = r * TILE;
         for (const e of game.enemies) if (!e.dead && e.type !== 'plant' && e.type !== 'boss' && e.x + e.w > tx0 && e.x < tx1 && Math.abs((e.y + e.h) - ty) < 8) flipEnemy(e, 100);
         for (const it of game.items) if (!it.emerging && it.x + it.w > tx0 && it.x < tx1 && Math.abs((it.y + it.h) - ty) < 8) { it.vy = -170; if (it.vx !== 0) it.vx = -it.vx; }
+      }
+      if (ch === 'V') {
+        // Classic NES Secret Beanstalk Vine rising up into Cloud Heaven!
+        setTile(c, r, 'U');
+        AudioSys.sfx.vine();
+        game.vines.push({ col: c, baseY: r * TILE, topY: r * TILE, targetTopY: 0, growing: true });
+        game.popups.push({ x: bx, y: by - 8, text: 'BEANSTALK!', timer: 1.1, vy: -24, color: '#80D010' });
+        return;
       }
       if (ch === '?' || ch === 'H') { setTile(c, r, 'U'); addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true }); return; }
       if (ch === 'M') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); const kind = p.power === 0 ? 'mushroom' : 'flower'; game.items.push({ type: kind, x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true }); return; }
@@ -3094,6 +3313,24 @@
           game.player.y += 42 * dt;
         } else if (pa.dir === 'up') {
           game.player.y -= 42 * dt;
+        } else if (pa.dir === 'tally') {
+          if (game.timeLeft > 0) {
+            const take = Math.min(game.timeLeft, Math.max(1, Math.ceil(420 * dt)));
+            game.timeLeft = Math.max(0, game.timeLeft - take);
+            const pts = Math.round(take) * 10;
+            game.timeTallyTotal += pts;
+            addScore(pts);
+            game.timeTallyTimer -= dt;
+            if (game.timeTallyTimer <= 0) {
+              AudioSys.sfx.tick();
+              game.timeTallyTimer = 0.048;
+            }
+          } else {
+            const cb = pa.onComplete;
+            game.pipeAnim = null;
+            cb();
+          }
+          return;
         }
         if (pa.timer >= pa.duration) {
           const cb = pa.onComplete;
@@ -3119,8 +3356,64 @@
       if (!game.inBonusRoom) {
         for (const pl of game.level.platforms) {
           pl.prevX = pl.x; pl.prevY = pl.y;
-          if (pl.axis === 'x') { pl.x += pl.speed * pl.dir * dt; if (pl.x <= pl.min) { pl.x = pl.min; pl.dir = 1; } if (pl.x >= pl.max) { pl.x = pl.max; pl.dir = -1; } }
-          else { pl.y += pl.speed * pl.dir * dt; if (pl.y <= pl.min) { pl.y = pl.min; pl.dir = 1; } if (pl.y >= pl.max) { pl.y = pl.max; pl.dir = -1; } }
+          if (pl.kind === 'fall') {
+            if (pl.triggered) {
+              pl.vy = Math.min(265, (pl.vy || 0) + 460 * dt);
+              pl.y += pl.vy * dt;
+            }
+          } else if (pl.axis === 'x') {
+            pl.x += pl.speed * pl.dir * dt;
+            if (pl.x <= pl.min) { pl.x = pl.min; pl.dir = 1; }
+            if (pl.x >= pl.max) { pl.x = pl.max; pl.dir = -1; }
+          } else {
+            pl.y += pl.speed * pl.dir * dt;
+            if (pl.y <= pl.min) { pl.y = pl.min; pl.dir = 1; }
+            if (pl.y >= pl.max) { pl.y = pl.max; pl.dir = -1; }
+          }
+        }
+        // Classic 1985 NES Pulley / Balance Scale Lifts!
+        if (game.level.pulleys) {
+          for (const pu of game.level.pulleys) {
+            pu.prevYA = pu.yA; pu.prevYB = pu.yB;
+            if (pu.snapped) {
+              pu.vyA = Math.min(280, pu.vyA + 520 * dt);
+              pu.vyB = Math.min(280, pu.vyB + 520 * dt);
+              pu.yA += pu.vyA * dt;
+              pu.yB += pu.vyB * dt;
+            } else {
+              if (pu.rider === 'A') {
+                pu.vyA = Math.min(115, pu.vyA + 165 * dt);
+                pu.vyB = 0;
+                pu.yA += pu.vyA * dt;
+                pu.yB -= pu.vyA * dt;
+              } else if (pu.rider === 'B') {
+                pu.vyB = Math.min(115, pu.vyB + 165 * dt);
+                pu.vyA = 0;
+                pu.yB += pu.vyB * dt;
+                pu.yA -= pu.vyB * dt;
+              } else {
+                pu.vyA *= Math.max(0, 1 - 6 * dt);
+                pu.vyB *= Math.max(0, 1 - 6 * dt);
+                if (Math.abs(pu.vyA) > 1) { pu.yA += pu.vyA * dt; pu.yB -= pu.vyA * dt; }
+                else if (Math.abs(pu.vyB) > 1) { pu.yB += pu.vyB * dt; pu.yA -= pu.vyB * dt; }
+              }
+              if (pu.yA <= pu.topY + 10 || pu.yB <= pu.topY + 10 || pu.yA >= VIEW_H - 12 || pu.yB >= VIEW_H - 12) {
+                pu.snapped = true;
+                pu.vyA = 50; pu.vyB = 50;
+                AudioSys.sfx.breakBrick();
+                spawnParticles(pu.xA + pu.w / 2, pu.topY + 6, '#FCBC3C', 6, 70);
+                spawnParticles(pu.xB + pu.w / 2, pu.topY + 6, '#FCBC3C', 6, 70);
+              }
+            }
+            pu.rider = null;
+          }
+        }
+        // Growing Beanstalk Vines
+        for (const v of game.vines) {
+          if (v.growing) {
+            v.topY = Math.max(v.targetTopY, v.topY - 62 * dt);
+            if (v.topY <= v.targetTopY) v.growing = false;
+          }
         }
         if (game.level.springs) {
           for (const sp of game.level.springs) {
@@ -3140,6 +3433,47 @@
               vx: dir * (44 + Math.random() * 44) + game.player.vx * 0.25,
               vy: -(278 + Math.random() * 54), dead: false, flipped: false, active: true
             });
+          }
+        }
+        // World 3-1 Frosty Plains: Classic NES Bullet Bill Storm from off-screen right!
+        if (game.level.bulletStorm && game.player.x > 16 * TILE && game.player.x < (game.level.flagCol - 18) * TILE) {
+          game.bulletStormTimer -= dt;
+          if (game.bulletStormTimer <= 0) {
+            game.bulletStormTimer = Math.max(1.45, 2.5 - game.loopCount * 0.28) + Math.random() * 1.1;
+            AudioSys.sfx.cannon();
+            const by = Math.max(3 * TILE, Math.min(10.5 * TILE, game.player.y - 16 + (Math.random() - 0.5) * 64));
+            game.bullets.push({
+              x: game.camX + VIEW_W + 10, y: by, w: 14, h: 12,
+              vx: -(118 + game.loopCount * 14), vy: 0, dead: false
+            });
+          }
+        }
+        // Worlds 2-4 & 3-4: Classic NES Off-Screen Bowser Fire Breath approaching before the bridge!
+        if (game.level.bowserFireApproach && game.player.x > 58 * TILE && game.player.x < (game.level.width - 52) * TILE) {
+          game.bowserApproachTimer -= dt;
+          if (game.bowserApproachTimer <= 0) {
+            game.bowserApproachTimer = Math.max(1.75, 2.85 - game.loopCount * 0.25) + Math.random() * 1.1;
+            AudioSys.sfx.fireball();
+            const fy = Math.max(3.5 * TILE, Math.min(10.5 * TILE, game.player.y + (Math.random() < 0.5 ? 0 : 12)));
+            game.bossFlames.push({
+              x: game.camX + VIEW_W + 8, y: fy, w: 16, h: 8,
+              vx: -(112 + game.loopCount * 14), life: 4.2
+            });
+          }
+        }
+        // World 3-4 Royal Maze Keep: Classic NES Castle Maze Loop (must take upper coin path!)
+        const ms = game.level.mazeSection;
+        if (ms && !ms.cleared && game.player.x >= ms.checkCol * TILE) {
+          if (game.player.y + game.player.h <= ms.correctMaxY) {
+            ms.cleared = true;
+            AudioSys.sfx.checkpoint();
+            game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: 'MAZE CLEARED!', timer: 1.2, vy: -22, color: '#69F0AE' });
+          } else {
+            const dx = game.player.x - ms.loopBackX;
+            game.player.x -= dx;
+            game.camX = Math.max(0, game.camX - dx);
+            AudioSys.sfx.bump();
+            game.popups.push({ x: game.player.x + 8, y: game.player.y - 12, text: 'TRY UPPER PATH!', timer: 1.3, vy: -20, color: '#FDE68A' });
           }
         }
       }
@@ -3191,6 +3525,25 @@
       };
     }
 
+    function triggerWarpZonePipe(wz) {
+      const p = game.player;
+      game.mode = 'pipe_anim';
+      if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      p.vx = 0; p.vy = 0;
+      p.x = wz.col * TILE + 10;
+      AudioSys.stopMusic();
+      AudioSys.sfx.warp();
+      game.popups.push({ x: wz.col * TILE + 16, y: wz.topRow * TILE - 10, text: `WARP TO ${wz.label}!`, timer: 1.1, vy: -22, color: '#FFD54F' });
+      game.pipeAnim = {
+        dir: 'down', timer: 0, duration: 0.65,
+        onComplete: () => {
+          const destId = wz.destWorldIdx + 1;
+          if (destId > save.highestUnlocked) { save.highestUnlocked = destId; flushSave(); }
+          startLevel(wz.destWorldIdx, false, p.power);
+        }
+      };
+    }
+
     function triggerBonusExit() {
       const p = game.player;
       const ex = game.bonusRoom.exitPipe;
@@ -3238,9 +3591,69 @@
       if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
       if (fireBufferTimer > 0) fireBufferTimer = Math.max(0, fireBufferTimer - dt);
 
-      // Check Enterable Warp Pipe when standing on top and pressing Down!
+      // Beanstalk Vine Climbing Physics (Main World -> Cloud Heaven!)
+      const activeVines = game.inBonusRoom
+        ? (game.bonusRoom && game.bonusRoom.entryVine ? [{ col: game.bonusRoom.entryVine.col, topY: game.bonusRoom.entryVine.topRow * TILE, baseY: game.bonusRoom.entryVine.bottomRow * TILE }] : [])
+        : game.vines;
+      if (!p.climbingVine && activeVines.length > 0 && (keys.jump || keys.down)) {
+        const pcx = p.x + p.w / 2;
+        for (const v of activeVines) {
+          const vcx = v.col * TILE + 8;
+          if (Math.abs(pcx - vcx) <= 10 && p.y + p.h > v.topY + 4 && p.y < v.baseY) {
+            p.climbingVine = v;
+            p.x = vcx - p.w / 2;
+            p.vx = 0; p.vy = 0; p.onGround = false; p.ducking = false;
+            jumpBufferTimer = 0;
+            break;
+          }
+        }
+      }
+      if (p.climbingVine) {
+        const v = p.climbingVine;
+        p.x = v.col * TILE + 8 - p.w / 2;
+        p.vx = 0; p.vy = 0; p.onGround = false;
+        if (keys.left || keys.right) {
+          p.climbingVine = null;
+          p.facing = keys.right ? 1 : -1;
+          p.vx = p.facing * 76;
+          p.vy = -125;
+        } else {
+          if (keys.jump) { p.y -= 74 * dt; p.animTimer += dt * 7; }
+          else if (keys.down) { p.y += 74 * dt; p.animTimer += dt * 7; }
+          if (p.y + p.h > v.baseY + 2) { p.climbingVine = null; }
+          else if (!game.inBonusRoom && p.y < -6) {
+            // Ascended to Cloud Heaven Bonus Stage!
+            game.bonusRoom = buildCloudHeaven(game.level.vineReturnCol || 140, game.level.theme);
+            game.inBonusRoom = true;
+            p.climbingVine = null;
+            p.x = game.bonusRoom.spawn.x;
+            p.y = game.bonusRoom.spawn.y + (p.power > 0 ? 0 : 10);
+            p.vx = 0; p.vy = 0; p.onGround = true;
+            game.camX = 0;
+            game.fireballs = [];
+            AudioSys.sfx.warp();
+            AudioSys.startMusic('cloud');
+            game.popups.push({ x: p.x + 28, y: p.y - 12, text: 'CLOUD HEAVEN!', timer: 1.4, vy: -18, color: '#FFD54F' });
+            return;
+          } else if (game.inBonusRoom && p.y < v.topY - 4) {
+            p.y = v.topY - 4;
+          }
+          return;
+        }
+      }
+
+      // Check Enterable Warp Pipe / Secret 1-2 Warp Zone Pipe when standing on top and pressing Down!
       if (p.onGround && keys.down) {
         if (!game.inBonusRoom) {
+          if (game.level.warpZonePipes) {
+            for (const wz of game.level.warpZonePipes) {
+              const px = wz.col * TILE;
+              if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - wz.topRow * TILE) < 3) {
+                triggerWarpZonePipe(wz);
+                return;
+              }
+            }
+          }
           for (const wp of game.level.warpPipes) {
             const px = wp.col * TILE;
             if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - wp.topRow * TILE) < 3) {
@@ -3248,7 +3661,7 @@
               return;
             }
           }
-        } else {
+        } else if (game.bonusRoom.exitPipe) {
           const ex = game.bonusRoom.exitPipe;
           const px = ex.col * TILE;
           if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - ex.topRow * TILE) < 3) {
@@ -3286,7 +3699,7 @@
       p.skidding = false;
 
       if (underwater) {
-        // Authentic 1985 NES Underwater Swimming Physics!
+        // Authentic 1985 NES Underwater Swimming Physics + Trench Whirlpool Suction!
         const maxSpeed = p.onGround ? 70 : (running ? 98 : 82);
         const accel = p.onGround ? 300 : 250;
         const friction = p.onGround ? 380 : 105;
@@ -3308,6 +3721,15 @@
           game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 8, vy: -34, size: 3, color: 'rgba(224,242,254,0.88)', life: 0.55, grav: -18 });
         }
         p.vy = Math.min(92, p.vy + 145 * dt);
+        if (!game.inBonusRoom && game.level.whirlpools) {
+          const pcx = p.x + p.w / 2;
+          for (const wp of game.level.whirlpools) {
+            if (pcx >= wp.c0 * TILE && pcx <= (wp.c1 + 1) * TILE) {
+              p.vy = Math.min(134, p.vy + 115 * dt);
+              break;
+            }
+          }
+        }
       } else {
         const maxSpeed = running ? 162 : 108;
         const accel = p.onGround ? (running ? 560 : 440) : 340;
@@ -3392,9 +3814,32 @@
                 p.y = pl.y - p.h;
                 p.vy = 0;
                 p.onGround = true;
+                if (pl.kind === 'fall') pl.triggered = true;
                 const dxPl = pl.x - pl.prevX;
                 if (dxPl !== 0) resolveHoriz(dxPl);
                 break;
+              }
+            }
+            if (!p.onGround && game.level.pulleys) {
+              for (const pu of game.level.pulleys) {
+                const sides = [
+                  { id: 'A', x: pu.xA, y: pu.yA, prevY: pu.prevYA },
+                  { id: 'B', x: pu.xB, y: pu.yB, prevY: pu.prevYB },
+                ];
+                let landed = false;
+                for (const s of sides) {
+                  const dyPu = Math.max(0, s.y - s.prevY);
+                  const snapTol = wasOnGround ? (dyPu + 4) : 0;
+                  if (p.x + p.w > s.x + 1 && p.x < s.x + pu.w - 1 && prevBottom <= s.prevY + 5 && p.y + p.h >= s.y - snapTol) {
+                    p.y = s.y - p.h;
+                    p.vy = 0;
+                    p.onGround = true;
+                    pu.rider = s.id;
+                    landed = true;
+                    break;
+                  }
+                }
+                if (landed) break;
               }
             }
           }
@@ -3428,7 +3873,22 @@
         else if (ch === 'L') { killPlayer(); return; }
       }
 
-      if (p.y > VIEW_H + 24) { killPlayer(); return; }
+      if (p.y > VIEW_H + 24) {
+        if (game.inBonusRoom && game.bonusRoom && game.bonusRoom.isCloudHeaven) {
+          // Drop safely from Cloud Heaven back into main world ahead of the vine!
+          const retCol = game.bonusRoom.returnCol || 140;
+          game.inBonusRoom = false;
+          game.bonusRoom = null;
+          p.x = retCol * TILE;
+          p.y = -14;
+          p.vx = 35; p.vy = 24; p.onGround = false;
+          game.camX = Math.max(0, Math.min(game.level.width * TILE - VIEW_W, p.x - VIEW_W * 0.36));
+          AudioSys.startMusic(p.starTimer > 0 ? 'star' : game.level.theme);
+          return;
+        }
+        killPlayer();
+        return;
+      }
       if (p.onGround && Math.abs(p.vx) > 8) p.animTimer += dt * (4.5 + Math.abs(p.vx) * 0.08);
       else if (underwater && !p.onGround) p.animTimer += dt * (p.swimAnimTimer > 0 ? 11 : 4.5);
       else p.animTimer = 0;
@@ -3489,7 +3949,13 @@
               AudioSys.sfx.bump();
             } else if (e.type === 'boss') {
               e.hp--; e.hurtFlash = 0.2; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#FFAB40', 8, 80);
-              if (e.hp <= 0) { flipEnemy(e, 5000); AudioSys.sfx.bossCollapse(); }
+              if (e.hp <= 0) {
+                if (e.falseBossType) {
+                  e.unmaskedType = e.falseBossType;
+                  game.popups.push({ x: e.x + 13, y: e.y - 12, text: 'FAKE BOWSER!', timer: 1.2, vy: -22, color: '#FFD54F' });
+                }
+                flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+              }
             } else {
               const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
               flipEnemy(e, pts);
@@ -3765,7 +4231,7 @@
             if (isShellMob && e.state === 'slide') {
               // Classic NES rule: kicked sliding shell activates ? blocks & smashes bricks sideways!
               const hitCh = getTile(edgeC, hitRow);
-              if ('?MSC1B'.includes(hitCh)) hitBlockFromBelow(edgeC, hitRow, true);
+              if ('?MSC1BV'.includes(hitCh)) hitBlockFromBelow(edgeC, hitRow, true);
               else AudioSys.sfx.bump();
             }
           }
@@ -3844,6 +4310,7 @@
         const cosA = Math.cos(fb.angle), sinA = Math.sin(fb.angle);
         for (let k = 1; k <= fb.count; k++) {
           if (aabbRect(p, fb.x + cosA * (k * 8.5) - 3.5, fb.y + sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
+          if (fb.doubleArm && aabbRect(p, fb.x - cosA * (k * 8.5) - 3.5, fb.y - sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
         }
       }
       for (const pd of lvl.podoboos) {
@@ -3877,7 +4344,7 @@
           addScore(bonus, fx + 8, p.y, `+${bonus}`); return;
         }
       }
-      // Underground & Underwater Horizontal Exit Pipe Goal (World 1-2 & 2-2)
+      // Underground & Underwater Horizontal Exit Pipe Goal (World 1-2, 2-2 & 3-3)
       if (lvl.exitGoalPipe && (p.onGround || activeTheme() === 'underwater')) {
         const ex = lvl.exitGoalPipe;
         const mouthX = ex.col * TILE;
@@ -3893,12 +4360,18 @@
             dir: 'right', timer: 0, duration: 0.68, hidePlayer: false,
             onComplete: () => {
               AudioSys.sfx.clear();
-              const tb = Math.floor(game.timeLeft) * 10;
-              addScore(tb, mouthX + 8, mouthTop - 8, `TIME +${tb}`);
+              game.timeTallyTimer = 0;
+              game.timeTallyTotal = 0;
               spawnParticles(mouthX + 16, mouthTop, '#FFD54F', 12, 95);
               game.pipeAnim = {
-                dir: 'wait', timer: 0, duration: 0.9, hidePlayer: true,
-                onComplete: () => finishLevelSuccess()
+                dir: 'tally', timer: 0, duration: 99, hidePlayer: true,
+                onComplete: () => {
+                  game.popups.push({ x: mouthX + 8, y: mouthTop - 8, text: `TIME +${game.timeTallyTotal}`, timer: 1.0, vy: -22, color: '#FFD54F' });
+                  game.pipeAnim = {
+                    dir: 'wait', timer: 0, duration: 0.55, hidePlayer: true,
+                    onComplete: () => finishLevelSuccess()
+                  };
+                }
               };
             }
           };
@@ -3967,12 +4440,32 @@
         const doorX = (game.level.flagCol + 5) * TILE + 8;
         if (p.x >= doorX && p.onGround) {
           game.flagAnimPhase = 3;
-          game.flagTimer = 0.35;
-          const tb = Math.floor(game.timeLeft) * 10;
-          addScore(tb, doorX, 7 * TILE, `TIME +${tb}`);
+          game.timeTallyTimer = 0;
+          game.timeTallyTotal = 0;
+        }
+      } else if (game.flagAnimPhase === 3) {
+        // Phase 3: Classic NES Audible Timer-to-Score Tick-Down inside castle!
+        if (game.timeLeft > 0) {
+          const take = Math.min(game.timeLeft, Math.max(1, Math.ceil(420 * dt)));
+          game.timeLeft = Math.max(0, game.timeLeft - take);
+          const pts = Math.round(take) * 10;
+          game.timeTallyTotal += pts;
+          addScore(pts);
+          game.timeTallyTimer -= dt;
+          if (game.timeTallyTimer <= 0) {
+            AudioSys.sfx.tick();
+            game.timeTallyTimer = 0.048;
+          }
+        } else {
+          const doorX = (game.level.flagCol + 5) * TILE + 8;
+          if (game.timeTallyTotal > 0) {
+            game.popups.push({ x: doorX, y: 7 * TILE, text: `TIME +${game.timeTallyTotal}`, timer: 1.0, vy: -22, color: '#FFD54F' });
+          }
+          game.flagAnimPhase = 4;
+          game.flagTimer = 0.28;
         }
       } else {
-        // Phase 3: Inside castle + classic NES fireworks
+        // Phase 4: Classic NES Fireworks!
         game.flagTimer -= dt;
         if (game.flagTimer <= 0) {
           if (game.fireworksLeft > 0) {
@@ -4064,8 +4557,11 @@
        ===================================================================== */
     const PALETTES = {
       overworld:   { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+      snow:        { sky: '#5C94FC', ground: '#B8D8F8', groundHi: '#FFFFFF', groundLine: '#1E3A5F', brick: '#7898B8', brickLine: '#182C48', brickHi: '#E8F4FF', stone: '#A0C4E8' },
       underground: { sky: '#000000', ground: '#006880', groundHi: '#64B8D4', groundLine: '#001824', brick: '#006880', brickLine: '#001824', brickHi: '#64B8D4', stone: '#007898' },
       sky:         { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+      mushroom:    { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+      cloud:       { sky: '#5C94FC', ground: '#FFFFFF', groundHi: '#FFFFFF', groundLine: '#3CBCFC', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#FFFFFF' },
       underwater:  { sky: '#2038EC', ground: '#009040', groundHi: '#80E860', groundLine: '#002810', brick: '#D87830', brickLine: '#381400', brickHi: '#FCBC74', stone: '#008858' },
       night:       { sky: '#000000', ground: '#006880', groundHi: '#88D8E8', groundLine: '#001824', brick: '#8C4418', brickLine: '#000000', brickHi: '#F0B880', stone: '#007898' },
       castle:      { sky: '#000000', ground: '#787C88', groundHi: '#BCBEC8', groundLine: '#181820', brick: '#6C707C', brickLine: '#181820', brickHi: '#A8ACB8', stone: '#787C88' },
@@ -4201,6 +4697,7 @@
     const PAL_CLOUD_NIGHT = { K: '#000000', W: '#E2E8F0', S: '#64748B' };
     const PAL_BUSH_DAY    = { K: '#000000', W: '#80D010', S: '#00A800' };
     const PAL_BUSH_NIGHT  = { K: '#000000', W: '#38B8A8', S: '#006868' };
+    const PAL_BUSH_SNOW   = { K: '#1E3A5F', W: '#FFFFFF', S: '#93C5FD' };
 
     function drawNesCloud(x, y, middles, night = false) {
       const bx = Math.floor(x), by = Math.floor(y);
@@ -4213,10 +4710,10 @@
       drawMatrix(pfx + 'R', SPR_CLOUD_R, pal, bx + 16 + middles * 16, by);
     }
 
-    function drawNesBush(x, groundY, middles, night = false) {
+    function drawNesBush(x, groundY, middles, mode = 'day') {
       const bx = Math.floor(x), by = Math.floor(groundY - 16);
-      const pal = night ? PAL_BUSH_NIGHT : PAL_BUSH_DAY;
-      const pfx = night ? 'buN' : 'bu';
+      const pal = mode === 'night' ? PAL_BUSH_NIGHT : (mode === 'snow' ? PAL_BUSH_SNOW : PAL_BUSH_DAY);
+      const pfx = mode === 'night' ? 'buN' : (mode === 'snow' ? 'buS' : 'bu');
       drawMatrix(pfx + 'L', SPR_BUSH_L, pal, bx, by);
       for (let i = 0; i < middles; i++) {
         drawMatrix(pfx + 'M', SPR_BUSH_M, pal, bx + 16 + i * 16, by);
@@ -4280,8 +4777,105 @@
       'KKKKKKKKKKK.....',
     ];
 
-    function getNesHillCanvas(big, night = false) {
-      const key = (big ? 'nes_hill_big' : 'nes_hill_sm') + (night ? '_n' : '');
+    // Classic 1985 NES World 4-3 Giant Spotted Mushroom Island Canopy Tiles (16x16 flush with stalk!)
+    const SPR_MUSH_L = [
+      '.....KKKKKKKKKKK',
+      '...KKOOOOOOOOOOO',
+      '..KOOORRRRRROOOO',
+      '.KOOORRRRRWWWRRO',
+      '.KOORRRRRWWWWWRR',
+      'KOORRRRRRWWWWWRR',
+      'KORRRWWWRRWWWRRR',
+      'KRRRWWWWWRRRRRRR',
+      'KRRRWWWWWRRRRRRR',
+      'KRRRRWWWRRRRRRRR',
+      'KRRRRRRRRRRRRRRR',
+      '.KRRRRRRRRRRWWRR',
+      '.KSSSSSSSSSSWWSS',
+      '..KSSSSSSSSSSSSS',
+      '...KKSSSSSSSSSSS',
+      '.....KKKKKKKKKKK',
+    ];
+    const SPR_MUSH_M = [
+      'KKKKKKKKKKKKKKKK',
+      'OOOOOOOOOOOOOOOO',
+      'RRRRROOOOOORRRRR',
+      'RRRRRRRWWWRRRRRR',
+      'RRRRRRWWWWWRRRRR',
+      'RRRRRRWWWWWRRRRR',
+      'RRWWRRRWWWRRRRRR',
+      'RWWWWWRRRRRRWWWR',
+      'RWWWWWRRRRRWWWWR',
+      'RRWWRRRRRRRWWWWR',
+      'RRRRRRRRRRRRWWWR',
+      'RRRRRRRRRRRRRRRR',
+      'SSSSSSSSSSSSSSSS',
+      'SSSSSSSSSSSSSSSS',
+      'SSSSSSSSSSSSSSSS',
+      'KKKKKKKKKKKKKKKK',
+    ];
+    const SPR_MUSH_R = [
+      'KKKKKKKKKKK.....',
+      'OOOOOOOOOOOKK...',
+      'OOOORRRRRROOOK..',
+      'ORRWWWRRRRROOOK.',
+      'RRWWWWWRRRRROOK.',
+      'RRWWWWWRRRRRROOK',
+      'RRRWWWRRWWWRRROK',
+      'RRRRRRRWWWWWRRRK',
+      'RRRRRRRWWWWWRRRK',
+      'RRRRRRRRWWWRRRRK',
+      'RRRRRRRRRRRRRRRK',
+      'RRWWRRRRRRRRRRK.',
+      'SSWWSSSSSSSSSSK.',
+      'SSSSSSSSSSSSSK..',
+      'SSSSSSSSSSSKK...',
+      'KKKKKKKKKKK.....',
+    ];
+    const PAL_MUSH_CANOPY = { K: '#000000', R: '#D82800', O: '#FC7400', W: '#FFF4C4', S: '#901800' };
+
+    // Classic 1985 NES Climbable Beanstalk Vine Segment (16x16) & Cloud Heaven Solid Cloud Tile (16x16)
+    const SPR_VINE_SEG = [
+      '......KGGK......',
+      '....KKGLLGK.....',
+      '..KKLLGLLGKK....',
+      '.KLLLLGDDGLLK...',
+      '.KGGLLGDDGGLK...',
+      '..KKKGGLLGKK....',
+      '.....KGLLG......',
+      '.....KGDDGKK....',
+      '.....KGDDGLLKK..',
+      '....KKGLLGLLLLK.',
+      '...KLLGLLGLLGGK.',
+      '...KGGGDDGKKKK..',
+      '....KKGDDG......',
+      '......GLLG......',
+      '......GLLG......',
+      '......GDDG......',
+    ];
+    const PAL_VINE = { K: '#000000', L: '#80D010', G: '#00A800', D: '#006800' };
+
+    const SPR_CLOUD_TILE = [
+      '..KKKK....KKKK..',
+      '.KWWWWKKKKWWWWK.',
+      'KWWWWWWWWWWWWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWKWWWWWWWWWWWK',
+      'KWWWWWWWWKWWWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWSSWWWWWWSSWWK',
+      'KSSSSSWWWWSSSSSK',
+      'KWWSSSWWWWSSSWWK',
+      '.KSSSSWWWWSSSSK.',
+      '.KSSSSSSSSSSSSK.',
+      '..KKSSSSSSSSKK..',
+      '....KKKKKKKK....',
+    ];
+
+    function getNesHillCanvas(big, mode = 'day') {
+      const key = (big ? 'nes_hill_big' : 'nes_hill_sm') + '_' + mode;
       let c = SPRITE_CACHE.get(key);
       if (c) return c;
       const h = big ? 35 : 19;
@@ -4290,17 +4884,18 @@
       c = document.createElement('canvas');
       c.width = w; c.height = h;
       const g = c.getContext('2d');
-      const mainCol = night ? '#006868' : '#00A800';
-      const hiCol   = night ? '#38B8A8' : '#80D010';
-      const shCol   = night ? '#004048' : '#006800';
+      const mainCol = mode === 'night' ? '#006868' : (mode === 'snow' ? '#CBE4FA' : '#00A800');
+      const hiCol   = mode === 'night' ? '#38B8A8' : (mode === 'snow' ? '#FFFFFF' : '#80D010');
+      const shCol   = mode === 'night' ? '#004048' : (mode === 'snow' ? '#7AA4CC' : '#006800');
+      const outCol  = mode === 'snow' ? '#1E3A5F' : '#000000';
       for (let row = 0; row < h; row++) {
         const half = row < 2 ? 4 + row * 2 : (row < 4 ? 7 + (row - 2) * 2 : Math.min(w / 2, 10 + (row - 3)));
         const x0 = Math.floor(cx - half);
         const span = Math.floor(half * 2);
-        g.fillStyle = '#000000';
+        g.fillStyle = outCol;
         g.fillRect(x0, row, span, 1);
         if (row >= 2 && span > 4) {
-          g.fillStyle = mainCol;
+          g.fillStyle = (mode === 'snow' && row < 8) ? '#FFFFFF' : mainCol;
           g.fillRect(x0 + 2, row, span - 4, 1);
           if (row >= 3 && row % 2 === 1 && span > 8) {
             g.fillStyle = hiCol;
@@ -4309,11 +4904,11 @@
         }
       }
       const drawMarkPair = (sx, sy) => {
-        g.fillStyle = '#000000';
+        g.fillStyle = outCol;
         g.fillRect(sx, sy + 1, 2, 4); g.fillRect(sx + 1, sy, 1, 6);
         g.fillStyle = shCol;
         g.fillRect(sx + 2, sy + 1, 1, 4);
-        g.fillStyle = '#000000';
+        g.fillStyle = outCol;
         g.fillRect(sx + 5, sy + 3, 2, 4); g.fillRect(sx + 6, sy + 2, 1, 6);
         g.fillStyle = shCol;
         g.fillRect(sx + 7, sy + 3, 1, 4);
@@ -4329,8 +4924,8 @@
       return c;
     }
 
-    function drawNesHill(x, groundY, big, night = false) {
-      const spr = getNesHillCanvas(big, night);
+    function drawNesHill(x, groundY, big, mode = 'day') {
+      const spr = getNesHillCanvas(big, mode);
       ctx.drawImage(spr, Math.floor(x), groundY - spr.height);
     }
 
@@ -4354,18 +4949,19 @@
       '...KKKKKKKKKK...',
     ];
     const PAL_SMALL_TREE = { K: '#000000', W: '#80D010', S: '#00A800' };
+    const PAL_SMALL_TREE_SNOW = { K: '#1E3A5F', W: '#FFFFFF', S: '#93C5FD' };
 
-    function drawNesSmallTree(x, groundY, tall) {
+    function drawNesSmallTree(x, groundY, tall, snow = false) {
       const bx = Math.floor(x);
       const trunkH = tall ? 14 : 8;
       const topY = groundY - trunkH - 20;
-      ctx.fillStyle = '#000000';
+      ctx.fillStyle = snow ? '#1E3A5F' : '#000000';
       ctx.fillRect(bx + 5, groundY - trunkH, 6, trunkH);
-      ctx.fillStyle = '#C86818';
+      ctx.fillStyle = snow ? '#7898B8' : '#C86818';
       ctx.fillRect(bx + 6, groundY - trunkH, 4, trunkH);
-      ctx.fillStyle = '#FCBC3C';
+      ctx.fillStyle = snow ? '#E8F4FF' : '#FCBC3C';
       ctx.fillRect(bx + 6, groundY - trunkH, 1, trunkH);
-      drawMatrix('nsTree', SPR_SMALL_TREE, PAL_SMALL_TREE, bx, topY + 3);
+      drawMatrix(snow ? 'nsTreeS' : 'nsTree', SPR_SMALL_TREE, snow ? PAL_SMALL_TREE_SNOW : PAL_SMALL_TREE, bx, topY + 3);
     }
 
     function drawNesFence(x, groundY, posts) {
@@ -4425,7 +5021,7 @@
       const camX = Math.floor(game.camX);
       drawScenery(theme, area, camX);
 
-      // Draw World 1-3 Classic Striped Tree Trunks behind tiles
+      // Draw World 1-3 Striped Tree Trunks & World 3-2 Giant Mushroom Stalks behind tiles
       if (!game.inBonusRoom && game.level && game.level.trunks) {
         for (const tr of game.level.trunks) {
           const tx = Math.floor((tr.c0 + 1) * TILE - camX);
@@ -4433,27 +5029,58 @@
           if (tx + tw < -10 || tx > VIEW_W + 10) continue;
           const ty = tr.r * TILE;
           const th = VIEW_H - ty;
-          ctx.fillStyle = '#000000'; ctx.fillRect(tx - 1, ty, tw + 2, th);
-          ctx.fillStyle = '#C86818'; ctx.fillRect(tx + 1, ty, tw - 2, th);
-          ctx.fillStyle = '#FCBC3C'; ctx.fillRect(tx + 3, ty, 3, th);
-          ctx.fillStyle = '#783400'; ctx.fillRect(tx + tw - 4, ty, 3, th);
-          // Bark vertical groove texture
-          for (let gx = tx + 10; gx < tx + tw - 6; gx += 12) {
-            ctx.fillStyle = '#8C4410';
-            ctx.fillRect(gx, ty, 2, th);
-            ctx.fillStyle = '#E49C40';
-            ctx.fillRect(gx + 2, ty, 1, th);
+          if (theme === 'mushroom') {
+            // Classic 1985 NES giant cream-peach mushroom stalk!
+            const stalkW = Math.max(18, Math.min(34, Math.floor(tw * 0.52)));
+            const sx = tx + Math.floor((tw - stalkW) / 2);
+            ctx.fillStyle = '#000000'; ctx.fillRect(sx - 1, ty, stalkW + 2, th);
+            ctx.fillStyle = '#FCE0A8'; ctx.fillRect(sx + 1, ty, stalkW - 2, th);
+            ctx.fillStyle = '#FFF8DC'; ctx.fillRect(sx + 3, ty, 4, th);
+            ctx.fillStyle = '#E49C40'; ctx.fillRect(sx + stalkW - 5, ty, 4, th);
+            ctx.fillStyle = '#C86818'; ctx.fillRect(sx + stalkW - 2, ty, 1, th);
+            for (let gy = ty + 6; gy < VIEW_H; gy += 12) {
+              ctx.fillStyle = '#E49C40';
+              ctx.fillRect(sx + 4, gy, 3, 2);
+              ctx.fillRect(sx + stalkW - 9, gy + 5, 3, 2);
+            }
+            ctx.fillStyle = '#901800'; ctx.fillRect(sx + 1, ty, stalkW - 2, 4);
+            ctx.fillStyle = '#C86818'; ctx.fillRect(sx + 1, ty + 4, stalkW - 2, 2);
+          } else {
+            ctx.fillStyle = '#000000'; ctx.fillRect(tx - 1, ty, tw + 2, th);
+            ctx.fillStyle = '#C86818'; ctx.fillRect(tx + 1, ty, tw - 2, th);
+            ctx.fillStyle = '#FCBC3C'; ctx.fillRect(tx + 3, ty, 3, th);
+            ctx.fillStyle = '#783400'; ctx.fillRect(tx + tw - 4, ty, 3, th);
+            for (let gx = tx + 10; gx < tx + tw - 6; gx += 12) {
+              ctx.fillStyle = '#8C4410'; ctx.fillRect(gx, ty, 2, th);
+              ctx.fillStyle = '#E49C40'; ctx.fillRect(gx + 2, ty, 1, th);
+            }
+            for (let gy = ty + 8; gy < VIEW_H; gy += 16) {
+              ctx.fillStyle = '#783400'; ctx.fillRect(tx + 2, gy, tw - 4, 1);
+            }
+            ctx.fillStyle = '#502000'; ctx.fillRect(tx + 1, ty, tw - 2, 4);
+            ctx.fillStyle = '#783400'; ctx.fillRect(tx + 1, ty + 4, tw - 2, 2);
           }
-          // Subtle horizontal wood notches
-          for (let gy = ty + 8; gy < VIEW_H; gy += 16) {
-            ctx.fillStyle = '#783400';
-            ctx.fillRect(tx + 2, gy, tw - 4, 1);
+        }
+      }
+
+      // Draw Underwater Trench Whirlpool Suction Currents (Worlds 2-2 & 3-3)!
+      if (!game.inBonusRoom && theme === 'underwater' && game.level && game.level.whirlpools) {
+        for (const wp of game.level.whirlpools) {
+          const wx = Math.floor(wp.c0 * TILE - camX);
+          const ww = (wp.c1 - wp.c0 + 1) * TILE;
+          if (wx + ww < -16 || wx > VIEW_W + 16) continue;
+          ctx.fillStyle = 'rgba(0, 24, 144, 0.34)';
+          ctx.fillRect(wx + 2, 14, ww - 4, VIEW_H - 14);
+          const flowY = Math.floor(game.tick * 56) % 24;
+          for (let y = 18 + flowY; y < VIEW_H; y += 24) {
+            const sway = Math.round(Math.sin(game.tick * 6 + y * 0.08) * 3);
+            const cx = wx + Math.floor(ww / 2) + sway;
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.65)';
+            ctx.fillRect(cx - 10, y, 4, 2); ctx.fillRect(cx + 6, y, 4, 2);
+            ctx.fillRect(cx - 6, y + 2, 4, 2); ctx.fillRect(cx + 2, y + 2, 4, 2);
+            ctx.fillStyle = '#E0F2FE';
+            ctx.fillRect(cx - 2, y + 4, 4, 2);
           }
-          // Cast shadow directly beneath overhanging treetop canopy
-          ctx.fillStyle = '#502000';
-          ctx.fillRect(tx + 1, ty, tw - 2, 4);
-          ctx.fillStyle = '#783400';
-          ctx.fillRect(tx + 1, ty + 4, tw - 2, 2);
         }
       }
 
@@ -4486,52 +5113,95 @@
         drawTile(ch, c * TILE - camX, r * TILE + bumpY, pal, r, c, area, theme);
       }
 
-      // Draw Moving Platforms (authentic 1985 NES segmented red-orange & gold girder lifts!)
+      // Draw Climbing Beanstalk Vines (Main World & Cloud Heaven!)
+      const drawVineSegs = (col, topY, baseY) => {
+        const vx = Math.floor(col * TILE - camX);
+        if (vx + 16 < 0 || vx > VIEW_W) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(vx, Math.max(0, Math.floor(topY)), TILE, Math.max(0, Math.ceil(baseY - Math.max(0, topY))));
+        ctx.clip();
+        for (let vy = Math.floor(baseY) - TILE; vy >= Math.floor(topY) - TILE; vy -= TILE) {
+          drawMatrix('vine_seg', SPR_VINE_SEG, PAL_VINE, vx, vy);
+        }
+        ctx.restore();
+      };
+      if (game.inBonusRoom && game.bonusRoom && game.bonusRoom.entryVine) {
+        const ev = game.bonusRoom.entryVine;
+        drawVineSegs(ev.col, ev.topRow * TILE, ev.bottomRow * TILE);
+      } else if (!game.inBonusRoom && game.vines.length > 0) {
+        for (const v of game.vines) drawVineSegs(v.col, v.topY, v.baseY);
+      }
+
+      // Shared helper for Authentic 1985 NES Segmented Girder Lifts (Moving, Falling & Pulley!)
+      const drawGirderLift = (px, py, pw, ph, isFall = false) => {
+        if (px + pw < -10 || px > VIEW_W + 10) return;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(px + 1, py, pw - 2, ph);
+        ctx.fillRect(px, py + 1, pw, ph - 2);
+        ctx.fillStyle = isFall ? '#C84C0C' : '#D82800';
+        ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
+        ctx.fillStyle = isFall ? '#E0F2FE' : '#FCBC3C';
+        ctx.fillRect(px + 1, py + 1, pw - 2, 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px + 2, py + 1, pw - 4, 1);
+        ctx.fillStyle = '#8C1800';
+        ctx.fillRect(px + 1, py + ph - 2, pw - 2, 1);
+        const innerW = pw - 2;
+        const segCount = Math.max(3, Math.round(innerW / 8));
+        for (let i = 0; i < segCount; i++) {
+          const x0 = px + 1 + Math.round((i * innerW) / segCount);
+          const x1 = px + 1 + Math.round(((i + 1) * innerW) / segCount);
+          if (i > 0) {
+            ctx.fillStyle = '#B03000'; ctx.fillRect(x0, py + 1, 1, 2);
+            ctx.fillStyle = '#000000'; ctx.fillRect(x0, py + 3, 1, ph - 4);
+          }
+          const ax = i > 0 ? x0 + 1 : x0;
+          const aw = x1 - ax;
+          if (aw >= 5) {
+            ctx.fillStyle = isFall ? '#93C5FD' : '#FC9838';
+            ctx.fillRect(ax + 1, py + 3, aw - 2, 1);
+            ctx.fillRect(ax, py + 4, 2, 2);
+            ctx.fillRect(x1 - 2, py + 4, 2, 2);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(ax + 2, py + 4, Math.max(1, aw - 4), 2);
+            ctx.fillRect(ax + Math.floor(aw / 2), py + ph - 2, 1, 1);
+          }
+        }
+      };
+
+      // Draw Moving Platforms, Falling Platforms, Pulley Balance Scale Lifts & Springboards!
       if (!game.inBonusRoom && game.level) {
         for (const pl of game.level.platforms) {
-          const px = Math.floor(pl.x - camX), py = Math.floor(pl.y);
-          const pw = Math.floor(pl.w), ph = Math.max(8, Math.floor(pl.h));
-          if (px + pw < -10 || px > VIEW_W + 10) continue;
-          // Crisp outer black silhouette (1px chamfered corners like NES lift)
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(px + 1, py, pw - 2, ph);
-          ctx.fillRect(px, py + 1, pw, ph - 2);
-          // Main NES red-orange girder body
-          ctx.fillStyle = '#D82800';
-          ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
-          // Bright cream-gold segmented top deck rail
-          ctx.fillStyle = '#FCBC3C';
-          ctx.fillRect(px + 1, py + 1, pw - 2, 2);
-          ctx.fillStyle = '#FFF4B8';
-          ctx.fillRect(px + 2, py + 1, pw - 4, 1);
-          // Dark underside bevel
-          ctx.fillStyle = '#8C1800';
-          ctx.fillRect(px + 1, py + ph - 2, pw - 2, 1);
-          // Repeating NES girder segments distributed symmetrically edge-to-edge
-          const innerW = pw - 2;
-          const segCount = Math.max(3, Math.round(innerW / 8));
-          for (let i = 0; i < segCount; i++) {
-            const x0 = px + 1 + Math.round((i * innerW) / segCount);
-            const x1 = px + 1 + Math.round(((i + 1) * innerW) / segCount);
-            if (i > 0) {
-              ctx.fillStyle = '#B03000';
-              ctx.fillRect(x0, py + 1, 1, 2);
+          drawGirderLift(Math.floor(pl.x - camX), Math.floor(pl.y), Math.floor(pl.w), Math.max(8, Math.floor(pl.h)), pl.kind === 'fall');
+        }
+        if (game.level.pulleys) {
+          for (const pu of game.level.pulleys) {
+            const xA = Math.floor(pu.xA - camX), xB = Math.floor(pu.xB - camX);
+            const pw = Math.floor(pu.w), ph = Math.max(8, Math.floor(pu.h));
+            if (xB + pw < -24 || xA > VIEW_W + 24) continue;
+            const cxA = xA + Math.floor(pw / 2), cxB = xB + Math.floor(pw / 2);
+            const ty = Math.floor(pu.topY);
+            // Overhead rope crossbar & twin vertical ropes (unless snapped!)
+            if (!pu.snapped) {
               ctx.fillStyle = '#000000';
-              ctx.fillRect(x0, py + 3, 1, ph - 4);
+              ctx.fillRect(cxA, ty - 1, cxB - cxA, 4);
+              ctx.fillRect(cxA - 2, ty + 2, 4, Math.max(0, Math.floor(pu.yA) - ty - 2));
+              ctx.fillRect(cxB - 2, ty + 2, 4, Math.max(0, Math.floor(pu.yB) - ty - 2));
+              ctx.fillStyle = '#FFF4B8';
+              ctx.fillRect(cxA, ty, cxB - cxA, 2);
+              ctx.fillRect(cxA - 1, ty + 2, 2, Math.max(0, Math.floor(pu.yA) - ty - 2));
+              ctx.fillRect(cxB - 1, ty + 2, 2, Math.max(0, Math.floor(pu.yB) - ty - 2));
             }
-            const ax = i > 0 ? x0 + 1 : x0;
-            const aw = x1 - ax;
-            if (aw >= 5) {
-              // Curved NES orange-gold arch rib inside girder
-              ctx.fillStyle = '#FC9838';
-              ctx.fillRect(ax + 1, py + 3, aw - 2, 1);
-              ctx.fillRect(ax, py + 4, 2, 2);
-              ctx.fillRect(x1 - 2, py + 4, 2, 2);
-              // Recessed black truss cutout center
-              ctx.fillStyle = '#000000';
-              ctx.fillRect(ax + 2, py + 4, Math.max(1, aw - 4), 2);
-              ctx.fillRect(ax + Math.floor(aw / 2), py + ph - 2, 1, 1);
+            // Twin Pulley Wheels mounted at top beam
+            for (const wx of [cxA, cxB]) {
+              ctx.fillStyle = '#000000'; ctx.fillRect(wx - 4, ty - 4, 8, 8);
+              ctx.fillStyle = '#D82800'; ctx.fillRect(wx - 3, ty - 3, 6, 6);
+              ctx.fillStyle = '#FCBC3C'; ctx.fillRect(wx - 2, ty - 2, 4, 4);
+              ctx.fillStyle = '#000000'; ctx.fillRect(wx - 1, ty - 1, 2, 2);
             }
+            drawGirderLift(xA, Math.floor(pu.yA), pw, ph, false);
+            drawGirderLift(xB, Math.floor(pu.yB), pw, ph, false);
           }
         }
         // Draw Classic NES Red-and-Cream Springboards!
@@ -4579,6 +5249,32 @@
         if ('[]{}'.includes(ch)) drawTile(ch, c * TILE - camX, r * TILE, pal, r, c);
       }
 
+      // Draw Legendary 1-2 Secret Warp Zone Banner & Destination Labels ("WELCOME TO WARP ZONE!")
+      if (!game.inBonusRoom && game.level && game.level.warpZoneBanner) {
+        const wb = game.level.warpZoneBanner;
+        const bx = Math.floor(wb.col * TILE - camX);
+        if (bx > -160 && bx < VIEW_W + 160) {
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText('WELCOME TO WARP ZONE!', bx, wb.row * TILE);
+          if (game.level.warpZonePipes) {
+            for (const wz of game.level.warpZonePipes) {
+              const px = Math.floor(wz.col * TILE - camX + 16);
+              const py = wz.topRow * TILE - 18;
+              ctx.font = 'bold 10px monospace';
+              ctx.fillStyle = '#FFD54F';
+              ctx.fillText(wz.label, px, py);
+              const wy = wz.topRow * TILE - 8 + Math.sin(game.tick * 6) * 2;
+              ctx.fillStyle = 'rgba(255, 213, 79, 0.9)';
+              ctx.fillRect(px - 2, wy - 4, 4, 4);
+              ctx.fillRect(px - 4, wy, 8, 2);
+              ctx.fillRect(px - 2, wy + 2, 4, 2);
+            }
+          }
+        }
+      }
+
       // Draw Underground & Underwater Horizontal L-Shaped Exit Pipe ON TOP of Mario during walk-in!
       if (!game.inBonusRoom && game.level && game.level.exitGoalPipe) {
         const ex = game.level.exitGoalPipe;
@@ -4621,7 +5317,7 @@
         }
       }
 
-      // Draw Castle Rescue NPC (World 1-4 Toad / World 2-4 Princess Peach!)
+      // Draw Castle Rescue NPC (World 1-4 / 2-4 Toad, World 3-4 Princess Peach!)
       if (!game.inBonusRoom && game.level && game.level.rescueNpc) {
         const rx = Math.floor((game.level.width - 10) * TILE - camX);
         if (rx > -24 && rx < VIEW_W + 24) {
@@ -4656,7 +5352,7 @@
       }
 
       // Draw Mario (normal foreground)
-      if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase === 3)) {
+      if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase >= 3)) {
         drawMario(game.player, camX);
       }
 
@@ -4775,6 +5471,8 @@
       }
 
       const isNight = theme === 'night';
+      const isSnow = theme === 'snow';
+      const scMode = isNight ? 'night' : (isSnow ? 'snow' : 'day');
       if (isNight) {
         // Classic NES starry night sky (deterministic crisp twinkling pixel stars)
         const pStar = Math.floor(camX * 0.2);
@@ -4791,9 +5489,17 @@
         for (let wx = -16; wx < VIEW_W + 16; wx += 16) {
           ctx.fillStyle = '#38BDF8'; ctx.fillRect(wx - wOff, VIEW_H - 12, 8, 2);
         }
+      } else if (isSnow) {
+        // Crisp drifting NES winter snowfall
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 61 + Math.floor(Math.sin(game.tick + i) * 6) - Math.floor(camX * 0.35 + game.tick * 12)) % (VIEW_W + 24) + (VIEW_W + 24)) % (VIEW_W + 24) - 12;
+          const sy = (i * 29 + Math.floor(game.tick * (22 + (i % 3) * 8))) % (VIEW_H - 16);
+          ctx.fillStyle = (i % 3 === 0) ? '#E0F2FE' : '#FFFFFF';
+          ctx.fillRect(sx, sy, 2, 2);
+        }
       }
 
-      // Overworld, Sky & Night (1-1, 1-3, 2-1, 2-3): authentic 1985 NES 48-tile repeating world-anchored scenery!
+      // Overworld, Snow, Sky, Mushroom, Cloud & Night: authentic 1985 NES 48-tile repeating world-anchored scenery!
       const groundY = 12 * TILE;
       const hasGroundSpan = (c0, len) => {
         for (let c = c0; c < c0 + len; c++) {
@@ -4814,25 +5520,31 @@
         drawNesCloud((base + 19) * TILE - camX, 1.0 * TILE, 0, isNight);
         drawNesCloud((base + 27) * TILE - camX, 1.9 * TILE, 2, isNight);
         drawNesCloud((base + 36) * TILE - camX, 1.1 * TILE, 1, isNight);
+        if (theme === 'cloud') continue;
 
         // Classic NES Ground Scenery (only drawn where solid ground exists — never floating over pits!)
-        if (theme === 'overworld' || isNight) {
-          if (hasGroundSpan(base + 0, 5))  drawNesHill((base + 0) * TILE - camX, groundY, true, isNight);
-          if (hasGroundSpan(base + 11, 4)) drawNesBush((base + 11) * TILE - camX, groundY, 2, isNight);
-          if (hasGroundSpan(base + 16, 3)) drawNesHill((base + 16) * TILE - camX, groundY, false, isNight);
-          if (hasGroundSpan(base + 23, 2)) drawNesBush((base + 23) * TILE - camX, groundY, 0, isNight);
-          if (hasGroundSpan(base + 41, 3)) drawNesBush((base + 41) * TILE - camX, groundY, 1, isNight);
-          if (game.level && (game.level.id === 5 || isNight)) {
+        if (theme === 'overworld' || isNight || isSnow) {
+          if (hasGroundSpan(base + 0, 5))  drawNesHill((base + 0) * TILE - camX, groundY, true, scMode);
+          if (hasGroundSpan(base + 11, 4)) drawNesBush((base + 11) * TILE - camX, groundY, 2, scMode);
+          if (hasGroundSpan(base + 16, 3)) drawNesHill((base + 16) * TILE - camX, groundY, false, scMode);
+          if (hasGroundSpan(base + 23, 2)) drawNesBush((base + 23) * TILE - camX, groundY, 0, scMode);
+          if (hasGroundSpan(base + 41, 3)) drawNesBush((base + 41) * TILE - camX, groundY, 1, scMode);
+          if (isSnow) {
+            if (hasGroundSpan(base + 6, 1))  drawNesSmallTree((base + 6) * TILE - camX, groundY, true, true);
+            if (hasGroundSpan(base + 28, 1)) drawNesSmallTree((base + 28) * TILE - camX, groundY, false, true);
             if (hasGroundSpan(base + 32, 3)) drawNesFence((base + 32) * TILE - camX, groundY, 3);
-            if (!isNight && hasGroundSpan(base + 36, 1)) drawNesSmallTree((base + 36) * TILE - camX, groundY, true);
+            if (hasGroundSpan(base + 36, 1)) drawNesSmallTree((base + 36) * TILE - camX, groundY, true, true);
+          } else if (game.level && (game.level.id === 5 || isNight)) {
+            if (hasGroundSpan(base + 32, 3)) drawNesFence((base + 32) * TILE - camX, groundY, 3);
+            if (!isNight && hasGroundSpan(base + 36, 1)) drawNesSmallTree((base + 36) * TILE - camX, groundY, true, false);
           }
           if (isNight && hasGroundSpan(base + 5, 4)) drawNesFence((base + 5) * TILE - camX, groundY, 4);
-        } else if (theme === 'sky') {
-          // World 1-3: Classic wooden picket fences & little green NES trees on ground islands!
+        } else if (theme === 'sky' || theme === 'mushroom') {
+          // World 1-3 & 3-2: Classic wooden picket fences & little green NES trees on ground islands!
           if (hasGroundSpan(base + 2, 4))  drawNesFence((base + 2) * TILE - camX, groundY, 4);
-          if (hasGroundSpan(base + 7, 1))  drawNesSmallTree((base + 7) * TILE - camX, groundY, true);
-          if (hasGroundSpan(base + 11, 3)) drawNesBush((base + 11) * TILE - camX, groundY, 1, false);
-          if (hasGroundSpan(base + 14, 1)) drawNesSmallTree((base + 14) * TILE - camX, groundY, false);
+          if (hasGroundSpan(base + 7, 1))  drawNesSmallTree((base + 7) * TILE - camX, groundY, true, false);
+          if (hasGroundSpan(base + 11, 3)) drawNesBush((base + 11) * TILE - camX, groundY, 1, 'day');
+          if (hasGroundSpan(base + 14, 1)) drawNesSmallTree((base + 14) * TILE - camX, groundY, false, false);
         }
       }
     }
@@ -4858,7 +5570,8 @@
     function drawTile(ch, x, y, pal, r, c, area, theme) {
       x = Math.floor(x); y = Math.floor(y);
       if (ch === 'G') {
-        const spr = getCachedTile('tG_' + theme, (g) => {
+        const snowTop = theme === 'snow' && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
+        const spr = getCachedTile('tG_' + theme + (snowTop ? '_top' : ''), (g) => {
           if (theme === 'underwater') {
             // Classic 1985 NES bumpy green coral seabed stone blocks!
             g.fillStyle = '#002810'; g.fillRect(0, 0, TILE, TILE);
@@ -4880,11 +5593,19 @@
           g.fillRect(1, 1, 8, 1); g.fillRect(1, 1, 1, 6);
           g.fillRect(11, 1, 3, 1);
           g.fillRect(6, 9, 8, 1); g.fillRect(6, 9, 1, 5);
+          if (snowTop) {
+            // Crisp snow-frosted cap on top of exposed winter ground blocks!
+            g.fillStyle = '#FFFFFF';
+            g.fillRect(0, 0, TILE, 4);
+            g.fillRect(2, 4, 4, 1); g.fillRect(10, 4, 5, 1);
+            g.fillStyle = '#93C5FD';
+            g.fillRect(0, 4, 2, 1); g.fillRect(6, 4, 4, 1); g.fillRect(15, 4, 1, 1);
+          }
         });
         ctx.drawImage(spr, x, y);
         return;
       }
-      if (ch === 'B' || ch === 'C') {
+      if (ch === 'B' || ch === 'C' || ch === 'V') {
         const spr = getCachedTile('tB_' + theme, (g) => {
           g.fillStyle = pal.brick; g.fillRect(0, 0, TILE, TILE);
           g.fillStyle = pal.brickLine;
@@ -4896,6 +5617,10 @@
           g.fillRect(4, 8, 7, 1);
         });
         ctx.drawImage(spr, x, y);
+        return;
+      }
+      if (ch === 'Q') {
+        drawMatrix('tCloudQ', SPR_CLOUD_TILE, { K: '#1E3A8A', W: '#FFFFFF', S: '#93C5FD' }, x, y);
         return;
       }
       if (ch === '?' || ch === 'M' || ch === 'S') {
@@ -4964,9 +5689,16 @@
           ctx.drawImage(spr, x, y);
           return;
         }
-        // Classic 1985 NES World 1-3 Lush Green Leafy Treetop Canopy (16x16 flush with trunk below!)
         const hasL = area && c > 0 && area.grid[r][c - 1] === '=';
         const hasR = area && c < area.width - 1 && area.grid[r][c + 1] === '=';
+        if (theme === 'mushroom') {
+          // Classic 1985 NES World 3-2 Giant Red-and-Cream Spotted Mushroom Island Canopy!
+          const spr = !hasL ? SPR_MUSH_L : (!hasR ? SPR_MUSH_R : SPR_MUSH_M);
+          const key = !hasL ? 'mshL' : (!hasR ? 'mshR' : 'mshM');
+          drawMatrix(key, spr, PAL_MUSH_CANOPY, x, y);
+          return;
+        }
+        // Classic 1985 NES World 1-3 Lush Green Leafy Treetop Canopy (16x16 flush with trunk below!)
         const spr = !hasL ? SPR_TREE_L : (!hasR ? SPR_TREE_R : SPR_TREE_M);
         const key = !hasL ? 'trL' : (!hasR ? 'trR' : 'trM');
         drawMatrix(key, spr, PAL_TREE_CANOPY, x, y);
@@ -5163,7 +5895,7 @@
 
       // Cached 80x80 NES Brick Castle + Victory Star Flag
       const cx = fx + 48, cy = 12 * TILE - 80;
-      if ((game.mode === 'flag_anim' && game.flagAnimPhase === 3) || (game.mode === 'result' && game.lastResultWon)) {
+      if ((game.mode === 'flag_anim' && game.flagAnimPhase >= 3) || (game.mode === 'result' && game.lastResultWon)) {
         ctx.fillStyle = '#000000'; ctx.fillRect(cx + 39, cy - 18, 2, 18);
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx + 31, cy - 17, 16, 11);
         ctx.fillStyle = '#000000';
@@ -5314,6 +6046,15 @@
         const st = (e.throwTimer < 0.35 || Math.floor(game.tick * 5) % 2 === 1) ? 1 : 0;
         drawMatrix('hbro_' + st, st ? SPR_HAMMER_BRO_2 : SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y + 2, game.player.x > e.x, e.flipped);
       } else if (e.type === 'boss') {
+        if (e.unmaskedType) {
+          // Classic NES False Bowser unmasked as disguised minion on fireball kill!
+          if (e.unmaskedType === 'hammerbro') {
+            drawMatrix('hbro_unmask', SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x + 4, y + 4, false, true);
+          } else {
+            drawMatrix('goomba_unmask', SPR_GOOMBA_1, { B: '#A44810', T: '#FDE68A', W: '#FFFFFF', K: '#000000' }, x + 4, y + 6, false, true);
+          }
+          return;
+        }
         const fl = e.hurtFlash > 0 && Math.floor(game.tick * 30) % 2 === 0;
         const pal = fl
           ? { G: '#FFFFFF', L: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0', R: '#FFFFFF', K: '#FFFFFF' }
@@ -5329,16 +6070,22 @@
 
     function drawHazards(lvl, camX) {
       const flick = Math.floor(game.tick * 16) % 2;
+      const drawOrb = (fx, fy) => {
+        ctx.fillStyle = '#D82800';
+        ctx.fillRect(fx - 3, fy - 4, 6, 8); ctx.fillRect(fx - 4, fy - 3, 8, 6);
+        ctx.fillStyle = '#FC9838';
+        ctx.fillRect(fx - 2, fy - 3, 4, 6); ctx.fillRect(fx - 3, fy - 2, 6, 4);
+        ctx.fillStyle = flick ? '#FCFC80' : '#FFFFFF';
+        ctx.fillRect(fx - 1, fy - 1, 3, 3);
+      };
       for (const fb of lvl.fireBars) {
-        const px = fb.x - camX; if (px < -70 || px > VIEW_W + 70) continue;
+        const px = fb.x - camX; if (px < -90 || px > VIEW_W + 90) continue;
+        const cosA = Math.cos(fb.angle), sinA = Math.sin(fb.angle);
         for (let k = 0; k <= fb.count; k++) {
-          const fx = Math.floor(px + Math.cos(fb.angle) * (k * 8.5)), fy = Math.floor(fb.y + Math.sin(fb.angle) * (k * 8.5));
-          ctx.fillStyle = '#D82800';
-          ctx.fillRect(fx - 3, fy - 4, 6, 8); ctx.fillRect(fx - 4, fy - 3, 8, 6);
-          ctx.fillStyle = '#FC9838';
-          ctx.fillRect(fx - 2, fy - 3, 4, 6); ctx.fillRect(fx - 3, fy - 2, 6, 4);
-          ctx.fillStyle = flick ? '#FCFC80' : '#FFFFFF';
-          ctx.fillRect(fx - 1, fy - 1, 3, 3);
+          drawOrb(Math.floor(px + cosA * (k * 8.5)), Math.floor(fb.y + sinA * (k * 8.5)));
+          if (fb.doubleArm && k > 0) {
+            drawOrb(Math.floor(px - cosA * (k * 8.5)), Math.floor(fb.y - sinA * (k * 8.5)));
+          }
         }
       }
       for (const pd of lvl.podoboos) {
@@ -5393,17 +6140,17 @@
         pal = MARIO_PAL_STARS[idx];
       }
 
-      const flipX = p.facing < 0;
+      const flipX = p.climbingVine ? (Math.floor(p.animTimer) % 2 === 1) : (p.facing < 0);
       const step = Math.floor(p.animTimer) % 3;
       const underwater = activeTheme() === 'underwater';
 
       const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
-      const onFlagPole = game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1);
+      const onClimb = !!p.climbingVine || (game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1));
 
       if (showSmall) {
         let frame = 'idle';
         if (game.mode === 'dying') frame = 'die';
-        else if (onFlagPole) frame = 'climb';
+        else if (onClimb) frame = 'climb';
         else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'jump' : 'run1') : 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
@@ -5411,7 +6158,7 @@
         drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
-        if (onFlagPole) frame = 'climb';
+        if (onClimb) frame = 'climb';
         else if (p.ducking) frame = 'duck';
         else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'jump' : 'run1') : 'jump';
         else if (p.skidding) frame = 'skid';
@@ -5479,7 +6226,7 @@
       const maxStars = WORLD_META.length * 3;
       document.getElementById('title-best-line').textContent = save.bestScore > 0
         ? `Best Score: ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars}`
-        : '8 Classic NES-Style Worlds · Underwater & Night · Boss Castles';
+        : '12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles';
 
       grid.innerHTML = WORLD_META.map((w, idx) => {
         const unlocked = w.id <= Math.max(1, save.highestUnlocked);
@@ -5543,7 +6290,7 @@
       if (won) {
         if (game.worldIdx === WORLD_META.length - 1) {
           document.getElementById('res-title').textContent = 'QUEST COMPLETE!';
-          document.getElementById('res-sub').textContent = 'THANK YOU MARIO! You rescued the Princess across all 8 worlds!';
+          document.getElementById('res-sub').textContent = 'THANK YOU MARIO! Rescued the Princess across all 12 worlds! Play Loop+ (Hard Quest 2)?';
           btnPrim.textContent = 'Play Loop + →';
           btnPrim.onclick = () => { game.loopCount++; startLevel(0, false, game.player.power); };
         } else {
