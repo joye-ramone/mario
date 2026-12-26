@@ -578,6 +578,139 @@
     }
     .update-toast.hidden { display: none; }
 
+    .modal-sheet .btn-secondary {
+      background: rgba(148, 163, 214, 0.14);
+      color: inherit;
+      border: 1px solid rgba(148, 163, 214, 0.28);
+    }
+
+    .title-install-row {
+      margin-top: 8px;
+      display: flex;
+      justify-content: center;
+    }
+    .title-install-row.hidden { display: none; }
+    .title-install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 213, 79, 0.34);
+      background: rgba(255, 213, 79, 0.12);
+      color: #FFE082;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .title-install-btn:active { transform: scale(0.96); }
+
+    .install-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(148, 163, 214, 0.14);
+      margin-bottom: 12px;
+    }
+    .install-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.78;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .install-tab.active {
+      background: #5A6AF0;
+      color: #FFFFFF;
+      opacity: 1;
+      box-shadow: 0 3px 10px rgba(90, 106, 240, 0.32);
+    }
+    .install-panel.hidden { display: none; }
+    .install-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .install-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(148, 163, 214, 0.1);
+      border: 1px solid rgba(148, 163, 214, 0.16);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .install-num {
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 198, 26, 0.2);
+      border: 1px solid rgba(255, 198, 26, 0.45);
+      color: #FFC61A;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .step-chip {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 214, 0.22);
+      border: 1px solid rgba(148, 163, 214, 0.28);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .install-note {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(148, 163, 214, 0.09);
+      border: 1px solid rgba(148, 163, 214, 0.16);
+      font-size: 12px;
+      line-height: 1.45;
+      opacity: 0.86;
+      text-align: left;
+    }
+    .install-badge-ok {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #22C55E;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .install-badge-ok.hidden { display: none; }
+
+
     /* Portrait & narrow mobile: 2-row zero-clip HUD + Handheld Console layout */
     @media (max-width: 640px) {
       .hud-header {
@@ -676,6 +809,8 @@
       .world-grid { grid-template-columns: repeat(4, 1fr); margin: 6px 0 8px; gap: 4px; }
       .world-btn { padding: 5px 2px; border-radius: 9px; }
       .btn { padding: 8px 14px; font-size: 13px; }
+      .title-install-row { margin-top: 6px; }
+      .title-install-btn { padding: 4px 11px; font-size: 11px; }
       .controls-hint { display: none; }
       .touch-deck {
         position: fixed;
@@ -774,7 +909,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v21</span>
+          <span class="ver-pill" id="title-version">v22</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
@@ -782,6 +917,9 @@
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
           <a href="./rules.html" class="btn btn-secondary" id="btn-title-rules">? Rules</a>
           <button id="btn-title-settings" class="btn btn-secondary" type="button" aria-label="Settings" title="Settings" style="padding-left:12px; padding-right:12px;">⚙</button>
+        </div>
+        <div class="title-install-row" id="title-install-row">
+          <button id="btn-title-install" class="title-install-btn" type="button">📲 Install App (Android / iOS)</button>
         </div>
         <div class="controls-hint">
           <span class="kbd">←</span><span class="kbd">→</span> Move ·
@@ -859,7 +997,7 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v21</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v22</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -867,10 +1005,49 @@
       <div class="theme-grid" id="theme-grid"></div>
       <div class="btn-row" style="margin-top:12px;">
         <a href="./rules.html" class="btn btn-secondary" id="link-rules" style="width:100%;">? How to Play &amp; Rules</a>
+        <button id="btn-open-install" class="btn btn-secondary" type="button" style="width:100%;">📲 Install App (Android / iOS)</button>
       </div>
       <div class="btn-row" style="margin-top:10px;">
-        <button id="btn-install-pwa" class="btn btn-primary" style="display:none; width:100%;">Install App Offline</button>
+        <button id="btn-install-pwa" class="btn btn-primary" style="display:none; width:100%;">⬇ Install App Offline</button>
         <button id="btn-reset-save" class="btn btn-danger" style="width:100%; font-size:12.5px; padding:8px 12px; opacity:0.86;">Reset Saved Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal (Android & iOS) -->
+  <div id="modal-install" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Install Offline App">
+    <div class="modal-sheet" id="modal-install-sheet">
+      <div class="modal-head">
+        <h2>Install Offline App</h2>
+        <button id="btn-close-install" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="install-installed-badge" class="install-badge-ok hidden">✓ Running as installed app</div>
+      <div id="install-native-wrap" class="btn-row" style="display:none; margin-top:0; margin-bottom:12px;">
+        <button id="btn-install-now-modal" class="btn btn-primary" type="button" style="width:100%;">⬇ Install App Now (1-Tap)</button>
+      </div>
+      <div class="install-tabs" role="tablist" aria-label="Device platform">
+        <button id="tab-install-android" class="install-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-install-android">🤖 Android</button>
+        <button id="tab-install-ios" class="install-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-install-ios">🍎 iOS</button>
+      </div>
+
+      <div id="panel-install-android" class="install-panel" role="tabpanel" aria-labelledby="tab-install-android">
+        <ol class="install-steps">
+          <li class="install-step"><span class="install-num">1</span><span>Open this game in <strong>Chrome</strong> on your Android phone.</span></li>
+          <li class="install-step"><span class="install-num">2</span><span>Tap the <span class="step-chip">⋮</span> menu button in the top-right corner of Chrome.</span></li>
+          <li class="install-step"><span class="install-num">3</span><span>Tap <span class="step-chip">Add to Home screen</span> → <span class="step-chip">Install</span> (or <span class="step-chip">Install app</span>).</span></li>
+          <li class="install-step"><span class="install-num">4</span><span>Confirm <span class="step-chip">Install</span> — launch the Super Mario icon from your Home Screen anytime, 100% offline.</span></li>
+        </ol>
+        <div class="install-note"><strong>Tip:</strong> Once installed, you never need to reinstall for updates — open <strong>⚙ Settings → ↻ Check Update</strong> inside the app.</div>
+      </div>
+
+      <div id="panel-install-ios" class="install-panel hidden" role="tabpanel" aria-labelledby="tab-install-ios">
+        <ol class="install-steps">
+          <li class="install-step"><span class="install-num">1</span><span>Open this game in <strong>Chrome</strong> (iOS 16.4+) or <strong>Safari</strong> on iPhone / iPad.</span></li>
+          <li class="install-step"><span class="install-num">2</span><span>Tap the <span class="step-chip">↑ Share</span> icon (square with up arrow in Chrome's address bar, or bottom bar in Safari).</span></li>
+          <li class="install-step"><span class="install-num">3</span><span>Scroll down the share menu and tap <span class="step-chip">Add to Home Screen</span>.</span></li>
+          <li class="install-step"><span class="install-num">4</span><span>Tap <span class="step-chip">Add</span> in the top right — open from your Home Screen for fullscreen offline play.</span></li>
+        </ol>
+        <div class="install-note"><strong>Tip:</strong> On iOS, Home Screen apps use separate offline storage. Open the installed icon once while online so all levels &amp; sounds cache locally.</div>
       </div>
     </div>
   </div>
@@ -888,7 +1065,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v21';
+    const APP_VERSION = 'v22';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -1012,20 +1189,94 @@
 
     let deferredInstall = null;
     const btnInstallPwa = document.getElementById('btn-install-pwa');
+    const modalInstall = document.getElementById('modal-install');
+    const btnTitleInstall = document.getElementById('btn-title-install');
+    const elTitleInstallRow = document.getElementById('title-install-row');
+    const btnOpenInstall = document.getElementById('btn-open-install');
+    const btnCloseInstall = document.getElementById('btn-close-install');
+    const btnInstallNowModal = document.getElementById('btn-install-now-modal');
+    const elInstallNativeWrap = document.getElementById('install-native-wrap');
+    const elInstallBadgeOk = document.getElementById('install-installed-badge');
+    const tabInstallAndroid = document.getElementById('tab-install-android');
+    const tabInstallIos = document.getElementById('tab-install-ios');
+    const panelInstallAndroid = document.getElementById('panel-install-android');
+    const panelInstallIos = document.getElementById('panel-install-ios');
+
+    const isStandaloneMode = () =>
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
+      window.navigator.standalone === true;
+
+    const isIOSDevice = () =>
+      /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function syncInstallUI() {
+      const standalone = isStandaloneMode();
+      if (elTitleInstallRow) elTitleInstallRow.classList.toggle('hidden', standalone);
+      if (elInstallBadgeOk) elInstallBadgeOk.classList.toggle('hidden', !standalone);
+      const canPrompt = !!deferredInstall && !standalone;
+      if (btnInstallPwa) btnInstallPwa.style.display = canPrompt ? 'inline-flex' : 'none';
+      if (elInstallNativeWrap) elInstallNativeWrap.style.display = canPrompt ? 'flex' : 'none';
+    }
+
+    function selectInstallTab(platform) {
+      const isIos = platform === 'ios';
+      if (tabInstallAndroid) {
+        tabInstallAndroid.classList.toggle('active', !isIos);
+        tabInstallAndroid.setAttribute('aria-selected', String(!isIos));
+      }
+      if (tabInstallIos) {
+        tabInstallIos.classList.toggle('active', isIos);
+        tabInstallIos.setAttribute('aria-selected', String(isIos));
+      }
+      if (panelInstallAndroid) panelInstallAndroid.classList.toggle('hidden', isIos);
+      if (panelInstallIos) panelInstallIos.classList.toggle('hidden', !isIos);
+    }
+
+    function openInstallGuide() {
+      const settingsEl = document.getElementById('modal-settings');
+      if (settingsEl) settingsEl.classList.add('hidden');
+      selectInstallTab(isIOSDevice() ? 'ios' : 'android');
+      syncInstallUI();
+      if (modalInstall) modalInstall.classList.remove('hidden');
+    }
+
+    function closeInstallGuide() {
+      if (modalInstall) modalInstall.classList.add('hidden');
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      await deferredInstall.userChoice;
+      deferredInstall = null;
+      syncInstallUI();
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstall = e;
-      if (btnInstallPwa) btnInstallPwa.style.display = 'inline-flex';
+      syncInstallUI();
     });
-    if (btnInstallPwa) {
-      btnInstallPwa.addEventListener('click', async () => {
-        if (!deferredInstall) return;
-        deferredInstall.prompt();
-        await deferredInstall.userChoice;
-        deferredInstall = null;
-        btnInstallPwa.style.display = 'none';
-      });
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      syncInstallUI();
+    });
+    if (btnInstallPwa) btnInstallPwa.addEventListener('click', triggerNativeInstall);
+    if (btnInstallNowModal) btnInstallNowModal.addEventListener('click', triggerNativeInstall);
+    if (btnTitleInstall) btnTitleInstall.addEventListener('click', openInstallGuide);
+    if (btnOpenInstall) btnOpenInstall.addEventListener('click', openInstallGuide);
+    if (btnCloseInstall) btnCloseInstall.addEventListener('click', closeInstallGuide);
+    if (modalInstall) {
+      modalInstall.addEventListener('click', (e) => { if (e.target === modalInstall) closeInstallGuide(); });
     }
+    if (tabInstallAndroid) tabInstallAndroid.addEventListener('click', () => selectInstallTab('android'));
+    if (tabInstallIos) tabInstallIos.addEventListener('click', () => selectInstallTab('ios'));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalInstall && !modalInstall.classList.contains('hidden')) closeInstallGuide();
+    });
+    syncInstallUI();
 
     const STORAGE_KEY = 'mario_pwa_state_v1';
     const THEMES = {
@@ -1070,8 +1321,10 @@
       document.body.style.color = t.text;
       const meta = document.getElementById('meta-theme-color');
       if (meta) meta.setAttribute('content', t.bg);
-      const sheet = document.getElementById('modal-sheet');
-      if (sheet) { sheet.style.backgroundColor = t.surface; sheet.style.color = t.text; }
+      document.querySelectorAll('.modal-sheet').forEach((sheet) => {
+        sheet.style.backgroundColor = t.surface;
+        sheet.style.color = t.text;
+      });
       renderThemeChips();
     }
 
