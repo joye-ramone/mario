@@ -1895,15 +1895,21 @@
         );
         set(g, 141, 4, 'o'); set(g, 142, 4, 'o'); set(g, 147, 4, 'o'); set(g, 148, 4, 'o');
 
-        // Surface exit stairs & Flagpole
+        // Classic Underground Horizontal L-Shaped Exit Pipe!
         enemies.push({ type: 'goomba', x: 156 * 16, y: 11 * 16 }, { type: 'koopa', color: 'green', x: 160 * 16, y: 10 * 16 });
-        stairs(g, 165, 6, 1); rect(g, 171, 6, 1, 6, 'X'); flagCol = 177;
+        // Vertical green pipe shaft rising to ceiling (cols 169..170) & solid brick wall behind (cols 171..W-1)
+        for (let r = 0; r < 12; r++) { set(g, 169, r, '{'); set(g, 170, r, '}'); }
+        rect(g, 171, 0, W - 171, 12, 'B');
+        // Solid collision for horizontal pipe body (invisible tile 'E', rendered by green horizontal pipe)
+        set(g, 167, 10, 'E'); set(g, 168, 10, 'E');
+        set(g, 167, 11, 'E'); set(g, 168, 11, 'E');
+        const exitGoalPipe = { col: 167, topRow: 10 };
 
         return {
           id: 2, code: '1-2', name: 'Underground Caverns', theme: 'underground',
           timeLimit: 400, width: W, height: H, grid: g,
           spawn, enemies, platforms, fireBars, podoboos, plants, blasters, warpPipes, trunks,
-          flagCol, checkpointCol, axePos
+          flagCol: 0, checkpointCol, axePos, exitGoalPipe
         };
       }
 
@@ -2387,7 +2393,7 @@
       AudioSys.startMusic(lvl.theme);
     }
 
-    const isSolidTile = (ch) => 'GBC?MSUXT[]{}Kk'.includes(ch);
+    const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkE'.includes(ch);
     const isHiddenBlock = (ch) => ch === '1' || ch === 'H';
     function getTile(c, r) {
       const area = activeArea();
@@ -2469,7 +2475,17 @@
       if (game.mode === 'pipe_anim') {
         const pa = game.pipeAnim;
         pa.timer += dt;
-        game.player.y += (pa.dir === 'down' ? 42 : -42) * dt;
+        if (pa.dir === 'right') {
+          game.player.x += 40 * dt;
+          game.player.vx = 40;
+          game.player.onGround = true;
+          game.player.facing = 1;
+          game.player.animTimer += dt * 9;
+        } else if (pa.dir === 'down') {
+          game.player.y += 42 * dt;
+        } else if (pa.dir === 'up') {
+          game.player.y -= 42 * dt;
+        }
         if (pa.timer >= pa.duration) {
           const cb = pa.onComplete;
           game.pipeAnim = null;
@@ -2963,6 +2979,33 @@
           addScore(bonus, fx + 8, p.y, `+${bonus}`); return;
         }
       }
+      // Underground Horizontal Exit Pipe Goal (World 1-2)
+      if (lvl.exitGoalPipe && p.onGround) {
+        const ex = lvl.exitGoalPipe;
+        const mouthX = ex.col * TILE;
+        const mouthTop = ex.topRow * TILE;
+        if (p.x + p.w >= mouthX - 3 && p.x <= mouthX + 6 && p.y + p.h <= (ex.topRow + 2) * TILE + 2 && p.y >= mouthTop - 10 && (keys.right || p.vx > 0)) {
+          game.mode = 'pipe_anim';
+          p.y = (ex.topRow + 2) * TILE - p.h;
+          p.vx = 40; p.vy = 0; p.facing = 1; p.onGround = true; p.ducking = false;
+          AudioSys.stopMusic();
+          AudioSys.sfx.pipe();
+          game.pipeAnim = {
+            dir: 'right', timer: 0, duration: 0.68, hidePlayer: false,
+            onComplete: () => {
+              AudioSys.sfx.clear();
+              const tb = Math.floor(game.timeLeft) * 10;
+              addScore(tb, mouthX + 8, mouthTop - 8, `TIME +${tb}`);
+              spawnParticles(mouthX + 16, mouthTop, '#FFD54F', 12, 95);
+              game.pipeAnim = {
+                dir: 'wait', timer: 0, duration: 0.9, hidePlayer: true,
+                onComplete: () => finishLevelSuccess()
+              };
+            }
+          };
+          return;
+        }
+      }
       if (lvl.axePos && aabb(p, { x: lvl.axePos.x, y: lvl.axePos.y, w: 14, h: 16 })) {
         game.mode = 'axe_anim'; game.axeTimer = 0;
         const axeCol = Math.floor(lvl.axePos.x / TILE);
@@ -2974,29 +3017,72 @@
     }
 
     function updateFlagAnimation(dt) {
-      const p = game.player, groundY = 11 * TILE;
+      const p = game.player;
+      const baseTopY = 11 * TILE;
+      const realGroundY = 12 * TILE;
+      const fx = game.level.flagCol * TILE + 6;
+
       if (game.flagAnimPhase === 0) {
-        if (p.y + p.h < groundY) p.y = Math.min(groundY - p.h, p.y + 115 * dt);
-        if (game.flagY < groundY - 16) game.flagY = Math.min(groundY - 16, game.flagY + 125 * dt);
-        if (p.y + p.h >= groundY && game.flagY >= groundY - 16) { game.flagAnimPhase = 1; AudioSys.sfx.clear(); }
+        // Phase 0: Slide down flagpole in climb pose
+        p.vx = 0; p.vy = 0; p.onGround = false; p.facing = 1;
+        if (p.y + p.h < baseTopY) p.y = Math.min(baseTopY - p.h, p.y + 115 * dt);
+        if (game.flagY < baseTopY - 16) game.flagY = Math.min(baseTopY - 16, game.flagY + 125 * dt);
+        if (p.y + p.h >= baseTopY && game.flagY >= baseTopY - 16) {
+          game.flagAnimPhase = 1;
+          game.flagTimer = 0.16;
+          p.x = fx + 4;
+          p.facing = -1;
+        }
       } else if (game.flagAnimPhase === 1) {
-        const doorX = (game.level.flagCol + 5) * TILE + 8; p.x += 65 * dt; p.animTimer += dt * 9;
-        if (p.x >= doorX) {
-          game.flagAnimPhase = 2; game.flagTimer = 0.4;
+        // Phase 1: Brief NES flip on opposite side of pole, then hop down onto ground
+        game.flagTimer -= dt;
+        if (game.flagTimer <= 0) {
+          game.flagAnimPhase = 2;
+          p.facing = 1;
+          p.vx = 58;
+          p.vy = -85;
+          p.onGround = false;
+          AudioSys.sfx.clear();
+        }
+      } else if (game.flagAnimPhase === 2) {
+        // Phase 2: Land on real cobblestone ground (12*TILE) & walk with full run animation to castle!
+        if (!p.onGround) {
+          p.vy = Math.min(340, p.vy + 650 * dt);
+          p.y += p.vy * dt;
+          if (p.y + p.h >= realGroundY) {
+            p.y = realGroundY - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.vx = 68;
+          }
+        } else {
+          p.vx = 68;
+          p.animTimer += dt * 11;
+        }
+        p.x += p.vx * dt;
+        const maxCam = Math.max(0, game.level.width * TILE - VIEW_W);
+        const targetCam = Math.max(0, Math.min(maxCam, p.x - VIEW_W * 0.36));
+        game.camX += (targetCam - game.camX) * Math.min(1, dt * 6);
+
+        const doorX = (game.level.flagCol + 5) * TILE + 8;
+        if (p.x >= doorX && p.onGround) {
+          game.flagAnimPhase = 3;
+          game.flagTimer = 0.35;
           const tb = Math.floor(game.timeLeft) * 10;
           addScore(tb, doorX, 7 * TILE, `TIME +${tb}`);
         }
       } else {
+        // Phase 3: Inside castle + classic NES fireworks
         game.flagTimer -= dt;
         if (game.flagTimer <= 0) {
           if (game.fireworksLeft > 0) {
             game.fireworksLeft--;
             game.flagTimer = 0.34;
-            const fx = (game.level.flagCol + 3 + Math.random() * 5) * TILE;
-            const fy = (2.5 + Math.random() * 3) * TILE;
+            const bx = (game.level.flagCol + 3 + Math.random() * 5) * TILE;
+            const by = (2.5 + Math.random() * 3) * TILE;
             AudioSys.sfx.firework();
-            spawnParticles(fx, fy, ['#FFD54F', '#FF5252', '#38BDF8', '#4ADE80'][game.fireworksLeft % 4], 14, 105);
-            addScore(500, fx, fy, '+500');
+            spawnParticles(bx, by, ['#FFD54F', '#FF5252', '#38BDF8', '#4ADE80'][game.fireworksLeft % 4], 14, 105);
+            addScore(500, bx, by, '+500');
           } else {
             finishLevelSuccess();
           }
@@ -3023,12 +3109,22 @@
       if (game.bridgeCollapseCol < game.bridgeStartCol) {
         const p = game.player, goalX = (game.level.width - 14) * TILE;
         if (p.x < goalX) {
-          p.x += 62 * dt; p.animTimer += dt * 9; p.vy = Math.min(300, p.vy + 650 * dt); p.y += p.vy * dt;
+          p.facing = 1;
+          p.vx = 62;
+          p.x += p.vx * dt;
+          p.vy = Math.min(300, p.vy + 650 * dt); p.y += p.vy * dt;
           const fR = Math.floor((p.y + p.h) / TILE);
-          if (isSolidTile(getTile(Math.floor((p.x + 6) / TILE), fR))) { p.y = fR * TILE - p.h; p.vy = 0; }
-        } else if (game.axeTimer > 1.0) {
-          addScore(Math.floor(game.timeLeft) * 15);
-          finishLevelSuccess();
+          if (isSolidTile(getTile(Math.floor((p.x + 6) / TILE), fR))) {
+            p.y = fR * TILE - p.h; p.vy = 0; p.onGround = true; p.animTimer += dt * 10;
+          } else {
+            p.onGround = false;
+          }
+        } else {
+          p.vx = 0;
+          if (game.axeTimer > 1.0) {
+            addScore(Math.floor(game.timeLeft) * 15);
+            finishLevelSuccess();
+          }
         }
       }
     }
@@ -3105,7 +3201,7 @@
       // Draw non-pipe tiles
       for (let r = 0; r < area.height; r++) for (let c = cStart; c <= cEnd; c++) {
         const ch = area.grid[r][c];
-        if (ch === '.' || ch === '1' || ch === 'H' || '[]{}'.includes(ch)) continue;
+        if (ch === '.' || ch === '1' || ch === 'H' || ch === 'E' || '[]{}'.includes(ch)) continue;
         let bumpY = 0;
         for (const b of game.bumps) if (b.c === c && b.r === r) bumpY = -Math.sin((b.timer / 0.14) * Math.PI) * 5;
         drawTile(ch, c * TILE - camX, r * TILE + bumpY, pal, r, c);
@@ -3122,9 +3218,11 @@
         }
       }
 
-      // Draw Mario BEHIND pipes when sliding down/up a warp pipe!
+      // Draw Mario BEHIND pipes when sliding down/up/right into a warp or exit pipe!
       const marioBehindPipe = game.mode === 'pipe_anim';
-      if (marioBehindPipe && game.player) drawMario(game.player, camX);
+      if (marioBehindPipe && game.player && !(game.pipeAnim && game.pipeAnim.hidePlayer)) {
+        drawMario(game.player, camX);
+      }
 
       // Draw Piranha Plants BEHIND pipes so they emerge cleanly from inside pipe mouths
       if (!game.inBonusRoom) {
@@ -3137,8 +3235,41 @@
         if ('[]{}'.includes(ch)) drawTile(ch, c * TILE - camX, r * TILE, pal, r, c);
       }
 
-      // Draw subtle downward arrow hint on enterable pipes!
-      if (!game.inBonusRoom && game.level) {
+      // Draw Underground Horizontal L-Shaped Exit Pipe ON TOP of Mario during walk-in!
+      if (!game.inBonusRoom && game.level && game.level.exitGoalPipe) {
+        const ex = game.level.exitGoalPipe;
+        const px = Math.floor(ex.col * TILE - camX), py = ex.topRow * TILE;
+        if (px + 48 >= -10 && px <= VIEW_W + 20) {
+          // Horizontal pipe barrel (2 tiles wide × 2 tiles tall, glossy cylindrical horizontal shading)
+          ctx.fillStyle = '#000000'; ctx.fillRect(px + 10, py + 2, 24, 28);
+          ctx.fillStyle = '#00A800'; ctx.fillRect(px + 11, py + 3, 22, 26);
+          ctx.fillStyle = '#80D010'; ctx.fillRect(px + 11, py + 5, 22, 6);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px + 11, py + 7, 22, 2);
+          ctx.fillStyle = '#006800'; ctx.fillRect(px + 11, py + 21, 22, 7);
+          // Wider glossy pipe lip on left entrance
+          ctx.fillStyle = '#000000'; ctx.fillRect(px, py, 12, 32);
+          ctx.fillStyle = '#00A800'; ctx.fillRect(px + 1, py + 1, 10, 30);
+          ctx.fillStyle = '#80D010'; ctx.fillRect(px + 1, py + 4, 10, 7);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px + 1, py + 6, 10, 2);
+          ctx.fillStyle = '#006800'; ctx.fillRect(px + 1, py + 22, 10, 8);
+          // Subtle glowing golden right-arrow hint in front of entrance
+          const ax = px - 12 + Math.sin(game.tick * 6) * 2, ay = py + 16;
+          ctx.fillStyle = 'rgba(255, 213, 79, 0.9)';
+          ctx.fillRect(ax - 4, ay - 2, 5, 4);
+          ctx.fillRect(ax + 1, ay - 4, 2, 8);
+          ctx.fillRect(ax + 3, ay - 2, 2, 4);
+        }
+      }
+
+      // Draw subtle downward arrow hint on enterable pipes (and bonus room exit pipe)!
+      if (game.inBonusRoom && game.bonusRoom && game.bonusRoom.exitPipe) {
+        const ex = game.bonusRoom.exitPipe;
+        const wx = ex.col * TILE - camX + 16, wy = ex.topRow * TILE - 10 + Math.sin(game.tick * 6) * 2;
+        ctx.fillStyle = 'rgba(255, 213, 79, 0.9)';
+        ctx.fillRect(wx - 2, wy - 4, 4, 4);
+        ctx.fillRect(wx - 4, wy, 8, 2);
+        ctx.fillRect(wx - 2, wy + 2, 4, 2);
+      } else if (!game.inBonusRoom && game.level) {
         for (const wp of game.level.warpPipes) {
           const wx = wp.col * TILE - camX + 16, wy = wp.topRow * TILE - 10 + Math.sin(game.tick * 6) * 2;
           if (wx < -20 || wx > VIEW_W + 20) continue;
@@ -3167,7 +3298,7 @@
       }
 
       // Draw Mario (normal foreground)
-      if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase === 2)) {
+      if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase === 3)) {
         drawMario(game.player, camX);
       }
 
@@ -3558,11 +3689,12 @@
       const step = Math.floor(p.animTimer) % 3;
 
       const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
+      const onFlagPole = game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1);
 
       if (showSmall) {
         let frame = 'idle';
         if (game.mode === 'dying') frame = 'die';
-        else if (game.mode === 'flag_anim' && game.flagAnimPhase === 0) frame = 'climb';
+        else if (onFlagPole) frame = 'climb';
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
@@ -3570,7 +3702,7 @@
         drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
-        if (game.mode === 'flag_anim' && game.flagAnimPhase === 0) frame = 'climb';
+        if (onFlagPole) frame = 'climb';
         else if (p.ducking) frame = 'duck';
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
