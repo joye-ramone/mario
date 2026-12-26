@@ -1248,7 +1248,7 @@
         '..BBBBBBBBBBBB..',
         '..BBBB....BBBB..',
         '.HHHH.BBBB..BBB.',
-        '.HHHH..BB..HHHH.',
+        '.HHHH......HHHH.',
         '.HHH.......HHHH.',
         '...........HHH..',
         '................',
@@ -1291,6 +1291,26 @@
         '..HHHHH..HHHHH..',
         '................',
       ],
+      climb: [
+        '.....RRRRRR.....',
+        '....RRRRRRRR....',
+        '...RRRRRRRRRRR..',
+        '....HHHHSSKS....',
+        '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
+        '...HHHSSSSHHHH..',
+        '.....SSSSSSSSS..',
+        '....RRRRBBRRSS..',
+        '...RRRRRBBBRSS..',
+        '...RRRRRBYBBB...',
+        '....BBBBBBBB....',
+        '....BBBBBBBB....',
+        '....BBBBBBBB....',
+        '...HHHH..BBBB...',
+        '...HHHH..HHHH...',
+        '.........HHHH...',
+        '................',
+      ],
     };
     // Align Big Mario boots flush to bottom of 24px hitbox
     function alignBottom(rows, targetH) {
@@ -1303,24 +1323,77 @@
     }
     Object.keys(MARIO_BIG).forEach((k) => { MARIO_BIG[k] = alignBottom(MARIO_BIG[k], 24); });
 
-    // --- ENEMY & ITEM PIXEL MATRICES ---
+    // --- SPINNING NES COIN SPRITES (12×14) ---
+    // Tokens: K=Outline, Y=Gold, H=Bright Highlight, O=Amber Shadow
+    const SPR_COIN = [
+      [
+        '....KKKK....',
+        '..KKHYYYKK..',
+        '.KHHYYYYOOK.',
+        '.KHYYHKOYYK.',
+        'KHYYHYYKYYOK',
+        'KHYYHYYKYYOK',
+        'KHYYHYYKYYOK',
+        'KHYYHYYKYYOK',
+        'KHYYHYYKYYOK',
+        'KHYYHYYKYYOK',
+        '.KHYYHKOYYK.',
+        '.KYYOOOOOOK.',
+        '..KKOOOOKK..',
+        '....KKKK....',
+      ],
+      [
+        '....KKKK....',
+        '...KHHYOK...',
+        '..KHHYYOOK..',
+        '..KHYHKOOK..',
+        '..KHYHYKOK..',
+        '..KHYHYKOK..',
+        '..KHYHYKOK..',
+        '..KHYHYKOK..',
+        '..KHYHYKOK..',
+        '..KHYHYKOK..',
+        '..KHYHKOOK..',
+        '..KYYOOOOK..',
+        '...KOOOOK...',
+        '....KKKK....',
+      ],
+      [
+        '.....KK.....',
+        '....KHHK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KHYK....',
+        '....KYOK....',
+        '....KOOK....',
+        '.....KK.....',
+      ],
+    ];
+
+    // --- ENEMY & ITEM PIXEL MATRICES (CRISP NES OUTLINES & PROPORTIONS) ---
     const SPR_GOOMBA_1 = [
-      '......BBBB......',
-      '.....BBBBBB.....',
-      '....BBBBBBBB....',
-      '...BBBBBBBBBB...',
-      '..BBKKBBBBKKBB..',
-      '.BBBWKBBBBKWBBB.',
-      '.BBBWWKBBKWWBBB.',
-      '.BBBBWWBBWWBBBB.',
-      '.BBBBBBBBBBBBBB.',
-      '..BBBBTTTTBBBB..',
-      '....TTTTTTTT....',
-      '...TTTTTTTTTT...',
-      '..KKKKTTTTTT....',
+      '.....KKKKKK.....',
+      '....KBBBBBBK....',
+      '...KBBBBBBBBK...',
+      '..KBBBBBBBBBBK..',
+      '.KBBKKBBBBKKBBK.',
+      '.KBBWKKBBKKWBBK.',
+      'KBBBWWKKKKWWBBBK',
+      'KBBBWWKBBKWWBBBK',
+      'KBBBBBBBBBBBBBBK',
+      '.KBBBBTTTTBBBBK.',
+      '..KKKTTTTTTKKK..',
+      '...KTTTTTTTTK...',
+      '..KKKKTTTTTTK...',
       '.KKKKKKTTTTKK...',
-      '.KKKKKK...KKKK..',
-      '..KKKK.....KK...',
+      '.KKKKKK..KKKK...',
+      '..KKKK....KK....',
     ];
     const SPR_GOOMBA_2 = SPR_GOOMBA_1.map((r) => r.split('').reverse().join(''));
     const SPR_GOOMBA_FLAT = [
@@ -1333,156 +1406,190 @@
       '................',
       '................',
       '................',
-      '....BBBBBBBB....',
-      '..BBBBBBBBBBBB..',
-      '.BBKKKBBBBKKKBB.',
-      'BBBBBBBBBBBBBBBB',
-      'BBTTTTTTTTTTTTBB',
-      '.KKKKKKKKKKKKKK.',
+      '...KKKKKKKKKK...',
+      '.KKBBBBBBBBBBKK.',
+      'KBBKKKBBBBKKKBBK',
+      'KBBBBBBBBBBBBBBK',
+      '.KKTTTTTTTTTTKK.',
+      '..KKKKKKKKKKKK..',
       '................',
     ];
 
     const SPR_KOOPA_1 = [
-      '.........YYYY...',
-      '........YYYYYY..',
-      '.......YYWKKYY..',
-      '.......YYWKKYYY.',
-      '.......YYYYYYYY.',
-      '........YYYYYY..',
-      '.....WW..YYYY...',
-      '...WWGGWWYYY....',
-      '..WGGGGGGWY.....',
-      '.WGGDDGGGGWW....',
-      '.WGGDDGGGGGW....',
-      '.WGGGGGGGGWW....',
-      '..WGGDDGGWW.....',
-      '..WWGGGGWWW.....',
-      '...WWWWWWW......',
-      '....YY..YY......',
-      '...YYY..YYY.....',
-      '..YYYY...YYYY...',
-      '..YYYY...YYYY...',
+      '........KKKK....',
+      '.......KYYYYK...',
+      '......KYWWKYYK..',
+      '......KYWKKYYYK.',
+      '......KYWWKYYYYK',
+      '......KYYYYYYYYK',
+      '....KKKKKYYYYKK.',
+      '..KKWGGGWKYYK...',
+      '.KWWGGGGGGWYK...',
+      'KWWGGDDGGGGWWK..',
+      'KWGGGDDGGGGGGWK.',
+      'KWWGGGGGGGGGGWK.',
+      '.KWGGGDDGGGGWWK.',
+      '.KWWGGGGGGGWWK..',
+      '..KKWWWWWWWWK...',
+      '...KYYK..KYYK...',
+      '..KYYYK..KYYYK..',
+      '.KYYYYK...KYYYK.',
+      '.KKKKKK...KKKKK.',
       '................',
     ];
     const SPR_KOOPA_2 = [
       '................',
-      '.........YYYY...',
-      '........YYYYYY..',
-      '.......YYWKKYY..',
-      '.......YYWKKYYY.',
-      '.......YYYYYYYY.',
-      '........YYYYYY..',
-      '.....WW..YYYY...',
-      '...WWGGWWYYY....',
-      '..WGGGGGGWY.....',
-      '.WGGDDGGGGWW....',
-      '.WGGDDGGGGGW....',
-      '.WGGGGGGGGWW....',
-      '..WGGDDGGWW.....',
-      '..WWGGGGWWW.....',
-      '...WWWWWWW......',
-      '.....YYYY.......',
-      '....YYYYYY......',
-      '....YYY.YYY.....',
+      '........KKKK....',
+      '.......KYYYYK...',
+      '......KYWWKYYK..',
+      '......KYWKKYYYK.',
+      '......KYWWKYYYYK',
+      '......KYYYYYYYYK',
+      '....KKKKKYYYYKK.',
+      '..KKWGGGWKYYK...',
+      '.KWWGGGGGGWYK...',
+      'KWWGGDDGGGGWWK..',
+      'KWGGGDDGGGGGGWK.',
+      'KWWGGGGGGGGGGWK.',
+      '.KWGGGDDGGGGWWK.',
+      '.KWWGGGGGGGWWK..',
+      '..KKWWWWWWWWK...',
+      '....KYYYYYYK....',
+      '...KYYYYYYYYK...',
+      '...KKKK..KKKK...',
       '................',
     ];
     const SPR_SHELL = [
-      '.....WWWWWW.....',
-      '...WWGGGGGGWW...',
-      '..WGGDDGGDDGGW..',
-      '.WGGDDGGGGDDGGW.',
-      '.WGGGGGGGGGGGGW.',
-      'WGGDDGGGGGGDDGGW',
-      'WGGGGGGGGGGGGGGW',
-      'WGGGGDDGGDDGGGGW',
-      '.WWWWWWWWWWWWWW.',
-      '.WYYYYYYYYYYYYW.',
-      '..WWWWWWWWWWWW..',
+      '....KKKKKKKK....',
+      '..KKWGGGGGGWKK..',
+      '.KWWGGDDGGDDWWK.',
+      'KWWGGDDGGGGDDWWK',
+      'KWGGGGGGGGGGGGWK',
+      'KWGGDDGGGGGGDDWK',
+      'KWGGGGGGGGGGGGWK',
+      'KWWGGGDDGGDDGWWK',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWYYYYYYYYWWK.',
+      '..KKKKKKKKKKKK..',
       '................',
       '................',
+    ];
+    const SPR_SHELL_PEEK = [
+      '....KKKKKKKK....',
+      '..KKWGGGGGGWKK..',
+      '.KWWGGDDGGDDWWK.',
+      'KWWGGDDGGGGDDWWK',
+      'KWGGGGGGGGGGGGWK',
+      'KWGGDDGGGGGGDDWK',
+      'KWGGGGGGGGGGGGWK',
+      'KWWGGGDDGGDDGWWK',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWYYYYYYYYWWK.',
+      '..KKYYKKKKYYKK..',
+      '..KYYYK..KYYYK..',
+      '..KKKK....KKKK..',
     ];
 
     const SPR_PIRANHA_1 = [
-      '..WW........WW..',
-      '.WRRW......WRRW.',
-      '.WRRRW....WRRRW.',
-      'WRRWRRW..WRRWRRW',
-      'WRRRRRWWWWWRRRRW',
-      'WRRWRRRRRRRRWRRW',
-      'WRRRRRRRRRRRRRRW',
-      '.WRRRRRWRRRRRRW.',
-      '..WRRRRRRRRRRW..',
-      '...WWWWWWWWWW...',
-      '......GGGG......',
-      '...GG.GGGG.GG...',
-      '..GGGGGGGGGGGG..',
-      '..GGGGGGGGGGGG..',
-      '...GG.GGGG.GG...',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
+      '..KK........KK..',
+      '.KWWK......KWWK.',
+      'KWRRWK....KWRRWK',
+      'KWRWRWK..KWRWRWK',
+      'KWRRRRWKKWRRRRWK',
+      'KWRWRRRRRRRRWRWK',
+      'KWRRRRRRRRRRRRWK',
+      '.KWRRRRWRRRRRWK.',
+      '..KWRRRRRRRRWK..',
+      '...KKWWWWWWKK...',
+      '.....KGGGGK.....',
+      '..KK.KGGGGK.KK..',
+      '.KGGKKGGGGKKGGK.',
+      '.KGDGGGGGGGGDGK.',
+      '..KKGGDGGDGGKK..',
+      '.....KGGGGK.....',
+      '.....KGDGGK.....',
+      '.....KGGGGK.....',
+      '.....KGDGGK.....',
+      '.....KGGGGK.....',
     ];
     const SPR_PIRANHA_2 = [
-      '.....WW..WW.....',
-      '....WRRWWWRW....',
-      '...WRRRRRRRRW...',
-      '..WRRWRRRRWRRW..',
-      '..WRRRRRRRRRRW..',
-      '.WRRRRRWRRRRRRW.',
-      '.WRRWRRRRRRWRRW.',
-      '.WRRRRRRRRRRRRW.',
-      '..WRRRRRRRRRRW..',
-      '...WWWWWWWWWW...',
-      '......GGGG......',
-      '...GG.GGGG.GG...',
-      '..GGGGGGGGGGGG..',
-      '..GGGGGGGGGGGG..',
-      '...GG.GGGG.GG...',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
-      '......GGGG......',
+      '....KK....KK....',
+      '...KWWK..KWWK...',
+      '..KWRRWKKWRRWK..',
+      '.KWRWRRRRRWRRWK.',
+      '.KWRRRRRRRRRRWK.',
+      '.KWRRRRWRRRRRWK.',
+      '.KWRWRRRRRRWRWK.',
+      '.KWRRRRRRRRRRWK.',
+      '..KWRRRRRRRRWK..',
+      '...KKWWWWWWKK...',
+      '.....KGGGGK.....',
+      '..KK.KGGGGK.KK..',
+      '.KGGKKGGGGKKGGK.',
+      '.KGDGGGGGGGGDGK.',
+      '..KKGGDGGDGGKK..',
+      '.....KGGGGK.....',
+      '.....KGDGGK.....',
+      '.....KGGGGK.....',
+      '.....KGDGGK.....',
+      '.....KGGGGK.....',
     ];
 
+    // Iconic NES Bullet Bill (16×14, faces LEFT by default, flipped when vx > 0)
     const SPR_BULLET = [
-      '.....KKKKKKKK...',
-      '...KKKKKKKKKKKK.',
-      '..KKWWWWKKKKKKK.',
-      '.KKWKKKKKWWKKKKK',
-      '.KKWWKKKWWKKKKKK',
-      'KKKKKKKWWKKWWKKK',
-      'KKKKKKKKKKKKWKKK',
-      'KKKKKKKKKKKKKKKK',
-      'KKKKKKKWWWWKKKKK',
-      'KKKKKKWWWWWWKKKK',
-      '.KKKKKWWKKWWKKKK',
-      '.KKKKKKKKKKKKKKK',
-      '..KKKKKKKKKKKKKK',
-      '...KKKKKKKKKKKK.',
-      '.....KKKKKKKK...',
+      '....KKKKKKKKKKKK',
+      '..KKDDDDDDDDDDKK',
+      '.KDDWWWWWDDDDKDK',
+      'KDDWWKKKKKKKKKDK',
+      'KDKWWKKKKKKKKKDK',
+      'KDKKWWKKKKKKKKDK',
+      'KDKKWKWKKKKKKKDK',
+      'KDKKWWWKKKKKKKDK',
+      'KDKKKKKKWWWWKKDK',
+      'KDDKKKKWKKKKWKDK',
+      '.KDDKKKWWWWWWDDK',
+      '..KKDDDDDDDDDDKK',
+      '....KKKKKKKKKKKK',
+      '................',
     ];
 
-    const SPR_HAMMER_BRO = [
-      '....GGGGGG......',
-      '...GGGGGGGG.....',
-      '..GGWWKKWWGG....',
-      '..GGWKKKKWGG....',
-      '..GGYYYYYYGG....',
-      '...GYYYYYYG.....',
-      '..GGWWYYYYWW....',
-      '.GGDDWYYYYW.....',
-      '.GGDDWWYYYYY....',
-      '.GGGGWWYYYY.....',
-      '.GGDDWWYYYY.....',
-      '..GGGGWWWW......',
-      '...GGWWWW.......',
-      '....YY..YY......',
-      '...YYY..YYY.....',
-      '..YYYY..YYYY....',
-      '..YYYY..YYYY....',
+    const SPR_HAMMER_BRO_1 = [
+      '....KKKKKKKK....',
+      '...KGGGGGGGGK...',
+      '..KGGWWWWWWGGK..',
+      '..KGGWWKWWKGGK..',
+      '..KGYYYYYYYYGK..',
+      '...KYYYYYYYYK...',
+      '..KKWGGWWYYWKK..',
+      '.KWGGDDWWYYYWK..',
+      '.KWGDDDWWYYYYK..',
+      '.KWGGGGWWYYYK...',
+      '.KWGGDDWWYYYK...',
+      '..KWWGGGWWWWK...',
+      '...KKWWWWWWK....',
+      '....KYYKKYYK....',
+      '...KYYYK.KYYYK..',
+      '..KYYYYK..KYYYK.',
+      '..KKKKKK..KKKKK.',
+    ];
+    const SPR_HAMMER_BRO_2 = [
+      '....KKKKKKKK....',
+      '...KGGGGGGGGK...',
+      '..KGGWWWWWWGGK..',
+      '..KGGWWKWWKGGK..',
+      '..KGYYYYYYYYGK..',
+      '..KKYYYYYYYYK...',
+      '.KYYKWGGWWYWWK..',
+      '.KYYKGGDDWWYYK..',
+      '..KKWGDDDWWYYK..',
+      '.KWGGGGWWYYYK...',
+      '.KWGGDDWWYYYK...',
+      '..KWWGGGWWWWK...',
+      '...KKWWWWWWK....',
+      '.....KYYYYK.....',
+      '....KYYYYYYK....',
+      '....KKKK.KKKK...',
+      '................',
     ];
 
     const SPR_HAMMER = [
@@ -1490,11 +1597,11 @@
       '.KWWKKKK..',
       '.KWWKKKK..',
       '..KKKKKK..',
-      '....TT....',
-      '....TT....',
-      '....TT....',
-      '....TT....',
-      '....TT....',
+      '...KTTK...',
+      '...KTTK...',
+      '...KTTK...',
+      '...KTTK...',
+      '...KKKK...',
     ];
 
     const SPR_MUSHROOM = [
@@ -1502,7 +1609,7 @@
       '...KKRRRRRRKK...',
       '..KRRWWWWWWRRK..',
       '.KRRWWWWWWWWRRK.',
-      '.KWRRWWWWWWWRWK.',
+      '.KWRRWWWWWWRRWK.',
       'KWWRRRWWWWRRRWWK',
       'KWWWRRRRRRRRWWWK',
       'KWWWRRRRRRRRWWWK',
@@ -1536,48 +1643,76 @@
     const SPR_STAR = [
       '.......KK.......',
       '......KYYK......',
-      '......KYYK......',
-      '.....KYYYYK.....',
-      '.KKKKYYYYYYKKKK.',
-      'KYYYYYYYYYYYYYYK',
-      '.KYYYYKYYKYYYYK.',
-      '..KYYYKYYKYYYK..',
-      '...KYYYYYYYYK...',
-      '...KYYYYYYYYK...',
-      '..KYYYYKKYYYYK..',
+      '......KHYK......',
+      '.....KHYYYK.....',
+      '.KKKKHYYYYYKKKK.',
+      'KHHYYYYYYYYYYYYK',
+      '.KHHYYKYYKYYYYK.',
+      '..KHYYKYYKYYYK..',
+      '...KHYYYYYYYK...',
+      '...KHYYYYYYYK...',
+      '..KHYYYKKYYYYK..',
       '..KYYYKKKYYYYK..',
       '.KYYYKK..KKYYYK.',
       '.KKKK......KKKK.',
     ];
 
-    // 28×28 King Koopa Boss
-    const SPR_BOSS = [
-      '...........WW...............',
-      '..........WWWW....RRR.......',
-      '.......GGGGGGGG..RRRRR......',
-      '.....GGGGGGGGGGG.RRR.WW.....',
-      '....GGWWKGGGGGGGG...WWWK....',
-      '...GGWWKKGGGGGGGGG..KKKKK...',
-      '..GGGGGGGGGGGGGGGGGKKGGGKK..',
-      '..GGWWWWGGGGGGGGGGGKKGGGGKK.',
-      '..GGWW..GGGGGGYYYYKKGGGGGGK.',
-      '...GGGGGGGGGGYYYYYKKGGDDGGKK',
-      '....GGGGGGGGGYYYYYKKGGGGGGKW',
-      '......GGGGGGGYYYYYKKGGGGGGWW',
-      '......GGGGGGYYYYYYKKGGDDGGKK',
-      '.....WWGGGGYYYYYYYKKGGGGGGKW',
-      '....WWWGGGGYYYYYYYKKGGGGGGWW',
-      '....GGGGGGGYYYYYYYKKGGDDGGKK',
-      '.....GGGGGGYYYYYYYKKGGGGGGKW',
-      '......GGGGGYYYYYYYKKGGGGGGWW',
-      '......GGGGGYYYYYYYYKKGGGGKK.',
-      '.......GGGGYYYYYYYYYKKKKKK..',
-      '.......GGGGGGYYYYYYGGG......',
-      '......GGGGGGGGGGGGGGGG......',
-      '.....GGGGGG....GGGGGG.......',
-      '.....GGGGG......GGGGG.......',
-      '....WWGGGG.....WWGGGG.......',
-      '...WWWGGGG....WWWGGGG.......',
+    // 28×26 King Koopa Boss (2 frames: walk + open-jaw roar!)
+    const SPR_BOSS_1 = [
+      '.......KK....KK.............',
+      '......KWWK..KWWK..KKK.......',
+      '.....KGGWWKKGGWWKKRRRK......',
+      '....KGGGGGGGGGGGGKRRRRK.....',
+      '...KGGKKRGGGGGGGGGKKKKKK....',
+      '..KGGWWKKGGGGGGGGKKGGGGKK...',
+      '.KGGWWWKGGGGGGGGGKKGDDGGKK..',
+      '.KGGGGGGGGGGGGGGGKKGGGGGGWK.',
+      '.KGGWWWWKGGGGYYYYKKGDDGGWWK.',
+      '..KKKKKKGGGGYYYYYKKGGGGGGKK.',
+      '....KGGGGGGGYYYYYKKGDDGGGWK.',
+      '.....KGGGGGGYYYYYKKGGGGGGWWK',
+      '.....KGGGGGYYYYYYKKGDDGGGKK.',
+      '....KWWGGGGYYYYYYKKGGGGGGWK.',
+      '...KWWWGGGGYYYYYYKKGDDGGWWK.',
+      '...KGGGGGGGYYYYYYKKGGGGGGKK.',
+      '....KGGGGGGYYYYYYKKGDDGGWK..',
+      '.....KGGGGGYYYYYYKKGGGGWWK..',
+      '.....KGGGGGYYYYYYYKKGGGKK...',
+      '......KGGGGYYYYYYYYKKKKK....',
+      '......KGGGGGGYYYYYYGGGK.....',
+      '.....KGGGGGGGGGGGGGGGGK.....',
+      '....KGGGGGG....GGGGGGK......',
+      '....KGGGGG......GGGGGK......',
+      '...KWWGGGG.....KWWGGGGK.....',
+      '..KKKKKKKK.....KKKKKKKK.....',
+    ];
+    const SPR_BOSS_2 = [
+      '.......KK....KK.............',
+      '......KWWK..KWWK..KKK.......',
+      '.....KGGWWKKGGWWKKRRRK......',
+      '....KGGGGGGGGGGGGKRRRRK.....',
+      '...KGGKKRGGGGGGGGGKKKKKK....',
+      '..KGGWWKKGGGGGGGGKKGGGGKK...',
+      '.KGGWWWKGGGGGGGGGKKGDDGGKK..',
+      '.KGGGGGGGGGGGGGGGKKGGGGGGWK.',
+      '.KGGWW..KGGGGYYYYKKGDDGGWWK.',
+      '.KGGWWKKGGGGYYYYYKKGGGGGGKK.',
+      '..KKKKKGGGGGYYYYYKKGDDGGGWK.',
+      '.....KGGGGGGYYYYYKKGGGGGGWWK',
+      '.....KGGGGGYYYYYYKKGDDGGGKK.',
+      '...KWWWGGGGYYYYYYKKGGGGGGWK.',
+      '..KWWWWGGGGYYYYYYKKGDDGGWWK.',
+      '...KGGGGGGGYYYYYYKKGGGGGGKK.',
+      '....KGGGGGGYYYYYYKKGDDGGWK..',
+      '.....KGGGGGYYYYYYKKGGGGWWK..',
+      '.....KGGGGGYYYYYYYKKGGGKK...',
+      '......KGGGGYYYYYYYYKKKKK....',
+      '......KGGGGGGYYYYYYGGGK.....',
+      '.....KGGGGGGGGGGGGGGGGK.....',
+      '.....KGGGGGG..GGGGGGK.......',
+      '.....KGGGGG....GGGGGK.......',
+      '....KWWGGGG...KWWGGGGK......',
+      '...KKKKKKKK...KKKKKKKK......',
     ];
 
     /* =====================================================================
@@ -3040,9 +3175,8 @@
       for (const pt of game.particles) {
         const px = Math.floor(pt.x - camX), py = Math.floor(pt.y);
         if (pt.coinPop) {
-          ctx.fillStyle = '#D97706'; ctx.fillRect(px - 3, py - 5, 6, 10);
-          ctx.fillStyle = '#FFD54F'; ctx.fillRect(px - 2, py - 4, 4, 8);
-          ctx.fillStyle = '#FFF8E1'; ctx.fillRect(px - 1, py - 3, 2, 6);
+          const cf = [0, 1, 2, 1][Math.floor(game.tick * 22) % 4];
+          drawMatrix('cpop_' + cf, SPR_COIN[cf], { K: '#000000', Y: '#FCBC3C', H: '#FFF8B8', O: '#C84C0C' }, px - 6, py - 7);
         } else {
           ctx.fillStyle = pt.color; ctx.fillRect(px - pt.size / 2, py - pt.size / 2, pt.size, pt.size);
         }
@@ -3214,15 +3348,13 @@
         return;
       }
       if (ch === 'o') {
-        const frame = Math.floor(game.tick * 7 + c * 0.5) % 4;
-        const w = [10, 6, 3, 6][frame], bob = Math.sin(game.tick * 4 + c) * 1.2;
-        const cx = x + 8 - Math.floor(w / 2), cy = Math.floor(y + 2 + bob);
-        ctx.fillStyle = '#000000'; ctx.fillRect(cx - 1, cy, w + 2, 12);
-        ctx.fillStyle = '#FCBC3C'; ctx.fillRect(cx, cy + 1, w, 10);
-        if (w >= 6) {
-          ctx.fillStyle = '#C84C0C'; ctx.fillRect(cx + w - 2, cy + 2, 1, 8);
-          ctx.fillStyle = '#FFF8C4'; ctx.fillRect(cx + 1, cy + 2, 2, 8);
-        }
+        const seq = [0, 0, 1, 2, 1, 0];
+        const cf = seq[Math.floor(game.tick * 7 + c * 0.35) % seq.length];
+        const shim = Math.floor(game.tick * 4) % 3;
+        const gold = ['#FCBC3C', '#FCE068', '#E49400'][shim];
+        const hi = ['#FFF8C4', '#FFFFFF', '#FCE068'][shim];
+        const bob = Math.sin(game.tick * 4 + c) * 1.1;
+        drawMatrix(`coin_${cf}_${shim}`, SPR_COIN[cf], { K: '#000000', Y: gold, H: hi, O: '#C84C0C' }, x + 2, y + 1 + bob);
         return;
       }
       if (ch === 'L') {
@@ -3298,7 +3430,7 @@
       } else {
         const cols = ['#FFD54F', '#FF7043', '#4ADE80', '#38BDF8'];
         const i = Math.floor(game.tick * 14) % 4;
-        drawMatrix('item_star_' + i, SPR_STAR, { K: '#000000', Y: cols[i] }, x, y);
+        drawMatrix('item_star_' + i, SPR_STAR, { K: '#000000', Y: cols[i], H: '#FFFFFF' }, x, y);
       }
       ctx.restore();
     }
@@ -3310,14 +3442,14 @@
       if (!e.flipped) { ctx.beginPath(); ctx.rect(x - 4, y - 4, 24, Math.max(0, e.baseY - y + 4)); ctx.clip(); }
       const chomp = Math.floor(game.tick * 6) % 2;
       drawMatrix('piranha_' + chomp, chomp ? SPR_PIRANHA_1 : SPR_PIRANHA_2, {
-        W: '#FFFFFF', R: '#E52521', G: '#00A800'
+        K: '#000000', W: '#FFFFFF', R: '#E52521', G: '#00A800', D: '#006800'
       }, x, y, false, e.flipped);
       ctx.restore();
     }
 
     function drawBullet(b, camX) {
       const x = Math.floor(b.x - camX), y = Math.floor(b.y);
-      drawMatrix('bullet', SPR_BULLET, { K: '#111827', W: '#FFFFFF' }, x, y, b.vx > 0, b.dead);
+      drawMatrix('bullet', SPR_BULLET, { K: '#000000', D: '#222630', W: '#FFFFFF' }, x, y, b.vx > 0, b.dead);
     }
 
     function drawHammer(hm, camX) {
@@ -3325,7 +3457,7 @@
       ctx.save();
       ctx.translate(x + 5, y + 5);
       ctx.rotate(hm.rot);
-      drawMatrix('hammer', SPR_HAMMER, { K: '#1E293B', W: '#E2E8F0', T: '#D97706' }, -5, -5);
+      drawMatrix('hammer', SPR_HAMMER, { K: '#000000', W: '#E2E8F0', T: '#D97706' }, -5, -5);
       ctx.restore();
     }
 
@@ -3352,20 +3484,24 @@
           W: '#FFFFFF', Y: '#FCBC3C', K: '#000000'
         };
         if (e.state === 'shell' || e.state === 'slide') {
-          const sh = (e.state === 'shell' && e.shellTimer > 4.8) ? Math.sin(game.tick * 45) * 1.5 : 0;
-          drawMatrix('shell_' + e.color, SPR_SHELL, pal, x - 1 + sh, y + 1, false, e.flipped);
+          const waking = e.state === 'shell' && e.shellTimer > 4.8;
+          const sh = waking ? Math.sin(game.tick * 45) * 1.2 : 0;
+          const peek = waking && Math.floor(game.tick * 10) % 2 === 0;
+          drawMatrix((peek ? 'shellp_' : 'shell_') + e.color, peek ? SPR_SHELL_PEEK : SPR_SHELL, pal, x - 1 + sh, y + 1, false, e.flipped);
         } else {
           const st = Math.floor(game.tick * 7) % 2;
           drawMatrix('koopa_' + e.color + '_' + st, st ? SPR_KOOPA_1 : SPR_KOOPA_2, pal, x - 1, y, e.vx < 0, e.flipped);
         }
       } else if (e.type === 'hammerbro') {
-        drawMatrix('hbro', SPR_HAMMER_BRO, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y + 2, game.player.x > e.x, e.flipped);
+        const st = (e.throwTimer < 0.35 || Math.floor(game.tick * 5) % 2 === 1) ? 1 : 0;
+        drawMatrix('hbro_' + st, st ? SPR_HAMMER_BRO_2 : SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y + 2, game.player.x > e.x, e.flipped);
       } else if (e.type === 'boss') {
         const fl = e.hurtFlash > 0 && Math.floor(game.tick * 30) % 2 === 0;
         const pal = fl
           ? { G: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', R: '#FFFFFF', K: '#FFFFFF' }
           : { G: '#00A800', D: '#005800', W: '#FFFFFF', Y: '#FCBC3C', R: '#E52521', K: '#000000' };
-        drawMatrix(fl ? 'boss_fl' : 'boss', SPR_BOSS, pal, x - 1, y, false, e.flipped);
+        const roar = e.fireTimer < 0.45 || Math.floor(game.tick * 4) % 2 === 1;
+        drawMatrix((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 1, y, false, e.flipped);
         if (!e.dead) {
           ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x + 2, y - 8, 22, 4);
           ctx.fillStyle = '#EF4444'; ctx.fillRect(x + 3, y - 7, Math.max(0, (e.hp / e.maxHp) * 20), 2);
@@ -3434,7 +3570,8 @@
         drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
-        if (p.ducking) frame = 'duck';
+        if (game.mode === 'flag_anim' && game.flagAnimPhase === 0) frame = 'climb';
+        else if (p.ducking) frame = 'duck';
         else if (!p.onGround) frame = 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
