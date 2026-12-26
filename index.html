@@ -3146,11 +3146,258 @@
        8. CRISP NES PIXEL-ART WORLD & SPRITE RENDERER
        ===================================================================== */
     const PALETTES = {
-      overworld:   { skyTop: '#5C94FC', skyBot: '#6B9EFC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C', hill: '#00A800', hillHi: '#80D010', cloud: '#FFFFFF', cloudSh: '#3CBCFC' },
-      underground: { skyTop: '#000000', skyBot: '#09111F', ground: '#006880', groundHi: '#64B8D4', groundLine: '#001824', brick: '#006880', brickLine: '#001824', brickHi: '#64B8D4', stone: '#007898', hill: '#0C1E2E', hillHi: '#16344E', cloud: '#1E3A54', cloudSh: '#102234' },
-      sky:         { skyTop: '#3C7CE8', skyBot: '#8AB8FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C', hill: '#6888FC', hillHi: '#9CB8FC', cloud: '#FFFFFF', cloudSh: '#80C8FC' },
-      castle:      { skyTop: '#0B0910', skyBot: '#1E1118', ground: '#787C88', groundHi: '#BCBEC8', groundLine: '#181820', brick: '#6C707C', brickLine: '#181820', brickHi: '#A8ACB8', stone: '#787C88', hill: '#201520', hillHi: '#321E2A', cloud: '#34202A', cloudSh: '#22141B' },
+      overworld:   { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+      underground: { sky: '#000000', ground: '#006880', groundHi: '#64B8D4', groundLine: '#001824', brick: '#006880', brickLine: '#001824', brickHi: '#64B8D4', stone: '#007898' },
+      sky:         { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+      castle:      { sky: '#000000', ground: '#787C88', groundHi: '#BCBEC8', groundLine: '#181820', brick: '#6C707C', brickLine: '#181820', brickHi: '#A8ACB8', stone: '#787C88' },
     };
+
+    // Modular 1985 NES Cloud (16x22) & Bush (16x16) Pixel Art — iconic shared scalloped dome silhouette!
+    const SPR_CLOUD_L = [
+      '.............KKK',
+      '...........KKWWW',
+      '..........KWWWWW',
+      '.........KWWWWWW',
+      '........KWWWWWWW',
+      '.......KWWWWWWWW',
+      '....KKKKWWWWWWWW',
+      '...KWWWWWWWWWWWW',
+      '..KWWWWWWWWWWWWW',
+      '.KWWWWWWWWWWWWWW',
+      '.KWWWWWWWWWWWWWW',
+      'KWWWWWWWWWWWWWWW',
+      'KWWWWWWWWWWWWWWW',
+      'KWWWWWWWWWWWWWWW',
+      'KWWWWWWWWWWWWWWW',
+      'KWWSSWWWWWWWWWWW',
+      '.KSSSSWWWWWWWWWW',
+      '.KWWSSSWWWWSSSWW',
+      '..KWWSSSSWSSSSSW',
+      '...KKSSSSSSSSSSW',
+      '.....KKKKKKKKKKK',
+    ];
+    const SPR_CLOUD_M = [
+      'KKK..........KKK',
+      'WWWKK......KKWWW',
+      'WWWWWK....KWWWWW',
+      'WWWWWWK..KWWWWWW',
+      'WWWWWWWKKWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWSSWWWWWWSSWWWW',
+      'WSSSSWWWWSSSSWWW',
+      'SSSSSSSSSSSSSSSS',
+      'KKKKKKKKKKKKKKKK',
+    ];
+    const SPR_CLOUD_R = [
+      'KKK.............',
+      'WWWKK...........',
+      'WWWWWK..........',
+      'WWWWWWK.........',
+      'WWWWWWWK........',
+      'WWWWWWWWK.......',
+      'WWWWWWWWKKKK....',
+      'WWWWWWWWWWWWK...',
+      'WWWWWWWWWWWWWK..',
+      'WWWWWWWWWWWWWWK.',
+      'WWWWWWWWWWWWWWK.',
+      'WWWWWWWWWWWWWWWK',
+      'WWWWWWWWWWWWWWWK',
+      'WWWWWWWWWWWWWWWK',
+      'WWWWWWWWWWWWWWWK',
+      'WWWWWWWWWWWSSWWK',
+      'WWWWWWWWWWSSSSK.',
+      'WWSSSWWWWSSSWWK.',
+      'WSSSSSWSSSSWWK..',
+      'WSSSSSSSSSSKK...',
+      'KKKKKKKKKKK.....',
+    ];
+
+    const SPR_BUSH_L = [
+      '.............KKK',
+      '...........KKWWW',
+      '..........KWWWWW',
+      '.........KWWWWWW',
+      '........KWWWWWWW',
+      '.......KWWWWWSWW',
+      '....KKKKWWWWSSWW',
+      '...KWWWWWWWWWWWW',
+      '..KWWWWWWWWWWWWW',
+      '.KWWWWWWWWWWWWWW',
+      '.KWWWSWWWWWWWWWW',
+      'KWWWSSWWWWWWWSWW',
+      'KWWWWWWWWWWWSSWW',
+      'KWWSSWWWWWWSSSWW',
+      'KSSSSSWWWWSSSSSW',
+      'KSSSSSSSSSSSSSSS',
+    ];
+    const SPR_BUSH_M = [
+      'KKK..........KKK',
+      'WWWKK......KKWWW',
+      'WWWWWK....KWWWWW',
+      'WWWWWWK..KWWWWWW',
+      'WWWWWWWKKWWWWWWW',
+      'WWWSWWWWWWWWWSWW',
+      'WWSSWWWWWWWWSSWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWWWWWWSWWWWWWWW',
+      'WWWWWWSSWWWWWWWW',
+      'WWWWWWWWWWWWWWWW',
+      'WWSSSWWWWWWSSSWW',
+      'WSSSSSWWWWSSSSSW',
+      'SSSSSSSSSSSSSSSS',
+    ];
+    const SPR_BUSH_R = [
+      'KKK.............',
+      'WWWKK...........',
+      'WWWWWK..........',
+      'WWWWWWK.........',
+      'WWWWWWWK........',
+      'WWSWWWWWK.......',
+      'WWSSWWWWKKKK....',
+      'WWWWWWWWWWWWK...',
+      'WWWWWWWWWWWWWK..',
+      'WWWWWWWWWWWWWWK.',
+      'WWWWWWWWWWSWWWK.',
+      'WWSWWWWWWWSSWWWK',
+      'WWSSWWWWWWWWWWWK',
+      'WWSSSWWWWWWSSWWK',
+      'WSSSSSWWWWSSSSSK',
+      'SSSSSSSSSSSSSSSK',
+    ];
+
+    function drawNesCloud(x, y, middles) {
+      const bx = Math.floor(x), by = Math.floor(y);
+      const pal = { K: '#000000', W: '#FFFFFF', S: '#3CBCFC' };
+      drawMatrix('clL', SPR_CLOUD_L, pal, bx, by);
+      for (let i = 0; i < middles; i++) {
+        drawMatrix('clM', SPR_CLOUD_M, pal, bx + 16 + i * 16, by);
+      }
+      drawMatrix('clR', SPR_CLOUD_R, pal, bx + 16 + middles * 16, by);
+    }
+
+    function drawNesBush(x, groundY, middles) {
+      const bx = Math.floor(x), by = Math.floor(groundY - 16);
+      const pal = { K: '#000000', W: '#80D010', S: '#00A800' };
+      drawMatrix('buL', SPR_BUSH_L, pal, bx, by);
+      for (let i = 0; i < middles; i++) {
+        drawMatrix('buM', SPR_BUSH_M, pal, bx + 16 + i * 16, by);
+      }
+      drawMatrix('buR', SPR_BUSH_R, pal, bx + 16 + middles * 16, by);
+    }
+
+    function drawNesHill(x, groundY, big) {
+      const h = big ? 35 : 19;
+      const w = big ? 80 : 48;
+      const cx = Math.floor(x + w / 2);
+      // Stepped 45-degree NES sloped hill with rounded pixel peak & crisp 2px black outline
+      for (let row = 0; row < h; row++) {
+        const y = groundY - h + row;
+        const half = row < 2 ? 4 + row * 2 : (row < 4 ? 7 + (row - 2) * 2 : Math.min(w / 2, 10 + (row - 3)));
+        const x0 = Math.floor(cx - half);
+        const span = Math.floor(half * 2);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(x0, y, span, 1);
+        if (row >= 2 && span > 4) {
+          ctx.fillStyle = '#00A800';
+          ctx.fillRect(x0 + 2, y, span - 4, 1);
+          // Subtle NES highlight pixel along left inside slope
+          if (row >= 3 && row % 2 === 1 && span > 8) {
+            ctx.fillStyle = '#80D010';
+            ctx.fillRect(x0 + 3, y, 1, 1);
+          }
+        }
+      }
+      // Classic 1985 NES paired vertical black capsule markings inside hill
+      const drawMarkPair = (sx, sy) => {
+        // Left capsule
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(sx, sy + 1, 2, 4);
+        ctx.fillRect(sx + 1, sy, 1, 6);
+        ctx.fillStyle = '#006800';
+        ctx.fillRect(sx + 2, sy + 1, 1, 4);
+        // Right capsule (staggered slightly like NES CHR hill tile)
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(sx + 5, sy + 3, 2, 4);
+        ctx.fillRect(sx + 6, sy + 2, 1, 6);
+        ctx.fillStyle = '#006800';
+        ctx.fillRect(sx + 7, sy + 3, 1, 4);
+      };
+      if (big) {
+        drawMarkPair(cx - 4, groundY - 27);
+        drawMarkPair(cx - 17, groundY - 13);
+        drawMarkPair(cx + 8, groundY - 13);
+      } else {
+        drawMarkPair(cx - 4, groundY - 12);
+      }
+    }
+
+    function drawNesSmallTree(x, groundY, tall) {
+      const bx = Math.floor(x);
+      const trunkH = tall ? 14 : 8;
+      const topY = groundY - trunkH - 20;
+      // Trunk
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(bx + 5, groundY - trunkH, 6, trunkH);
+      ctx.fillStyle = '#C86818';
+      ctx.fillRect(bx + 6, groundY - trunkH, 4, trunkH);
+      ctx.fillStyle = '#FCBC3C';
+      ctx.fillRect(bx + 6, groundY - trunkH, 1, trunkH);
+      // Iconic NES rounded foliage crown
+      const crown = [
+        '.....KKKKKK.....',
+        '...KKWWWWWWKK...',
+        '..KWWWWWWWWWWK..',
+        '.KWWWWWWWWWWWWK.',
+        '.KWWWSWWWWWWWWK.',
+        'KWWWSSWWWWWWWWWK',
+        'KWWWWWWWWWWWSWWK',
+        'KWWWWWWWWWWSSWWK',
+        'KWWWWWWWWWWWWWWK',
+        '.KWWWSWWWWWWWWK.',
+        '.KWWSSWWWWWSWWK.',
+        'KWWWWWWWWWSSWWWK',
+        'KWWWWWWWWWWWWWWK',
+        'KWWSSWWWWWWSSWWK',
+        '.KSSSSWWWWSSSSK.',
+        '..KSSSSSSSSSSK..',
+        '...KKKKKKKKKK...',
+      ];
+      drawMatrix('nsTree', crown, { K: '#000000', W: '#80D010', S: '#00A800' }, bx, topY + 3);
+    }
+
+    function drawNesFence(x, groundY, posts) {
+      const bx = Math.floor(x);
+      for (let i = 0; i < posts; i++) {
+        const px = bx + i * 16;
+        // Horizontal wooden rails
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(px, groundY - 12, 16, 4);
+        ctx.fillRect(px, groundY - 6, 16, 4);
+        ctx.fillStyle = '#E49C40';
+        ctx.fillRect(px, groundY - 11, 16, 2);
+        ctx.fillRect(px, groundY - 5, 16, 2);
+        // Vertical picket post
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(px + 4, groundY - 16, 8, 16);
+        ctx.fillStyle = '#FCFCB8';
+        ctx.fillRect(px + 5, groundY - 15, 6, 15);
+        ctx.fillStyle = '#C86818';
+        ctx.fillRect(px + 9, groundY - 14, 2, 14);
+      }
+    }
 
     function render() {
       const area = activeArea() || buildLevel(selectedWorldIdx);
@@ -3160,27 +3407,37 @@
       ctx.save();
       if (game.shakeTimer > 0) { const m = game.shakeTimer * 18; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
 
-      const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-      grad.addColorStop(0, pal.skyTop); grad.addColorStop(1, pal.skyBot);
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      // Authentic flat NES sky/void fill
+      ctx.fillStyle = pal.sky;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
       const camX = Math.floor(game.camX);
-      drawScenery(theme, pal, camX);
+      drawScenery(theme, area, camX);
 
-      // Draw World 1-3 Treetop Trunks behind tiles
+      // Draw World 1-3 Classic Striped Tree Trunks behind tiles
       if (!game.inBonusRoom && game.level && game.level.trunks) {
         for (const tr of game.level.trunks) {
           const tx = Math.floor((tr.c0 + 1) * TILE - camX);
           const tw = Math.max(16, (tr.w - 2) * TILE);
           if (tx + tw < -10 || tx > VIEW_W + 10) continue;
           const ty = tr.r * TILE;
-          ctx.fillStyle = '#B86A28';
-          ctx.fillRect(tx, ty, tw, VIEW_H - ty);
-          ctx.fillStyle = '#E6A259';
-          ctx.fillRect(tx + 3, ty, 4, VIEW_H - ty);
-          ctx.fillStyle = '#6E3810';
-          ctx.fillRect(tx, ty, 2, VIEW_H - ty);
-          ctx.fillRect(tx + tw - 3, ty, 3, VIEW_H - ty);
+          const th = VIEW_H - ty;
+          ctx.fillStyle = '#000000'; ctx.fillRect(tx - 1, ty, tw + 2, th);
+          ctx.fillStyle = '#C86818'; ctx.fillRect(tx + 1, ty, tw - 2, th);
+          ctx.fillStyle = '#FCBC3C'; ctx.fillRect(tx + 3, ty, 3, th);
+          ctx.fillStyle = '#783400'; ctx.fillRect(tx + tw - 4, ty, 3, th);
+          // Bark vertical groove texture
+          for (let gx = tx + 10; gx < tx + tw - 6; gx += 12) {
+            ctx.fillStyle = '#8C4410';
+            ctx.fillRect(gx, ty, 2, th);
+            ctx.fillStyle = '#E49C40';
+            ctx.fillRect(gx + 2, ty, 1, th);
+          }
+          // Subtle horizontal wood notches
+          for (let gy = ty + 8; gy < VIEW_H; gy += 16) {
+            ctx.fillStyle = '#783400';
+            ctx.fillRect(tx + 2, gy, tw - 4, 1);
+          }
         }
       }
 
@@ -3240,19 +3497,16 @@
         const ex = game.level.exitGoalPipe;
         const px = Math.floor(ex.col * TILE - camX), py = ex.topRow * TILE;
         if (px + 48 >= -10 && px <= VIEW_W + 20) {
-          // Horizontal pipe barrel (2 tiles wide × 2 tiles tall, glossy cylindrical horizontal shading)
           ctx.fillStyle = '#000000'; ctx.fillRect(px + 10, py + 2, 24, 28);
           ctx.fillStyle = '#00A800'; ctx.fillRect(px + 11, py + 3, 22, 26);
           ctx.fillStyle = '#80D010'; ctx.fillRect(px + 11, py + 5, 22, 6);
           ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px + 11, py + 7, 22, 2);
           ctx.fillStyle = '#006800'; ctx.fillRect(px + 11, py + 21, 22, 7);
-          // Wider glossy pipe lip on left entrance
           ctx.fillStyle = '#000000'; ctx.fillRect(px, py, 12, 32);
           ctx.fillStyle = '#00A800'; ctx.fillRect(px + 1, py + 1, 10, 30);
           ctx.fillStyle = '#80D010'; ctx.fillRect(px + 1, py + 4, 10, 7);
           ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px + 1, py + 6, 10, 2);
           ctx.fillStyle = '#006800'; ctx.fillRect(px + 1, py + 22, 10, 8);
-          // Subtle glowing golden right-arrow hint in front of entrance
           const ax = px - 12 + Math.sin(game.tick * 6) * 2, ay = py + 16;
           ctx.fillStyle = 'rgba(255, 213, 79, 0.9)';
           ctx.fillRect(ax - 4, ay - 2, 5, 4);
@@ -3324,52 +3578,73 @@
       ctx.restore();
     }
 
-    function drawScenery(theme, pal, camX) {
-      const pSlow = camX * 0.22, pMed = camX * 0.45;
-      if (theme === 'overworld' || theme === 'sky') {
-        // Classic NES layered pixel clouds
-        for (let i = -1; i < 12; i++) {
-          const cx = ((i * 116 - pSlow) % (VIEW_W + 150) + (VIEW_W + 150)) % (VIEW_W + 150) - 65, cy = 22 + (i % 3) * 24;
-          ctx.fillStyle = '#000000'; ctx.fillRect(cx + 6, cy + 12, 32, 3);
-          ctx.fillStyle = pal.cloudSh; ctx.fillRect(cx + 4, cy + 9, 36, 5);
-          ctx.fillStyle = pal.cloud;
-          ctx.fillRect(cx + 8, cy + 2, 26, 10);
-          ctx.fillRect(cx + 2, cy + 6, 38, 6);
-          ctx.fillRect(cx + 14, cy - 3, 14, 7);
+    function drawScenery(theme, area, camX) {
+      // Underground & Bonus Rooms: authentic pure stark NES black void!
+      if (theme === 'underground') return;
+
+      // Castle: authentic NES pure black fortress void with subtle pixel-art arched stone wall windows
+      if (theme === 'castle') {
+        const firstCol = Math.floor(camX / (TILE * 8)) * 8;
+        for (let c = firstCol; c < firstCol + 40; c += 8) {
+          const wx = Math.floor(c * TILE - camX + 24);
+          if (wx < -32 || wx > VIEW_W + 32) continue;
+          // Recessed gray stone block frame with pixel-stepped black arch opening
+          ctx.fillStyle = '#282A34';
+          ctx.fillRect(wx - 2, 34, 20, 26);
+          ctx.fillStyle = '#404454';
+          ctx.fillRect(wx - 2, 34, 20, 2);
+          ctx.fillRect(wx - 2, 34, 2, 26);
+          ctx.fillStyle = '#14161C';
+          ctx.fillRect(wx + 16, 36, 2, 24);
+          ctx.fillRect(wx - 2, 58, 20, 2);
+          // Stepped pixel arch void
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(wx + 5, 38, 6, 2);
+          ctx.fillRect(wx + 3, 40, 10, 2);
+          ctx.fillRect(wx + 2, 42, 12, 16);
         }
+        return;
+      }
+
+      // Overworld & Sky (1-1, 1-3, 2-1): authentic 1985 NES 48-tile repeating world-anchored scenery!
+      const groundY = 12 * TILE;
+      const hasGroundSpan = (c0, len) => {
+        for (let c = c0; c < c0 + len; c++) {
+          if (c < 0 || c >= area.width) return false;
+          if (!isSolidTile(area.grid[12][c])) return false;
+        }
+        return true;
+      };
+
+      const startBlock = Math.max(0, Math.floor((camX / TILE - 6) / 48));
+      const endBlock   = Math.ceil(((camX + VIEW_W) / TILE + 6) / 48);
+
+      for (let b = startBlock; b <= endBlock; b++) {
+        const base = b * 48;
+
+        // Classic 1985 NES Cloud Pattern (1-hump, 1-hump, 3-hump, 2-hump across 48 tiles)
+        drawNesCloud((base + 8)  * TILE - camX, 2.0 * TILE, 0);
+        drawNesCloud((base + 19) * TILE - camX, 1.0 * TILE, 0);
+        drawNesCloud((base + 27) * TILE - camX, 1.9 * TILE, 2);
+        drawNesCloud((base + 36) * TILE - camX, 1.1 * TILE, 1);
+
+        // Classic NES Ground Scenery (only drawn where solid ground exists — never floating over pits!)
         if (theme === 'overworld') {
-          // Classic NES spotted green hills & bushes
-          for (let i = -1; i < 8; i++) {
-            const hx = ((i * 164 - pMed) % (VIEW_W + 220) + (VIEW_W + 220)) % (VIEW_W + 220) - 90;
-            ctx.fillStyle = '#000000';
-            ctx.beginPath(); ctx.arc(hx + 45, 194, 44, Math.PI, 0); ctx.fill();
-            ctx.fillStyle = pal.hill;
-            ctx.beginPath(); ctx.arc(hx + 45, 194, 42, Math.PI, 0); ctx.fill();
-            // Classic diagonal NES hill spots
-            ctx.fillStyle = pal.hillHi;
-            ctx.fillRect(hx + 34, 166, 5, 5); ctx.fillRect(hx + 46, 174, 5, 5); ctx.fillRect(hx + 56, 168, 5, 5);
-            // Foreground bush
-            const bx = hx + 96;
-            ctx.fillStyle = '#00A800';
-            ctx.fillRect(bx, 182, 36, 12); ctx.fillRect(bx + 6, 176, 24, 8);
-            ctx.fillStyle = '#80D010';
-            ctx.fillRect(bx + 4, 182, 28, 4); ctx.fillRect(bx + 10, 178, 16, 4);
+          if (hasGroundSpan(base + 0, 5))  drawNesHill((base + 0) * TILE - camX, groundY, true);
+          if (hasGroundSpan(base + 11, 4)) drawNesBush((base + 11) * TILE - camX, groundY, 2);
+          if (hasGroundSpan(base + 16, 3)) drawNesHill((base + 16) * TILE - camX, groundY, false);
+          if (hasGroundSpan(base + 23, 2)) drawNesBush((base + 23) * TILE - camX, groundY, 0);
+          if (hasGroundSpan(base + 41, 3)) drawNesBush((base + 41) * TILE - camX, groundY, 1);
+          if (game.level && game.level.id === 5) {
+            if (hasGroundSpan(base + 32, 3)) drawNesFence((base + 32) * TILE - camX, groundY, 3);
+            if (hasGroundSpan(base + 36, 1)) drawNesSmallTree((base + 36) * TILE - camX, groundY, true);
           }
-        }
-      } else if (theme === 'underground') {
-        for (let i = 0; i < 10; i++) {
-          const sx = ((i * 96 - pSlow) % (VIEW_W + 100) + (VIEW_W + 100)) % (VIEW_W + 100) - 40;
-          ctx.fillStyle = pal.hill; ctx.fillRect(sx, 16, 18, 176);
-          ctx.fillStyle = '#38BDF8'; ctx.globalAlpha = 0.2 + 0.14 * Math.sin(game.tick * 3 + i); ctx.fillRect(sx + 6, 44 + (i % 3) * 28, 4, 9); ctx.globalAlpha = 1;
-        }
-      } else {
-        const gl = ctx.createLinearGradient(0, VIEW_H - 60, 0, VIEW_H);
-        gl.addColorStop(0, 'rgba(255,87,34,0)'); gl.addColorStop(1, 'rgba(255,87,34,0.32)');
-        ctx.fillStyle = gl; ctx.fillRect(0, VIEW_H - 60, VIEW_W, 60);
-        for (let i = 0; i < 8; i++) {
-          const sx = ((i * 110 - pSlow) % (VIEW_W + 120) + (VIEW_W + 120)) % (VIEW_W + 120) - 50;
-          ctx.fillStyle = pal.hill; ctx.fillRect(sx, 32, 22, 168);
-          ctx.fillStyle = '#FF7043'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(game.tick * 5 + i); ctx.fillRect(sx + 8, 66, 6, 12); ctx.globalAlpha = 1;
+        } else if (theme === 'sky') {
+          // World 1-3: Classic wooden picket fences & little green NES trees on ground islands!
+          if (hasGroundSpan(base + 2, 4))  drawNesFence((base + 2) * TILE - camX, groundY, 4);
+          if (hasGroundSpan(base + 7, 1))  drawNesSmallTree((base + 7) * TILE - camX, groundY, true);
+          if (hasGroundSpan(base + 11, 3)) drawNesBush((base + 11) * TILE - camX, groundY, 1);
+          if (hasGroundSpan(base + 14, 1)) drawNesSmallTree((base + 14) * TILE - camX, groundY, false);
         }
       }
     }
