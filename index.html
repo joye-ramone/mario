@@ -159,9 +159,9 @@
       image-rendering: crisp-edges;
     }
 
-    /* Overlay Screens inside canvas frame */
+    /* Overlay Screens */
     .stage-overlay {
-      position: absolute;
+      position: fixed;
       inset: 0;
       display: flex;
       flex-direction: column;
@@ -169,11 +169,11 @@
       justify-content: center;
       padding: 16px;
       background: rgba(12, 16, 28, 0.72);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       color: #F4F7FF;
       text-align: center;
-      z-index: 20;
+      z-index: 40;
       transition: opacity 0.2s ease;
     }
     .stage-overlay.hidden { display: none; }
@@ -309,15 +309,64 @@
       max-width: 720px;
       padding: 8px 16px 14px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
       flex-shrink: 0;
       z-index: 15;
     }
     .touch-deck.hidden-pad { display: none; }
 
+    .deck-utility-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .deck-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 214, 0.22);
+      background: rgba(148, 163, 214, 0.12);
+      color: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .deck-chip:active { transform: scale(0.94); background: rgba(255, 198, 26, 0.28); }
+    .power-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 198, 26, 0.14);
+      border: 1px solid rgba(255, 198, 26, 0.34);
+      color: #FFD54F;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pad-controls-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
     .dpad-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .dpad-lr {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -344,40 +393,50 @@
       justify-content: center;
       cursor: pointer;
       touch-action: none;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       transition: transform 0.06s ease, background-color 0.08s ease;
     }
     .pad-btn.small-down {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      font-size: 15px;
+      width: 54px;
+      height: 40px;
+      border-radius: 13px;
+      font-size: 14px;
     }
     .pad-btn.act-b {
-      width: 62px;
-      height: 62px;
+      width: 64px;
+      height: 64px;
       border-radius: 999px;
-      background: rgba(239, 68, 68, 0.28);
-      border-color: rgba(248, 113, 113, 0.55);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.38) 0%, rgba(185, 28, 28, 0.34) 100%);
+      border-color: rgba(248, 113, 113, 0.62);
     }
     .pad-btn.act-a {
-      width: 68px;
-      height: 68px;
+      width: 70px;
+      height: 70px;
       border-radius: 999px;
-      background: rgba(34, 197, 94, 0.28);
-      border-color: rgba(74, 222, 128, 0.6);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.38) 0%, rgba(21, 128, 61, 0.34) 100%);
+      border-color: rgba(74, 222, 128, 0.68);
     }
     .pad-btn span.sub {
       font-size: 9px;
       font-weight: 700;
-      opacity: 0.78;
+      opacity: 0.82;
       letter-spacing: 0.04em;
       margin-top: 1px;
     }
     .pad-btn.pressed {
       transform: scale(0.92);
-      background: rgba(255, 198, 26, 0.42);
+      background: rgba(255, 198, 26, 0.48);
       border-color: #FFC61A;
+    }
+
+    .hud-brand {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #FFD54F;
     }
 
     /* Desktop subtle footer hint when touch deck is hidden */
@@ -485,26 +544,94 @@
       margin-top: 12px;
     }
 
-    /* Compact mobile adjustments */
-    @media (max-width: 520px) {
-      .hud-header { padding: 6px 8px 4px; gap: 4px; }
-      .stat-pill { min-width: 46px; padding: 3px 6px; }
-      .stat-val { font-size: 12.5px; }
-      .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
-      .stage-wrap { padding: 2px 6px; }
-      .canvas-frame { border-radius: 12px; }
-      .touch-deck { padding: 8px 12px 14px; }
-      .pad-btn { width: 56px; height: 56px; }
-      .pad-btn.act-b { width: 58px; height: 58px; }
-      .pad-btn.act-a { width: 64px; height: 64px; }
-      .hide-xs { display: none; }
+    /* Portrait & narrow mobile: 2-row zero-clip HUD + Handheld Console layout */
+    @media (max-width: 640px) {
+      .hud-header {
+        flex-wrap: wrap;
+        padding: 8px 10px 6px;
+        gap: 7px 6px;
+      }
+      .hud-left  { order: 1; }
+      .hud-brand { order: 2; display: inline-flex; }
+      .hud-right { order: 3; }
+      .hud-stats {
+        order: 4;
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+        overflow: visible;
+      }
+      .stat-pill {
+        min-width: 0;
+        padding: 5px 2px;
+        border-radius: 9px;
+      }
+      .stat-label { font-size: 8.5px; letter-spacing: 0.05em; }
+      .stat-val { font-size: 13px; }
+      .icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+    }
+
+    @media (orientation: portrait) and (max-width: 640px) {
+      .app-shell {
+        justify-content: flex-start;
+      }
+      .stage-wrap {
+        flex: 0 0 auto;
+        padding: 4px 8px 6px;
+      }
+      .canvas-frame {
+        border-radius: 14px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 0 3px rgba(148, 163, 214, 0.18);
+      }
+      .touch-deck {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 100%;
+        padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        margin-top: 4px;
+        border-top: 1px solid rgba(148, 163, 214, 0.14);
+        background: linear-gradient(180deg, rgba(148, 163, 214, 0.06) 0%, rgba(0, 0, 0, 0.14) 100%);
+        justify-content: space-between;
+      }
+      .deck-utility-bar {
+        display: flex;
+      }
+      .pad-controls-row {
+        flex: 1 1 auto;
+        align-items: center;
+        padding: 4px 2px;
+      }
+      .pad-btn { width: 66px; height: 64px; border-radius: 18px; font-size: 22px; }
+      .pad-btn.small-down { width: 58px; height: 42px; font-size: 14px; }
+      .action-group {
+        align-items: flex-end;
+        gap: 12px;
+      }
+      .pad-btn.act-b {
+        width: 66px;
+        height: 66px;
+        margin-bottom: -14px;
+      }
+      .pad-btn.act-a {
+        width: 74px;
+        height: 74px;
+        margin-bottom: 14px;
+      }
     }
 
     /* Handheld landscape mode: slim HUD, full-height canvas, floating thumb controls */
     @media (orientation: landscape) and (max-height: 540px) {
       .hud-header {
+        flex-wrap: nowrap;
         max-width: 100%;
         padding: 4px calc(10px + env(safe-area-inset-right, 0px)) 2px calc(10px + env(safe-area-inset-left, 0px));
+        gap: 6px;
+      }
+      .hud-brand { display: none !important; }
+      .hud-stats {
+        flex: 0 1 auto;
+        display: flex;
         gap: 6px;
       }
       .stat-pill {
@@ -518,6 +645,7 @@
       .stat-val { font-size: 12px; margin-top: 0; }
       .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
       .stage-wrap {
+        flex: 1 1 auto;
         max-width: 100%;
         padding: 2px 6px 4px;
       }
@@ -543,9 +671,15 @@
         right: 0;
         bottom: 0;
         max-width: 100%;
+        margin-top: 0;
+        border-top: none;
+        background: transparent;
         padding: 0 calc(14px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
         pointer-events: none;
       }
+      .deck-utility-bar { display: none !important; }
+      .dpad-group { flex-direction: row; gap: 8px; }
+      .dpad-lr { gap: 8px; }
       .touch-deck .pad-btn {
         pointer-events: auto;
         opacity: 0.8;
@@ -554,8 +688,8 @@
       }
       .pad-btn { width: 54px; height: 54px; }
       .pad-btn.small-down { width: 42px; height: 42px; }
-      .pad-btn.act-b { width: 56px; height: 56px; }
-      .pad-btn.act-a { width: 62px; height: 62px; }
+      .pad-btn.act-b { width: 56px; height: 56px; margin-bottom: 0; }
+      .pad-btn.act-a { width: 62px; height: 62px; margin-bottom: 0; }
       .desktop-bar { display: none !important; }
     }
   </style>
@@ -579,6 +713,11 @@
             <line x1="3" y1="21" x2="10" y2="14"></line>
           </svg>
         </button>
+      </div>
+
+      <div class="hud-brand">
+        <span>SUPER MARIO</span>
+        <span class="power-badge" id="hud-power">SMALL</span>
       </div>
 
       <div class="hud-stats" aria-label="Game status">
@@ -689,14 +828,22 @@
 
     <!-- Mobile / On-Screen Multi-Touch Gamepad -->
     <section class="touch-deck hidden-pad" id="touch-deck" aria-label="Touch controls">
-      <div class="dpad-group">
-        <button class="pad-btn" data-key="left" aria-label="Move Left">◀</button>
-        <button class="pad-btn small-down" data-key="down" aria-label="Duck">▼</button>
-        <button class="pad-btn" data-key="right" aria-label="Move Right">▶</button>
+      <div class="deck-utility-bar">
+        <button id="btn-deck-restart" class="deck-chip" type="button">↻ Restart</button>
+        <button id="btn-deck-landscape" class="deck-chip" type="button">⛶ Landscape</button>
       </div>
-      <div class="action-group">
-        <button class="pad-btn act-b" data-key="run" aria-label="Run or Fireball">B<span class="sub">RUN/FIRE</span></button>
-        <button class="pad-btn act-a" data-key="jump" aria-label="Jump">A<span class="sub">JUMP</span></button>
+      <div class="pad-controls-row">
+        <div class="dpad-group">
+          <div class="dpad-lr">
+            <button class="pad-btn" data-key="left" aria-label="Move Left">◀</button>
+            <button class="pad-btn" data-key="right" aria-label="Move Right">▶</button>
+          </div>
+          <button class="pad-btn small-down" data-key="down" aria-label="Duck">▼</button>
+        </div>
+        <div class="action-group">
+          <button class="pad-btn act-b" data-key="run" aria-label="Run or Fireball">B<span class="sub">RUN/FIRE</span></button>
+          <button class="pad-btn act-a" data-key="jump" aria-label="Jump">A<span class="sub">JUMP</span></button>
+        </div>
       </div>
     </section>
   </div>
@@ -1558,13 +1705,31 @@
     /* =====================================================================
        5. CORE GAME STATE & PHYSICS ENGINE
        ===================================================================== */
-    const VIEW_W = 384;
+    let VIEW_W = 384;
     const VIEW_H = 224;
     const TILE = 16;
 
     const canvas = document.getElementById('game-canvas');
+    const canvasFrame = document.querySelector('.canvas-frame');
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
+
+    function syncViewportAspect() {
+      const portraitMobile = window.innerHeight > window.innerWidth && window.innerWidth <= 640;
+      const nextW = portraitMobile ? 272 : 384;
+      if (VIEW_W !== nextW || canvas.width !== nextW) {
+        VIEW_W = nextW;
+        canvas.width = VIEW_W;
+        canvas.height = VIEW_H;
+        ctx.imageSmoothingEnabled = false;
+      }
+      if (canvasFrame) {
+        canvasFrame.style.aspectRatio = `${VIEW_W} / ${VIEW_H}`;
+      }
+    }
+    window.addEventListener('resize', syncViewportAspect);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportAspect, 120));
+    syncViewportAspect();
 
     let selectedWorldIdx = 0;
 
@@ -3558,12 +3723,20 @@
     const hudTime  = document.getElementById('hud-time');
     const hudLives = document.getElementById('hud-lives');
 
+    const hudPower = document.getElementById('hud-power');
+
     function updateHud() {
       hudScore.textContent = String(game.score).padStart(6, '0');
       hudCoins.textContent = String(game.coins).padStart(2, '0');
       hudWorld.textContent = (game.level ? game.level.code : WORLD_META[selectedWorldIdx].code) + (game.loopCount > 0 ? '+' : '');
       hudTime.textContent = String(Math.ceil(game.timeLeft));
       hudLives.textContent = `×${Math.max(0, game.lives)}`;
+      if (hudPower && game.player) {
+        if (game.player.starTimer > 0) hudPower.textContent = '★ STAR';
+        else if (game.player.power === 2) hudPower.textContent = 'FIRE';
+        else if (game.player.power === 1) hudPower.textContent = 'SUPER';
+        else hudPower.textContent = 'SMALL';
+      }
     }
 
     function hideAllOverlays() {
@@ -3743,6 +3916,12 @@
     });
     document.getElementById('btn-fullscreen').addEventListener('click', () => {
       toggleFullscreenLandscape();
+    });
+    document.getElementById('btn-deck-landscape').addEventListener('click', () => {
+      toggleFullscreenLandscape();
+    });
+    document.getElementById('btn-deck-restart').addEventListener('click', () => {
+      if (game.mode === 'playing' || game.mode === 'paused') startLevel(game.worldIdx, false);
     });
     document.getElementById('btn-pause').addEventListener('click', () => {
       if (game.mode === 'playing') setPaused(true);
