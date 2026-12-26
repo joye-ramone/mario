@@ -3525,14 +3525,54 @@
         drawTile(ch, c * TILE - camX, r * TILE + bumpY, pal, r, c, area, theme);
       }
 
-      // Draw Moving Platforms
+      // Draw Moving Platforms (authentic 1985 NES segmented red-orange & gold girder lifts!)
       if (!game.inBonusRoom && game.level) {
         for (const pl of game.level.platforms) {
           const px = Math.floor(pl.x - camX), py = Math.floor(pl.y);
-          if (px + pl.w < -10 || px > VIEW_W + 10) continue;
-          ctx.fillStyle = '#000000'; ctx.fillRect(px, py, pl.w, pl.h);
-          ctx.fillStyle = '#D85818'; ctx.fillRect(px + 1, py + 1, pl.w - 2, pl.h - 2);
-          ctx.fillStyle = '#FCBC3C'; ctx.fillRect(px + 1, py + 1, pl.w - 2, 3);
+          const pw = Math.floor(pl.w), ph = Math.max(8, Math.floor(pl.h));
+          if (px + pw < -10 || px > VIEW_W + 10) continue;
+          // Crisp outer black silhouette (1px chamfered corners like NES lift)
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(px + 1, py, pw - 2, ph);
+          ctx.fillRect(px, py + 1, pw, ph - 2);
+          // Main NES red-orange girder body
+          ctx.fillStyle = '#D82800';
+          ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
+          // Bright cream-gold segmented top deck rail
+          ctx.fillStyle = '#FCBC3C';
+          ctx.fillRect(px + 1, py + 1, pw - 2, 2);
+          ctx.fillStyle = '#FFF4B8';
+          ctx.fillRect(px + 2, py + 1, pw - 4, 1);
+          // Dark underside bevel
+          ctx.fillStyle = '#8C1800';
+          ctx.fillRect(px + 1, py + ph - 2, pw - 2, 1);
+          // Repeating NES girder segments distributed symmetrically edge-to-edge
+          const innerW = pw - 2;
+          const segCount = Math.max(3, Math.round(innerW / 8));
+          for (let i = 0; i < segCount; i++) {
+            const x0 = px + 1 + Math.round((i * innerW) / segCount);
+            const x1 = px + 1 + Math.round(((i + 1) * innerW) / segCount);
+            const sw = x1 - x0;
+            if (i > 0) {
+              ctx.fillStyle = '#B03000';
+              ctx.fillRect(x0, py + 1, 1, 2);
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(x0, py + 3, 1, ph - 4);
+            }
+            const ax = i > 0 ? x0 + 1 : x0;
+            const aw = x1 - ax;
+            if (aw >= 5) {
+              // Curved NES orange-gold arch rib inside girder
+              ctx.fillStyle = '#FC9838';
+              ctx.fillRect(ax + 1, py + 3, aw - 2, 1);
+              ctx.fillRect(ax, py + 4, 2, 2);
+              ctx.fillRect(x1 - 2, py + 4, 2, 2);
+              // Recessed black truss cutout center
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(ax + 2, py + 4, Math.max(1, aw - 4), 2);
+              ctx.fillRect(ax + Math.floor(aw / 2), py + ph - 2, 1, 1);
+            }
+          }
         }
       }
 
