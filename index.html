@@ -958,7 +958,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v26</span>
+          <span class="ver-pill" id="title-version">v27</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
@@ -1065,7 +1065,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v26</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v27</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1136,7 +1136,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v26';
+    const APP_VERSION = 'v27';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -2537,123 +2537,138 @@
     ];
 
     const SPR_KOOPA_1 = [
-      '........KKKK....',
-      '.......KYYYYK...',
-      '......KYWWKYYK..',
-      '......KYWKKYYYK.',
-      '......KYWWKYYYYK',
-      '......KYYYYYYYYK',
-      '....KKKKKYYYYKK.',
-      '..KKWGGGWKYYK...',
-      '.KWWGGGGGGWYK...',
-      'KWWGGDDGGGGWWK..',
-      'KWGGGDDGGGGGGWK.',
-      'KWWGGGGGGGGGGWK.',
-      '.KWGGGDDGGGGWWK.',
-      '.KWWGGGGGGGWWK..',
-      '..KKWWWWWWWWK...',
-      '...KYYK..KYYK...',
-      '..KYYYK..KYYYK..',
-      '.KYYYYK...KYYYK.',
-      '.KKKKKK...KKKKK.',
-      '................',
+      '.........KKK....',
+      '........KWWYK...',
+      '.......KWWKYYK..',
+      '.......KWWKYYYK.',
+      '.......KWWKYYYYK',
+      '.......KYYYYYYYK',
+      '........KYYYYYKK',
+      '.....KKKKYYYYK..',
+      '...KKWWGGGKYYK..',
+      '..KWWGGWGGGWYK..',
+      '.KWWGGWWGGGGWWK.',
+      '.KWGGWGGWGGGGWK.',
+      'KWWGGGGWWGGGGWWK',
+      'KWGGWGGGGWGGGGWK',
+      'KWGGGWWGGWWGGGWK',
+      'KWWGGGGWWGGGGWWK',
+      '.KWGGWGGGGWGGWK.',
+      '.KWWGGGGGGGGWWK.',
+      '..KKWWWWWWWWWWK.',
+      '....KYYK..KYYK..',
+      '...KYYYK..KYYYK.',
+      '..KYYYYK..KYYYYK',
+      '..KKKKKK..KKKKKK',
     ];
     const SPR_KOOPA_2 = [
       '................',
-      '........KKKK....',
-      '.......KYYYYK...',
-      '......KYWWKYYK..',
-      '......KYWKKYYYK.',
-      '......KYWWKYYYYK',
-      '......KYYYYYYYYK',
-      '....KKKKKYYYYKK.',
-      '..KKWGGGWKYYK...',
-      '.KWWGGGGGGWYK...',
-      'KWWGGDDGGGGWWK..',
-      'KWGGGDDGGGGGGWK.',
-      'KWWGGGGGGGGGGWK.',
-      '.KWGGGDDGGGGWWK.',
-      '.KWWGGGGGGGWWK..',
-      '..KKWWWWWWWWK...',
-      '....KYYYYYYK....',
-      '...KYYYYYYYYK...',
-      '...KKKK..KKKK...',
-      '................',
+      '.........KKK....',
+      '........KWWYK...',
+      '.......KWWKYYK..',
+      '.......KWWKYYYK.',
+      '.......KWWKYYYYK',
+      '.......KYYYYYYYK',
+      '........KYYYYYKK',
+      '.....KKKKYYYYK..',
+      '...KKWWGGGKYYK..',
+      '..KWWGGWGGGWYK..',
+      '.KWWGGWWGGGGWWK.',
+      '.KWGGWGGWGGGGWK.',
+      'KWWGGGGWWGGGGWWK',
+      'KWGGWGGGGWGGGGWK',
+      'KWGGGWWGGWWGGGWK',
+      'KWWGGGGWWGGGGWWK',
+      '.KWGGWGGGGWGGWK.',
+      '.KWWGGGGGGGGWWK.',
+      '..KKWWWWWWWWWWK.',
+      '.....KYYYYYYK...',
+      '....KYYYYYYYYK..',
+      '....KKKK..KKKK..',
     ];
     const SPR_SHELL = [
-      '....KKKKKKKK....',
-      '..KKWGGGGGGWKK..',
-      '.KWWGGDDGGDDWWK.',
-      'KWWGGDDGGGGDDWWK',
-      'KWGGGGGGGGGGGGWK',
-      'KWGGDDGGGGGGDDWK',
-      'KWGGGGGGGGGGGGWK',
-      'KWWGGGDDGGDDGWWK',
-      '.KWWWWWWWWWWWWK.',
+      '.....KKKKKK.....',
+      '...KKGGGGGGKK...',
+      '..KGGGWWWWGGGK..',
+      '.KGGGWGGGGWGGGK.',
+      '.KGGWGGGGGGWGGK.',
+      'KGGGWGGGGGGWGGGK',
+      'KGGWWWWWWWWWWGGK',
+      'KGGWGGGGGGGGWGGK',
+      'KGGWGGGGGGGGWGGK',
+      'KWWGGGGGGGGGGWWK',
+      'KWWWWWWWWWWWWWWK',
       '.KWWYYYYYYYYWWK.',
-      '..KKKKKKKKKKKK..',
-      '................',
-      '................',
+      '..KKWWWWWWWWKK..',
+      '....KKKKKKKK....',
     ];
     const SPR_SHELL_PEEK = [
-      '....KKKKKKKK....',
-      '..KKWGGGGGGWKK..',
-      '.KWWGGDDGGDDWWK.',
-      'KWWGGDDGGGGDDWWK',
-      'KWGGGGGGGGGGGGWK',
-      'KWGGDDGGGGGGDDWK',
-      'KWGGGGGGGGGGGGWK',
-      'KWWGGGDDGGDDGWWK',
-      '.KWWWWWWWWWWWWK.',
-      '.KWWYYYYYYYYWWK.',
-      '..KKYYKKKKYYKK..',
-      '..KYYYK..KYYYK..',
-      '..KKKK....KKKK..',
+      '.....KKKKKK.....',
+      '...KKGGGGGGKK...',
+      '..KGGGWWWWGGGK..',
+      '.KGGGWGGGGWGGGK.',
+      '.KGGWGGGGGGWGGK.',
+      'KGGGWGGGGGGWGGGK',
+      'KGGWWWWWWWWWWGGK',
+      'KGGWGGGGGGGGWGGK',
+      'KGGWGGGGGGGGWGGK',
+      'KWWGGGGGGGGGGWWK',
+      'KWWWWWWWWWWWWWWK',
+      '.KKYYKKKKKKYYKK.',
+      '.KYYYYK..KYYYYK.',
+      '.KKKKKK..KKKKKK.',
     ];
 
+    // 16×23 Authentic 1985 NES Green Chomping Piranha Plant with white polka-dots & dual leaves
     const SPR_PIRANHA_1 = [
       '..KK........KK..',
       '.KWWK......KWWK.',
-      'KWRRWK....KWRRWK',
-      'KWRWRWK..KWRWRWK',
-      'KWRRRRWKKWRRRRWK',
-      'KWRWRRRRRRRRWRWK',
-      'KWRRRRRRRRRRRRWK',
-      '.KWRRRRWRRRRRWK.',
-      '..KWRRRRRRRRWK..',
+      'KWGGWK....KWGGWK',
+      'KWGWGWK..KWGWGWK',
+      'KWGGGGWKKWGGGGWK',
+      'KWGGWGGGGGGWGGWK',
+      'KWGWGGGGGGGGWGWK',
+      'KWGGGGWGGWGGGGWK',
+      '.KWGGGGGGGGGGWK.',
+      '.KWGGWGGGGWGGWK.',
+      '..KWWGGGGGGWWK..',
       '...KKWWWWWWKK...',
       '.....KGGGGK.....',
-      '..KK.KGGGGK.KK..',
-      '.KGGKKGGGGKKGGK.',
-      '.KGDGGGGGGGGDGK.',
-      '..KKGGDGGDGGKK..',
-      '.....KGGGGK.....',
+      '.KKK.KGGGGK.KKK.',
+      'KGGGK.KGGK.KGGGK',
+      'KGDGGKKGGKKGGDGK',
+      'KGGDGGGGGGGGDGGK',
+      '.KGGDGGGGGGDGGK.',
+      '..KKGGGGGGGGKK..',
+      '....KKGGGGKK....',
       '.....KGDGGK.....',
       '.....KGGGGK.....',
       '.....KGDGGK.....',
-      '.....KGGGGK.....',
     ];
     const SPR_PIRANHA_2 = [
       '....KK....KK....',
       '...KWWK..KWWK...',
-      '..KWRRWKKWRRWK..',
-      '.KWRWRRRRRWRRWK.',
-      '.KWRRRRRRRRRRWK.',
-      '.KWRRRRWRRRRRWK.',
-      '.KWRWRRRRRRWRWK.',
-      '.KWRRRRRRRRRRWK.',
-      '..KWRRRRRRRRWK..',
+      '..KWGGWKKWGGWK..',
+      '.KWGWGGGGGGWGWK.',
+      '.KWGGGGGGGGGGWK.',
+      '.KWGGWGGGGWGGWK.',
+      '.KWGWGGGGGGWGWK.',
+      '.KWGGGGWWGGGGWK.',
+      '.KWGGGGGGGGGGWK.',
+      '.KWGGWGGGGWGGWK.',
+      '..KWWGGGGGGWWK..',
       '...KKWWWWWWKK...',
       '.....KGGGGK.....',
-      '..KK.KGGGGK.KK..',
-      '.KGGKKGGGGKKGGK.',
-      '.KGDGGGGGGGGDGK.',
-      '..KKGGDGGDGGKK..',
-      '.....KGGGGK.....',
+      '.KKK.KGGGGK.KKK.',
+      'KGGGK.KGGK.KGGGK',
+      'KGDGGKKGGKKGGDGK',
+      'KGGDGGGGGGGGDGGK',
+      '.KGGDGGGGGGDGGK.',
+      '..KKGGGGGGGGKK..',
+      '....KKGGGGKK....',
       '.....KGDGGK.....',
       '.....KGGGGK.....',
       '.....KGDGGK.....',
-      '.....KGGGGK.....',
     ];
 
     // Iconic NES Bullet Bill (16×14, faces LEFT by default, flipped when vx > 0)
@@ -2674,55 +2689,76 @@
       '................',
     ];
 
+    // 16×24 Authentic 1985 NES Tall Armored Hammer Bro (faces LEFT by default)
     const SPR_HAMMER_BRO_1 = [
-      '....KKKKKKKK....',
-      '...KGGGGGGGGK...',
+      '.....KKKKKK.....',
+      '...KKGGGGGGKK...',
       '..KGGWWWWWWGGK..',
-      '..KGGWWKWWKGGK..',
-      '..KGYYYYYYYYGK..',
-      '...KYYYYYYYYK...',
-      '..KKWGGWWYYWKK..',
-      '.KWGGDDWWYYYWK..',
-      '.KWGDDDWWYYYYK..',
-      '.KWGGGGWWYYYK...',
-      '.KWGGDDWWYYYK...',
-      '..KWWGGGWWWWK...',
-      '...KKWWWWWWK....',
+      '.KGGWGGGGGGWGGK.',
+      '.KGGWGGGGGGWGGK.',
+      '.KYYWWGGGGWWGGK.',
+      'KYYWWKGGGGGKGGK.',
+      'KYYWWKGGGGGKGGK.',
+      'KYYYYYWWWWWWGGK.',
+      '.KYYYYYYYYWWGGK.',
+      '..KKKKYYYYWWGGK.',
+      '....KKYYYYWWGGK.',
+      '...KYYYYYYWGGWK.',
+      '..KYYYYYWWGGWWK.',
+      '..KYYYYWWGGGGWK.',
+      '...KYYYWWGGWWWK.',
+      '...KYYYYWGGGGWK.',
+      '....KYYWWGGWWWK.',
+      '....KYYWWGGWWK..',
+      '.....KYYWWWWK...',
       '....KYYKKYYK....',
       '...KYYYK.KYYYK..',
       '..KYYYYK..KYYYK.',
       '..KKKKKK..KKKKK.',
     ];
     const SPR_HAMMER_BRO_2 = [
-      '....KKKKKKKK....',
-      '...KGGGGGGGGK...',
+      '.....KKKKKK.....',
+      '...KKGGGGGGKK...',
       '..KGGWWWWWWGGK..',
-      '..KGGWWKWWKGGK..',
-      '..KGYYYYYYYYGK..',
-      '..KKYYYYYYYYK...',
-      '.KYYKWGGWWYWWK..',
-      '.KYYKGGDDWWYYK..',
-      '..KKWGDDDWWYYK..',
-      '.KWGGGGWWYYYK...',
-      '.KWGGDDWWYYYK...',
-      '..KWWGGGWWWWK...',
-      '...KKWWWWWWK....',
-      '.....KYYYYK.....',
-      '....KYYYYYYK....',
-      '....KKKK.KKKK...',
+      '.KGGWGGGGGGWGGK.',
+      '.KGGWGGGGGGWGGK.',
+      '.KYYWWGGGGWWGGK.',
+      'KYYWWKGGGGGKGGK.',
+      'KYYWWKGGGGGKGGK.',
+      'KYYYYYWWWWWWGGK.',
+      '.KYYYYYYYYWWGGK.',
+      '.KKYYKYYYYWWGGK.',
+      'KYYYYKYYYYWWGGK.',
+      'KYYYYKYYYYWGGWK.',
+      '.KKKKYYYWWGGWWK.',
+      '...KYYYWWGGGGWK.',
+      '...KYYYWWGGWWWK.',
+      '...KYYYYWGGGGWK.',
+      '....KYYWWGGWWWK.',
+      '....KYYWWGGWWK..',
+      '.....KYYWWWWK...',
+      '.....KYYYYYYK...',
+      '....KYYYYYYYYK..',
+      '....KKKK..KKKK..',
       '................',
     ];
 
+    // 10×14 Authentic NES Hammer (curved dark mallet head + longer tan shaft)
     const SPR_HAMMER = [
-      '..KKKKKK..',
-      '.KWWKKKK..',
-      '.KWWKKKK..',
-      '..KKKKKK..',
-      '...KTTK...',
-      '...KTTK...',
-      '...KTTK...',
-      '...KTTK...',
-      '...KKKK...',
+      '...KKKKK..',
+      '..KWWWWKK.',
+      '.KWWKKKKKK',
+      '.KWWKKKKKK',
+      '.KKKKKKKKK',
+      '..KKKTTKK.',
+      '....KTTK..',
+      '....KTTK..',
+      '....KTTK..',
+      '....KTTK..',
+      '....KTTK..',
+      '....KTTK..',
+      '....KTTK..',
+      '....KKKK..',
     ];
 
     const SPR_MUSHROOM = [
@@ -2778,120 +2814,116 @@
       '.KKKK......KKKK.',
     ];
 
-    // 32×32 Authentic 1985 NES King Koopa (Bowser) Boss (2 frames: stalking + open-jaw fire roar!)
+    // 32×32 Authentic 1985 NES Forward-Hunched King Koopa (Bowser) Boss (stalking + roaring!)
     const SPR_BOSS_1 = [
-      '......WW........WW..............',
-      '.....WWW.......WWW..............',
-      '.....WWWW.....WWWW..............',
-      '......WWWW...WWWRR..............',
-      '.......GGWW.WWGRRRR.............',
-      '....GGGGGGGGGGGRRRRR............',
-      '...GGGGGGRRRGGGGRRRR............',
-      '..GLLLLGWWKRRGGGGGG....WW.......',
-      '.GLLLLLGWWKWGGGGGGWW..WWW.......',
-      '.GLLLLLLWWWGGGGGGWGGWWWWW.......',
-      'GLLLLLLLLGGGGGGGWGGDDGGW........',
-      'GLLKLLLLLGGGGGGWGGDDDDGGWW......',
-      'GLLLLWWKGGGGGGWGGDDGGDDGGWWW....',
-      '.KKKKWWKGGYYYWGGDDDDDDDDGGW.....',
-      '..KYYYYKKYYYYWGGDDGGDDGGDGWW....',
-      '...KKKKGGYYYYWGGDDDDDDDDGGWWW...',
-      '...WW.KGGYOOYWGGDDGGDDGGDGW.....',
-      '..WWGGGGGYYYYWGGDDDDDDDDGGWW....',
-      '..WGKGGGGYOOYWGGDDGGDDGGDGWWW...',
-      '...KKGGGGYYYYWGGDDDDDDDDGGW.....',
-      '.....KGGGYOOYWGGDDGGDDGGGW......',
-      '.....KGGGYYYYWGGDDDDDDDDW.......',
-      '......KGGYOOYWWGGDDGGDDW........',
-      '......KGGYYYYKWWGGGGGGW.........',
-      '......KGGGYYYYKKWWWWWWGGW.......',
-      '.....KGGGGGGYYYYYGGGGGGGGW......',
-      '....KGGGGGGGGGGGGGGGGGKKGGWW....',
-      '...KGGGGGGK...KGGGGGGK..KGGWW...',
-      '...KGGGGGK.....KGGGGGK...KKK....',
-      '..KWWGGGGK.....KWWGGGGK.........',
-      '.KWWGGGGGK....KWWGGGGGK.........',
-      '.KKKKKKKKK....KKKKKKKKK.........',
+      '...........WW...................'.slice(0,32),
+      '..........WWW...................'.slice(0,32),
+      '.........WWWW...................'.slice(0,32),
+      '......GGWWWWW...................'.slice(0,32),
+      '....GGGGGGGGGG..................'.slice(0,32),
+      '...GGWWKGGGGGGG.................'.slice(0,32),
+      '..GGWWKKGGGGGGGG................'.slice(0,32),
+      '.YYGWWWKGGGGGGGGG...............'.slice(0,32),
+      'YYYYGGGGGGGGGGGGGG..............'.slice(0,32),
+      'YYYYGGGGGGGGGGGGWW....WW........'.slice(0,32),
+      '.YYGGWWWWGGGGGGWGGW..WWW........'.slice(0,32),
+      '..WKKWKKWGGGGGWGGGGWWWWW........'.slice(0,32),
+      '....KKGGGGGGGWGGDDGGGGW.........'.slice(0,32),
+      '....KYYGGGGGWGGDDDDGGGGWW.......'.slice(0,32),
+      '.....KYYGGGGWGGDDWWDDGGWWW......'.slice(0,32),
+      '......KYYYYWGGDDDWWDDDGGGW......'.slice(0,32),
+      '.....GGYYYYWGGDDDDDDDDGGGWW.....'.slice(0,32),
+      '...WWGGYOOYWGGDDWWDDDDGGWWW.....'.slice(0,32),
+      '..WWGGGYOOYWGGDDWWDDDDGGGW......'.slice(0,32),
+      '..WGGGGYYYYWGGDDDDDDDDGGGWW.....'.slice(0,32),
+      '...KYYYYOOYWGGDDDDWWDDGGWWW.....'.slice(0,32),
+      '....KYYYYYYWGGDDDDWWDDGGGW......'.slice(0,32),
+      '.....KYYOOYWWGGDDDDDDGGGGWW.....'.slice(0,32),
+      '......KYYYYKWWGGDDDDGGGGWWW.....'.slice(0,32),
+      '.......KYYYYKKWWGGGGGGGGGW......'.slice(0,32),
+      '........KYYYYYKKWWWWWWGGWW......'.slice(0,32),
+      '........KGGGGGGGYYYYYGGGGGWW....'.slice(0,32),
+      '........KGGGGGGGGGGGGGGKKGGWW...',
+      '.......KGGGGGGK..KGGGGGGK.KK....',
+      '......KWWGGGGGK..KWWGGGGGK......',
+      '.....KWWYYYYYGK.KWWYYYYYGK......',
+      '.....KKKKKKKKKK.KKKKKKKKKK......',
     ];
     const SPR_BOSS_2 = [
-      '......WW........WW..............',
-      '.....WWW.......WWW..............',
-      '.....WWWW.....WWWW..............',
-      '......WWWW...WWWRR..............',
-      '.......GGWW.WWGRRRR.............',
-      '....GGGGGGGGGGGRRRRR............',
-      '...GGGGGGRRRGGGGRRRR............',
-      '..GLLLLGWWKRRGGGGGG....WW.......',
-      '.GLLLLLGWWKWGGGGGGWW..WWW.......',
-      '.GLLLLLLWWWGGGGGGWGGWWWWW.......',
-      'GLLLLLLLLGGGGGGGWGGDDGGW........',
-      'GLLWWLLWWGGGGGGWGGDDDDGGWW......',
-      'GLLWWKRRKGGGGGWGGDDGGDDGGWWW....',
-      '.KKKKRYYKGGYYWGGDDDDDDDDGGW.....',
-      '....KRRYKYYYYWGGDDGGDDGGDGWW....',
-      '..KWWKKKKYYYYWGGDDDDDDDDGGWWW...',
-      '.KYYYYYGGYOOYWGGDDGGDDGGDGW.....',
-      '.WWKKKKGGYYYYWGGDDDDDDDDGGWW....',
-      'WWGGGGGGGYOOYWGGDDGGDDGGDGWWW...',
-      '.WK..KGGGYYYYWGGDDDDDDDDGGW.....',
-      '.....KGGGYOOYWGGDDGGDDGGGW......',
-      '.....KGGGYYYYWGGDDDDDDDDW.......',
-      '......KGGYOOYWWGGDDGGDDW........',
-      '......KGGYYYYKWWGGGGGGW.........',
-      '......KGGGYYYYKKWWWWWWGGW.......',
-      '.....KGGGGGGYYYYYGGGGGGGGW......',
-      '.....KGGGGGGGGGGGGGGGGKKGGWW....',
-      '.....KGGGGGGK.KGGGGGGK..KGGWW...',
-      '.....KGGGGGK...KGGGGGK...KKK....',
-      '....KWWGGGGK...KWWGGGGK.........',
-      '...KWWGGGGGK..KWWGGGGGK.........',
-      '...KKKKKKKKK..KKKKKKKKK.........',
+      '...........WW...................'.slice(0,32),
+      '..........WWW...................'.slice(0,32),
+      '.........WWWW...................'.slice(0,32),
+      '......GGWWWWW...................'.slice(0,32),
+      '....GGGGGGGGGG..................'.slice(0,32),
+      '...GGWWKGGGGGGG.................'.slice(0,32),
+      '..GGWWKKGGGGGGGG................'.slice(0,32),
+      '.YYGWWWKGGGGGGGGG...............'.slice(0,32),
+      'YYYYGGGGGGGGGGGGGG..............'.slice(0,32),
+      'YYYYGGGGGGGGGGGGWW....WW........'.slice(0,32),
+      '.YYWWKKWWGGGGGGWGGW..WWW........'.slice(0,32),
+      '..WKKRRKKGGGGGWGGGGWWWWW........'.slice(0,32),
+      '....KRRKGGGGGWGGDDGGGGW.........'.slice(0,32),
+      '..WWKKKKGGGGWGGDDDDGGGGWW.......'.slice(0,32),
+      '.KYYYYYYGGGGWGGDDWWDDGGWWW......'.slice(0,32),
+      '..KKKKKYYYYWGGDDDWWDDDGGGW......'.slice(0,32),
+      '.....GGYYYYWGGDDDDDDDDGGGWW.....'.slice(0,32),
+      '..WWGGGYOOYWGGDDWWDDDDGGWWW.....'.slice(0,32),
+      '.WWGGGGYOOYWGGDDWWDDDDGGGW......'.slice(0,32),
+      '..WGGGGYYYYWGGDDDDDDDDGGGWW.....'.slice(0,32),
+      '...KYYYYOOYWGGDDDDWWDDGGWWW.....'.slice(0,32),
+      '....KYYYYYYWGGDDDDWWDDGGGW......'.slice(0,32),
+      '.....KYYOOYWWGGDDDDDDGGGGWW.....'.slice(0,32),
+      '......KYYYYKWWGGDDDDGGGGWWW.....'.slice(0,32),
+      '.......KYYYYKKWWGGGGGGGGGW......'.slice(0,32),
+      '........KYYYYYKKWWWWWWGGWW......'.slice(0,32),
+      '........KGGGGGGGYYYYYGGGGGWW....'.slice(0,32),
+      '........KGGGGGGGGGGGGGGKKGGWW...',
+      '........KGGGGGK..KGGGGGGK.KK....',
+      '.......KWWGGGGK..KWWGGGGGK......',
+      '......KWWYYYYGK.KWWYYYYYGK......',
+      '......KKKKKKKKK.KKKKKKKKKK......',
     ];
 
-    // 24×10 Flickering NES Boss Fire Breath (2 frames)
+    // 24×8 Sleek Jagged 1985 NES Bowser Fire Breath (2 flickering frames)
     const SPR_BOSS_FLAME_1 = [
-      '.........RR...RR........',
-      '......RRRYYRRR..R...R...',
-      '....RRYYYYYYOORR..RR....',
-      '..RRYYWWWWWYYYOOORRR..R.',
-      '.RYYWWWWWWWWYYYYOOORRR..',
-      '.RYYWWWWWWWWYYYYOOORRR..',
-      '..RRYYWWWWWYYYOOORRR..R.',
-      '....RRYYYYYYOORR..RR....',
-      '......RRRYYRRR..R...R...',
-      '.........RR...RR........',
+      '......RRRRR..RR.........',
+      '...RRRROOOORRRRR..RR....',
+      '..RROOYYYYYYOOOORRRRR...',
+      '.RROYYWWWWWYYYYOOORRRR.R',
+      'RROOYYWWWWWYYYYOOORRRRR.',
+      '..RROOYYYYYYOOOORRRRR...',
+      '...RRRROOOORRRRR..RR....',
+      '......RRRRR..RR.........',
     ];
     const SPR_BOSS_FLAME_2 = [
-      '.......RR...RR....R.....',
-      '.....RRYYYYR..RR........',
-      '...RRYYYYYYOOORR...RR...',
-      '.RRYYWWWWWWYYYYOORRR....',
-      'RYYWWWWWWWWWYYYYOOORRR.R',
-      'RYYWWWWWWWWWYYYYOOORRR.R',
-      '.RRYYWWWWWWYYYYOORRR....',
-      '...RRYYYYYYOOORR...RR...',
-      '.....RRYYYYR..RR........',
-      '.......RR...RR....R.....',
+      '....RRRRR..RR.....R.....',
+      '..RRRROOOORRRRR.RR......',
+      '.RROOYYYYYYOOOOORRRR....',
+      'RROOYYWWWWWYYYYOOORRRR..',
+      '.RROYYWWWWWYYYYOOORRRRR.',
+      '.RROOYYYYYYOOOOORRRR....',
+      '..RRRROOOORRRRR.RR......',
+      '....RRRRR..RR.....R.....',
     ];
 
-    // 16×16 Classic NES Shimmering Castle Battle-Axe
+    // 16×16 Classic 1985 NES Symmetrical Double-Bladed Golden Castle Battle-Axe!
     const SPR_AXE = [
-      '....KKKKKK......',
-      '..KKWWYYYYKK....',
-      '.KWWYYYYYOOYK...',
-      'KWWYYYYYOOKKKK..',
-      'KWWYYYYYOKTTTK..',
-      'KWWYYYYYOKTTTK..',
-      'KWWYYYYYOKTTTK..',
-      '.KWWYYYYOKTTTK..',
-      '..KKWYYOOKTTTK..',
-      '....KKKK.KTTTK..',
-      '.........KTTTK..',
-      '.........KTTTK..',
-      '.........KTTTK..',
-      '.........KOOOK..',
-      '........KKOOOKK.',
-      '........KKKKKKK.',
+      '..KK...KK...KK..',
+      '.KWWK.KTTK.KWWK.',
+      'KWWYYKKTTKKYYWWK',
+      'KWWYYYOTTOYYYWWK',
+      'KWWYYYOTTOYYYWWK',
+      'KWWYYYOTTOYYYWWK',
+      'KWWYYYOTTOYYYWWK',
+      'KWWYYYOTTOYYYWWK',
+      'KWWYYOOTTOOYYWWK',
+      '.KWWYOOTTOOYWWK.',
+      '..KKK.KTTK.KKK..',
+      '......KTTK......',
+      '......KTTK......',
+      '......KTTK......',
+      '.....KKTTKK.....',
+      '.....KKKKKK.....',
     ];
 
     // 8×8 Rotating NES Player Fireball (2 spin frames + flip = 4 smooth frames)
@@ -2916,84 +2948,91 @@
       '........',
     ];
 
-    // 16×14 Buzzy Beetle (fireball-immune dark-blue armored NES beetle + kickable shell!)
+    // 16×15 Authentic 1985 NES Side-Profile Buzzy Beetle (faces LEFT by default, flipped when vx > 0)
     const SPR_BUZZY_1 = [
-      '....KKKKKKKK....',
-      '..KKBBBBBBBBKK..',
-      '.KBBLLLLBBBBBBK.',
-      'KBBLBBBBBBBBBBBK',
-      'KBBBBBBBBBBBBBBK',
-      'KBBKBBBBBBBBKBBK',
-      'KBBKBBBBBBBBKBBK',
-      '.KKKWWWWWWWWKKK.',
-      'KWWKTTTTTTTTKWWK',
-      'KTTKTKTTTTKTKTTK',
-      'KTTTTTTTTTTTTTTK',
-      '.KKTTTKKKKTTTKK.',
-      '..KTTK....KTTK..',
-      '..KKKK....KKKK..',
+      '.....KKKKKK.....',
+      '...KKBBBBBBKK...',
+      '..KBBLLBBBBBBK..',
+      '.KBBLBBBBBBBBBK.',
+      '.KBBBBBBLLBBBBK.',
+      'KBBBBBBBBLLBBBBK',
+      'KBBKBBBBBBBBBBBK',
+      'KBBKBBBBBBBBBBBK',
+      '.KKTKKBBBBBBBBBK',
+      'KTTTWTKKBBBBBBBK',
+      'KTTKWTKKWWWWWWWK',
+      'KTTTTTKKTTTTTTK.',
+      '.KKTTKKKTTTTKK..',
+      '..KTTK...KTTK...',
+      '..KKKK...KKKK...',
     ];
     const SPR_BUZZY_2 = [
-      '....KKKKKKKK....',
-      '..KKBBBBBBBBKK..',
-      '.KBBLLLLBBBBBBK.',
-      'KBBLBBBBBBBBBBBK',
-      'KBBBBBBBBBBBBBBK',
-      'KBBKBBBBBBBBKBBK',
-      'KBBKBBBBBBBBKBBK',
-      '.KKKWWWWWWWWKKK.',
-      'KWWKTTTTTTTTKWWK',
-      'KTTKTKTTTTKTKTTK',
-      'KTTTTTTTTTTTTTTK',
-      '..KKTTKKKKTTKK..',
-      '...KTTK..KTTK...',
-      '...KKKK..KKKK...',
+      '.....KKKKKK.....',
+      '...KKBBBBBBKK...',
+      '..KBBLLBBBBBBK..',
+      '.KBBLBBBBBBBBBK.',
+      '.KBBBBBBLLBBBBK.',
+      'KBBBBBBBBLLBBBBK',
+      'KBBKBBBBBBBBBBBK',
+      'KBBKBBBBBBBBBBBK',
+      '.KKTKKBBBBBBBBBK',
+      'KTTTWTKKBBBBBBBK',
+      'KTTKWTKKWWWWWWWK',
+      'KTTTTTKKTTTTTTK.',
+      '..KKTTKKTTTTKK..',
+      '...KTTK.KTTK....',
+      '...KKKK.KKKK....',
     ];
     const SPR_BUZZY_SHELL = [
-      '....KKKKKKKK....',
-      '..KKBBBBBBBBKK..',
-      '.KBBLLLLBBBBBBK.',
-      'KBBLBBBBBBBBBBBK',
+      '.....KKKKKK.....',
+      '...KKBBBBBBKK...',
+      '..KBBLLBBBBBBK..',
+      '.KBBLBBBBBBBBBK.',
+      '.KBBBBBBLLBBBBK.',
+      'KBBBBBBBBLLBBBBK',
       'KBBBBBBBBBBBBBBK',
-      'KBBBBBBBBBBBBBBK',
+      'KBBKBBBBBBBBKBBK',
       'KBBKBBBBBBBBKBBK',
       '.KKWWWWWWWWWWKK.',
       '.KWWWWWWWWWWWWK.',
-      '..KKKKKKKKKKKK..',
+      '..KKWWWWWWWWKK..',
+      '...KKKKKKKKKK...',
     ];
 
-    // 16×14 Spiny (spiked red shell, unstompable!) + 12×11 Spiny Egg
+    // 16×15 Authentic 1985 NES Side-Profile Spiny (spiked red shell, faces LEFT by default)
     const SPR_SPINY_1 = [
-      '....KK....KK....',
-      '...KWWK..KWWK...',
-      '.KKKWWKKKKWWKKK.',
+      '.......KK.......',
+      '......KWWK......',
+      '...KK.KWWK.KK...',
+      '..KWWKKRRKKWWK..',
+      '..KWWKRRRRKWWK..',
+      '.KKRRRRRRRRRRKK.',
       'KWWKRRRRRRRRKWWK',
-      'KWKRRRRRRRRRRKWK',
-      '.KKRRWRRRRWRRKK.',
+      '.KKRRRRWWRRRRKK.',
       '.KRRRRRRRRRRRRK.',
-      '.KRRKRRRRRRKRRK.',
-      '..KKTTTTTTTTKK..',
-      '.KTTTKTTTTKTTTK.',
-      '.KTTTTTTTTTTTTK.',
-      '..KKTTKKKKTTKK..',
-      '..KTTK....KTTK..',
-      '..KKKK....KKKK..',
+      'KTTKRRRRRRRRRRK.',
+      'KTTWKKWWWWWWWWK.',
+      'KTTTTKTTTTTTTTK.',
+      '.KKTTKKTTTTTTK..',
+      '..KTTK...KTTK...',
+      '..KKKK...KKKK...',
     ];
     const SPR_SPINY_2 = [
-      '....KK....KK....',
-      '...KWWK..KWWK...',
-      '.KKKWWKKKKWWKKK.',
+      '.......KK.......',
+      '......KWWK......',
+      '...KK.KWWK.KK...',
+      '..KWWKKRRKKWWK..',
+      '..KWWKRRRRKWWK..',
+      '.KKRRRRRRRRRRKK.',
       'KWWKRRRRRRRRKWWK',
-      'KWKRRRRRRRRRRKWK',
-      '.KKRRWRRRRWRRKK.',
+      '.KKRRRRWWRRRRKK.',
       '.KRRRRRRRRRRRRK.',
-      '.KRRKRRRRRRKRRK.',
-      '..KKTTTTTTTTKK..',
-      '.KTTTKTTTTKTTTK.',
-      '.KTTTTTTTTTTTTK.',
-      '...KKTKKKKTKK...',
-      '...KTTK..KTTK...',
-      '...KKKK..KKKK...',
+      'KTTKRRRRRRRRRRK.',
+      'KTTWKKWWWWWWWWK.',
+      'KTTTTKTTTTTTTTK.',
+      '..KKTTKKTTTTKK..',
+      '...KTTK.KTTK....',
+      '...KKKK.KKKK....',
     ];
     const SPR_SPINY_EGG = [
       '....KKKK....',
@@ -3009,91 +3048,109 @@
       '....KKKK....',
     ];
 
-    // 18×21 Lakitu riding classic smiling NES Cloud
+    // 16×24 Authentic 1985 NES Lakitu riding classic smiling cloud
     const SPR_LAKITU = [
-      '.......KKKK.......',
-      '......KGGGGK......',
-      '.....KGGGGGGK.....',
-      '....KGGYYYYGGK....',
-      '...KYYWWKKWWYYK...',
-      '...KYYWKWWKWYYK...',
-      '...KYYWWKKWWYYK...',
-      '....KYYYYYYYYK....',
-      '....KGGYYYYGGK....',
-      '...KGGGGGGGGGGK...',
-      '....KKGGGGGGKK....',
-      '..KKKKWWWWWWKKKK..',
-      '.KWWWWWWWWWWWWWWK.',
-      'KWWWWWWWWWWWWWWWWK',
-      'KWWWWKWWWWWKWWWWWK',
-      'KWWWWKWWWWWKWWWWWK',
-      'KWWWWWWWWWWWWWWWWK',
-      'KWWSSWWWWWWWWSSWWK',
-      '.KSSSSWWWWWWSSSSK.',
-      '..KKSSSSSSSSSSKK..',
-      '....KKKKKKKKKK....',
+      '.....KKKKKK.....',
+      '....KGGGGGGK....',
+      '...KGGYYYYGGK...',
+      '..KYYWWKKWWYYK..',
+      '..KYYWKWWKWYYK..',
+      '..KYYWWKKWWYYK..',
+      '...KYYYYYYYYK...',
+      '..KGGYYYYYYGGK..',
+      '..KGGGGGGGGGGK..',
+      '...KKGGGGGGKK...',
+      '..KKKWWWWWWKKK..',
+      '.KWWGGWWWWGGWWK.',
+      'KWWGWWWWWWWWGWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWWWKWWWWKWWWWK',
+      'KWWWWKWWWWKWWWWK',
+      'KWWWWKWWWWKWWWWK',
+      'KWWWWWWWWWWWWWWK',
+      'KWWGWWWWWWWWGWWK',
+      'KWWGGWWKKWWGGWWK',
+      '.KWWGGWWWWGGWWK.',
+      '.KWWGGGGGGGGWWK.',
+      '..KKGGGGGGGGKK..',
+      '....KKKKKKKK....',
     ];
 
-    // 16×12 Cheep-Cheep (2 wing-flap frames — underwater swimmer & leaping bridge fish!)
+    // 16×15 Authentic 1985 NES Round Cheep-Cheep with white wing-fin & tail (faces LEFT)
     const SPR_CHEEP_1 = [
       '.....KKKKKK.....',
       '...KKRRRRRRKK...',
       '..KRRRRRRRRRRK..',
-      '.KRRWWKRRRRWWKK.',
-      'KRRWWWKRRWWWWWWK',
-      'KRRWWWKRRWWWWWWK',
+      '.KRRWWKRRRRRRRK.',
+      '.KRWWWKRRRRWWKK.',
+      'KRRWWWKRRRWWWWWK',
       'KRRRRRRRRWWWWWKK',
-      'KYYRRRRRRRRRRK..',
-      'KYYYRRRRRYYYYK..',
-      '.KKYYRRRYYYYKK..',
-      '...KKYYYYYYK....',
-      '.....KKKKKK.....',
+      'KYYRRRRRRWWWWWK.',
+      'KYYYRRRRRWWWWK.K',
+      'KYYYRRRRRRWWKKYK',
+      '.KYYRRRRRRRRRYYK',
+      '.KKYYRRRRRRYYYYK',
+      '..KKYYYYYYYYYYK.',
+      '....KKYYYYYYKK..',
+      '......KKKKKK....',
     ];
     const SPR_CHEEP_2 = [
       '.....KKKKKK.....',
       '...KKRRRRRRKK...',
       '..KRRRRRRRRRRK..',
-      '.KRRWWKRRRRRRKK.',
+      '.KRRWWKRRRRRRRK.',
+      '.KRWWWKRRRRRRKK.',
       'KRRWWWKRRRRRWWWK',
-      'KRRWWWKRRRRWWWWK',
-      'KRRRRRRRRRRWWWK.',
-      'KYYRRRRRRWWWWK..',
-      'KYYYRRRRWWYYYK..',
-      '.KKYYRRRYYYYKK..',
-      '...KKYYYYYYK....',
-      '.....KKKKKK.....',
+      'KRRRRRRRRRRWWWWK',
+      'KYYRRRRRRRWWWWK.',
+      'KYYYRRRRRWWWWK.K',
+      'KYYYRRRRRWWWKKYK',
+      '.KYYRRRRRRRRRYYK',
+      '.KKYYRRRRRRYYYYK',
+      '..KKYYYYYYYYYYK.',
+      '....KKYYYYYYKK..',
+      '......KKKKKK....',
     ];
 
-    // 16×18 Blooper (2 frames: spread tentacle drift & tucked dart — classic pointed squid!)
+    // 16×24 Authentic 1985 NES Tall Pointed-Hood Blooper Squid (2 frames: spread drift & tucked dart!)
     const SPR_BLOOPER_1 = [
       '.......KK.......',
-      '.....KKWWKK.....',
+      '......KWWK......',
+      '.....KWWWWK.....',
       '....KWWWWWWK....',
       '...KWWWWWWWWK...',
       '..KWWWWWWWWWWK..',
       '.KWWWWWWWWWWWWK.',
-      '.KWKKKWWWWKKKWK.',
-      'KWKKWKKKKKKWKKWK',
+      '.KWWWWWWWWWWWWK.',
+      'KWWWWWWWWWWWWWWK',
+      'KWKKKWWWWWWKKKWK',
+      'KWKWKKKKKKKKWKWK',
       'KWKKKKKKKKKKKKWK',
       'KWWKKWWWWWWKKWWK',
       '.KWWWWWWWWWWWWK.',
       '..KKWWWWWWWWKK..',
-      '.KWWKKWWWWKKWWK.',
+      '..KWWWWWWWWWWK..',
+      '.KWWKWWKKWWKWWK.',
+      'KWWKKWWKKWWKKWWK',
       'KWWK.KWWKWWK.KWK',
       'KWWK.KWWKWWK.KWK',
       'KWWK.KWWKWWK.KWK',
-      '.KK...KK.KK...K.',
-      '................',
+      'KWWK.KWWKWWK.KWK',
+      '.KK..KWWKWWK..K.',
+      '......KK.KK.....',
     ];
     const SPR_BLOOPER_2 = [
       '.......KK.......',
-      '.....KKWWKK.....',
+      '......KWWK......',
+      '.....KWWWWK.....',
       '....KWWWWWWK....',
       '...KWWWWWWWWK...',
       '..KWWWWWWWWWWK..',
       '.KWWWWWWWWWWWWK.',
-      '.KWKKKWWWWKKKWK.',
-      'KWKKWKKKKKKWKKWK',
+      '.KWWWWWWWWWWWWK.',
+      'KWWWWWWWWWWWWWWK',
+      'KWKKKWWWWWWKKKWK',
+      'KWKWKKKKKKKKWKWK',
       'KWKKKKKKKKKKKKWK',
       'KWWKKWWWWWWKKWWK',
       '.KWWWWWWWWWWWWK.',
@@ -3101,7 +3158,10 @@
       '...KWWWWWWWWK...',
       '...KWWKWWKWWK...',
       '...KWWKWWKWWK...',
+      '...KWWKWWKWWK...',
       '....KK.KK.KK....',
+      '................',
+      '................',
       '................',
       '................',
     ];
@@ -5125,7 +5185,7 @@
         if (e.type === 'plant') {
           e.timer -= dt; const near = Math.abs((p.x + 6) - (e.x + 8)) < 26;
           if (e.phase === 'hidden') { e.y = e.baseY + 2; if (e.timer <= 0 && !near) { e.phase = 'rising'; e.timer = 0.65; } }
-          else if (e.phase === 'rising') { e.y -= 32 * dt; if (e.y <= e.baseY - 19) { e.y = e.baseY - 19; e.phase = 'exposed'; e.timer = 1.5; } }
+          else if (e.phase === 'rising') { e.y -= 32 * dt; if (e.y <= e.baseY - 22) { e.y = e.baseY - 22; e.phase = 'exposed'; e.timer = 1.5; } }
           else if (e.phase === 'exposed') { if (e.timer <= 0) { e.phase = 'lowering'; e.timer = 0.65; } }
           else if (e.phase === 'lowering') { e.y += 32 * dt; if (e.y >= e.baseY + 2) { e.y = e.baseY + 2; e.phase = 'hidden'; e.timer = 1.6; } }
           if (e.phase !== 'hidden' && aabbRect(p, e.x + 2, e.y + 2, e.w - 4, Math.max(4, e.baseY - e.y))) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
@@ -7060,9 +7120,9 @@
     function drawHammer(hm, camX) {
       const x = Math.floor(hm.x - camX), y = Math.floor(hm.y);
       ctx.save();
-      ctx.translate(x + 5, y + 5);
+      ctx.translate(x + 5, y + 7);
       ctx.rotate(hm.rot);
-      drawMatrix('hammer', SPR_HAMMER, { K: '#000000', W: '#E2E8F0', T: '#D97706' }, -5, -5);
+      drawMatrix('hammer', SPR_HAMMER, { K: '#000000', W: '#E2E8F0', T: '#D97706' }, -5, -7);
       ctx.restore();
     }
 
@@ -7092,59 +7152,59 @@
           const waking = e.state === 'shell' && e.shellTimer > 4.8;
           const sh = waking ? Math.sin(game.tick * 45) * 1.2 : 0;
           const peek = waking && Math.floor(game.tick * 10) % 2 === 0;
-          drawMatrix((peek ? 'shellp_' : 'shell_') + e.color, peek ? SPR_SHELL_PEEK : SPR_SHELL, pal, x - 1 + sh, y + 1, false, e.flipped);
+          drawMatrix((peek ? 'shellp_' : 'shell_') + e.color, peek ? SPR_SHELL_PEEK : SPR_SHELL, pal, x - 1 + sh, y, false, e.flipped);
         } else {
           const st = Math.floor(game.tick * 7) % 2;
           const faceLeft = e.vx === 0 ? (game.player ? game.player.x < e.x : true) : (e.vx < 0);
-          drawMatrix('koopa_' + e.color + '_' + st, st ? SPR_KOOPA_1 : SPR_KOOPA_2, pal, x - 1, y, faceLeft, e.flipped);
+          drawMatrix('koopa_' + e.color + '_' + st, st ? SPR_KOOPA_1 : SPR_KOOPA_2, pal, x - 1, y - 3, faceLeft, e.flipped);
           if (e.type === 'paratroopa' && !e.dead) {
             const wf = Math.floor(game.tick * 11) % 2;
             const wingPal = { K: '#000000', W: '#FFFFFF', S: '#93C5FD' };
             const wx = faceLeft ? (x + 5) : (x - 1);
-            drawMatrix('wing_' + wf, wf ? SPR_WING_UP : SPR_WING_DN, wingPal, wx, y + (wf ? 1 : 4), faceLeft, false);
+            drawMatrix('wing_' + wf, wf ? SPR_WING_UP : SPR_WING_DN, wingPal, wx, y - 1 + (wf ? 0 : 3), faceLeft, false);
           }
         }
       } else if (e.type === 'buzzy') {
-        const pal = { K: '#000000', B: '#1E3A8A', L: '#60A5FA', W: '#FFFFFF', T: '#FCBC74' };
+        const pal = { K: '#000000', B: '#172554', L: '#60A5FA', W: '#FFFFFF', T: '#FCBC74' };
         if (e.state === 'shell' || e.state === 'slide') {
           const waking = e.state === 'shell' && e.shellTimer > 4.8;
           const sh = waking ? Math.sin(game.tick * 45) * 1.2 : 0;
-          drawMatrix('buzzy_sh', SPR_BUZZY_SHELL, pal, x - 1 + sh, y, false, e.flipped);
+          drawMatrix('buzzy_sh', SPR_BUZZY_SHELL, pal, x - 1 + sh, y + 1, false, e.flipped);
         } else {
           const st = Math.floor(game.tick * 7) % 2;
-          drawMatrix('buzzy_' + st, st ? SPR_BUZZY_1 : SPR_BUZZY_2, pal, x - 1, y, e.vx > 0, e.flipped);
+          drawMatrix('buzzy_' + st, st ? SPR_BUZZY_1 : SPR_BUZZY_2, pal, x - 1, y - 1, e.vx > 0, e.flipped);
         }
       } else if (e.type === 'spiny') {
         const st = Math.floor(game.tick * 8) % 2;
         drawMatrix('spiny_' + st, st ? SPR_SPINY_1 : SPR_SPINY_2, {
           K: '#000000', R: '#E52521', W: '#FFFFFF', T: '#FCBC74'
-        }, x - 1, y, e.vx > 0, e.flipped);
+        }, x - 1, y - 1, e.vx > 0, e.flipped);
       } else if (e.type === 'spiny_egg') {
         const flipE = Math.floor(game.tick * 14) % 2 === 1;
         drawMatrix('spiny_egg', SPR_SPINY_EGG, { K: '#000000', R: '#E52521', W: '#FFFFFF' }, x, y, flipE, e.flipped);
       } else if (e.type === 'lakitu') {
         const pal = { K: '#000000', G: '#00A800', Y: '#FCBC3C', W: '#FFFFFF', S: '#93C5FD' };
-        drawMatrix('lakitu', SPR_LAKITU, pal, x - 1, y - 1, game.player && game.player.x > e.x, e.flipped);
+        drawMatrix('lakitu', SPR_LAKITU, pal, x, y - 3, game.player && game.player.x > e.x, e.flipped);
       } else if (e.type === 'cheep') {
         const fl = Math.floor(game.tick * 9) % 2;
         const isRed = e.color === 'red';
         const pal = isRed
           ? { K: '#000000', R: '#E52521', W: '#FFFFFF', Y: '#FCBC3C' }
           : { K: '#000000', R: '#94A3B8', W: '#FFFFFF', Y: '#E2E8F0' };
-        drawMatrix(`cheep_${e.color}_${fl}`, fl ? SPR_CHEEP_1 : SPR_CHEEP_2, pal, x - 1, y, e.vx > 0, e.flipped);
+        drawMatrix(`cheep_${e.color}_${fl}`, fl ? SPR_CHEEP_1 : SPR_CHEEP_2, pal, x - 1, y - 2, e.vx > 0, e.flipped);
       } else if (e.type === 'blooper') {
         const tucked = e.state === 'dart';
         drawMatrix('blooper_' + (tucked ? '2' : '1'), tucked ? SPR_BLOOPER_2 : SPR_BLOOPER_1, {
           K: '#000000', W: '#FFFFFF'
-        }, x - 1, y - 1, false, e.flipped);
+        }, x - 1, y - 4, false, e.flipped);
       } else if (e.type === 'hammerbro') {
         const st = (e.throwTimer < 0.35 || Math.floor(game.tick * 5) % 2 === 1) ? 1 : 0;
-        drawMatrix('hbro_' + st, st ? SPR_HAMMER_BRO_2 : SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y + 2, game.player.x > e.x, e.flipped);
+        drawMatrix('hbro_' + st, st ? SPR_HAMMER_BRO_2 : SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y - 4, game.player.x > e.x, e.flipped);
       } else if (e.type === 'boss') {
         if (e.unmaskedType) {
           // Classic NES False Bowser unmasked as disguised minion on fireball kill!
           if (e.unmaskedType === 'hammerbro') {
-            drawMatrix('hbro_unmask', SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x + 4, y + 4, false, true);
+            drawMatrix('hbro_unmask', SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x + 4, y + 2, false, true);
           } else {
             drawMatrix('goomba_unmask', SPR_GOOMBA_1, { B: '#A44810', T: '#FDE68A', W: '#FFFFFF', K: '#000000' }, x + 4, y + 6, false, true);
           }
@@ -7155,7 +7215,7 @@
           ? { G: '#FFFFFF', L: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0', R: '#FFFFFF', K: '#FFFFFF' }
           : { G: '#00B800', L: '#58E028', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', O: '#C86818', R: '#E52521', K: '#000000' };
         const roar = e.fireTimer < 0.45 || Math.floor(game.tick * 4) % 2 === 1;
-        drawMatrix((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 3, y - 5, false, e.flipped);
+        drawMatrix((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 3, y - 6, false, e.flipped);
         if (!e.dead) {
           ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x, y - 12, 26, 4);
           ctx.fillStyle = '#E52521'; ctx.fillRect(x + 1, y - 11, Math.max(0, (e.hp / e.maxHp) * 24), 2);
