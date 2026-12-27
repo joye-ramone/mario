@@ -958,7 +958,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v25</span>
+          <span class="ver-pill" id="title-version">v26</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
@@ -1065,7 +1065,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v25</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v26</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1136,7 +1136,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v25';
+    const APP_VERSION = 'v26';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -2238,73 +2238,94 @@
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '....RRRRBBRR....',
-        '...RRRRRBBBRR...',
+        '...RRRRRBBRRR...',
         '..RRRRRBBBBBBR..',
+        '..RRRRBBBBBBBR..',
         '..SSRRBBYBBYBR..',
+        '..SSSRBBBBBBBRS.',
         '..SSSRBBBBBBBRS.',
         '..SS..BBBBBB..SS',
         '.....BBBBBBBB...',
+        '....BBBBBBBBBB..',
         '....BBBB..BBBB..',
         '....BBBB..BBBB..',
+        '...BBBB....BBBB.',
         '...BBBB....BBBB.',
         '...HHHH....HHHH.',
         '..HHHHH....HHHHH',
         '..HHHHH....HHHHH',
-        '................',
+        '..HHHHH....HHHHH',
       ],
       run1: [
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '....RRRRBBRR....',
         '...RRRRRBBBRRR..',
+        '..RRRRRBBBBBBRR.',
         '..SSRRRBYBBRRSS.',
         '..SSSRBBBBBBRSS.',
-        '....BBBBBBBB....',
+        '..SS.BBBBBBBB.S.',
+        '....BBBBBBBBBB..',
         '...BBBBBBBBBB...',
+        '..BBBB....BBBB..',
         '..BBBB....BBBB..',
         '..BBB......BBBB.',
         '..BBB......BBBB.',
+        '..BBB......BBBB.',
+        '.HHHH......HHHH.',
         '.HHHH......HHHH.',
         '.HHHH.......HHHH',
+        '.HHH........HHHH',
         '.HHH........HHH.',
-        '................',
       ],
       run2: [
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '....RRRRBBRR....',
         '...RRRRBBBRRR...',
+        '...RRRRBBBBBR...',
         '...SSRRBYBBRS...',
         '...SSBBBBBBBS...',
         '....BBBBBBBB....',
         '....BBBBBBBB....',
+        '....BBBBBBBB....',
         '.....BBBBBB.....',
         '....BBBBBBBB....',
+        '....BBBBBBBB....',
+        '....BBB..BBB....',
         '....BBB..BBB....',
         '....HHH..HHH....',
         '...HHHH..HHHH...',
+        '...HHHH..HHHH...',
         '...HHHH...HHH...',
-        '................',
+        '...HHHH...HHH...',
       ],
       jump: [
+        '............SSS.',
         '............SSS.',
         '.....RRRRRR.SSS.',
         '....RRRRRRRRRRR.',
@@ -2312,40 +2333,56 @@
         '....HHHHSSKS.RR.',
         '...HHSHSSSKSSRR.',
         '...HHSHHSSSKSRR.',
+        '...HHSHHSSSKSRR.',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '..RRRRBBRRRRR...',
+        '..RRRRBBBRRRR...',
         '.SSRRRBYBBRRR...',
         '.SSSRBBBBBBB....',
+        '..SSBBBBBBBBBB..',
         '...BBBBBBBBBBB..',
         '..BBBBBBBBBBBB..',
+        '..BBBBBBBBBBBB..',
+        '..BBBB....BBBB..',
         '..BBBB....BBBB..',
         '.HHHH.BBBB..BBB.',
+        '.HHHH.BBBB..BBB.',
+        '.HHHH......HHHH.',
         '.HHHH......HHHH.',
         '.HHH.......HHHH.',
+        '...........HHHH.',
         '...........HHH..',
-        '................',
       ],
       skid: [
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '...RRRRRBBBRR...',
+        '..RRRRRRBBBRRR..',
         '..SSRRRBYBBRRR..',
         '..SSSRBBBBBBB...',
+        '..SS.BBBBBBBB...',
         '....BBBBBBBB....',
         '...BBBBBBBBBB...',
+        '...BBBBBBBBBB...',
+        '...BBB....BBBB..',
         '...BBB....BBBB..',
         '..BBBB....BBBB..',
+        '..BBBB....BBBB..',
+        '..HHHH....HHHH..',
         '..HHHH....HHHH..',
         '.HHHHH....HHHH..',
+        '.HHHHH....HHHH..',
         '.HHHH......HHH..',
-        '................',
+        '.HHHH......HHH..',
       ],
       duck: [
         '.....RRRRRR.....',
@@ -2357,44 +2394,55 @@
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '...RRRRBBBRRR...',
+        '..RRRRBBBBBRRR..',
         '..SSRRBYBBRRSS..',
         '..SSBBBBBBBBSS..',
         '...BBBBBBBBBB...',
+        '...BBBBBBBBBB...',
+        '..BBBB....BBBB..',
         '..HHHH....HHHH..',
         '..HHHHH..HHHHH..',
-        '................',
+        '..HHHHH..HHHHH..',
       ],
       climb: [
         '.....RRRRRR.....',
         '....RRRRRRRR....',
         '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
         '....RRRRBBRRSS..',
         '...RRRRRBBBRSS..',
+        '...RRRRRBBBRSS..',
+        '...RRRRRBYBBB...',
         '...RRRRRBYBBB...',
         '....BBBBBBBB....',
         '....BBBBBBBB....',
         '....BBBBBBBB....',
-        '...HHHH..BBBB...',
-        '...HHHH..HHHH...',
-        '.........HHHH...',
-        '................',
+        '....BBBBBBBB....',
+        '....BBBBBBBB....',
+        '....BBBB..BBB...',
+        '...BBBB...BBBB..',
+        '...HHHH...BBBB..',
+        '...HHHH...BBBB..',
+        '...HHHH...HHHH..',
+        '...HHHH...HHHH..',
+        '..........HHHH..',
+        '..........HHHH..',
       ],
     };
-    // Align Big Mario boots flush to bottom of 24px hitbox
-    function alignBottom(rows, targetH) {
+    // Trim trailing empty rows so every sprite's last row sits flush on the hitbox floor
+    function trimBottom(rows) {
       let lastNonEmpty = rows.length - 1;
       while (lastNonEmpty > 0 && !/[^.]/.test(rows[lastNonEmpty])) lastNonEmpty--;
-      const content = rows.slice(0, lastNonEmpty + 1);
-      const pad = Math.max(0, targetH - content.length);
-      const empty = '.'.repeat(rows[0].length);
-      return Array(pad).fill(empty).concat(content);
+      return rows.slice(0, lastNonEmpty + 1);
     }
-    Object.keys(MARIO_BIG).forEach((k) => { MARIO_BIG[k] = alignBottom(MARIO_BIG[k], 24); });
+    Object.keys(MARIO_SMALL).forEach((k) => { MARIO_SMALL[k] = trimBottom(MARIO_SMALL[k]); });
+    Object.keys(MARIO_BIG).forEach((k) => { MARIO_BIG[k] = trimBottom(MARIO_BIG[k]); });
 
     // --- SPINNING NES COIN SPRITES (12×14) ---
     // Tokens: K=Outline, Y=Gold, H=Bright Highlight, O=Amber Shadow
@@ -4946,9 +4994,10 @@
         if (p.power === 0) {
           if (canStandHeight(p, 24)) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
           else { p.ducking = true; }
-          p.growTimer = 0.24;
+          p.growTimer = 0.42;
         }
         p.power = Math.max(p.power, targetPower);
+        updateHud();
       };
       for (let i = game.items.length - 1; i >= 0; i--) {
         const it = game.items[i];
@@ -7200,8 +7249,9 @@
         else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'jump' : 'run1') : 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
-        const sy = y + p.h - 16;
-        drawMatrix(`ms_${palKey}_${frame}`, MARIO_SMALL[frame], pal, x, sy, flipX, false);
+        const rows = MARIO_SMALL[frame];
+        const sy = y + p.h - rows.length;
+        drawMatrix(`ms_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
       } else {
         let frame = 'idle';
         if (onClimb) frame = 'climb';
@@ -7209,9 +7259,9 @@
         else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'jump' : 'run1') : 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
-        // Align visible boot soles flush with hitbox bottom (duck boots end at row 13; standing at row 20)
-        const sy = p.ducking ? y : (y + 3);
-        drawMatrix(`mb_${palKey}_${frame}`, MARIO_BIG[frame], pal, x, sy, flipX, false);
+        const rows = MARIO_BIG[frame];
+        const sy = y + p.h - rows.length;
+        drawMatrix(`mb_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
       }
     }
 
