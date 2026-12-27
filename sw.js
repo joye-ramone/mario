@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mario-pwa-v31';
+const CACHE_NAME = 'mario-pwa-v32';
 const ASSETS = [
   './',
   './index.html',

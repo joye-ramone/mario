@@ -991,7 +991,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v31</span>
+          <span class="ver-pill" id="title-version">v32</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 8"></div>
@@ -1100,7 +1100,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v31</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v32</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1171,7 +1171,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v31';
+    const APP_VERSION = 'v32';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -4893,6 +4893,22 @@
     const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);
     const activeTheme = () => (game.inBonusRoom ? game.bonusRoom.theme : (game.level ? game.level.theme : 'overworld'));
 
+    function getCheckpointSurfaceY(lvl) {
+      if (!lvl || lvl.checkpointCol <= 0) return 12 * TILE;
+      const cc = Math.max(0, Math.min(lvl.width - 1, lvl.checkpointCol));
+      const hasHeadroom = (r) => r >= 2 && !isSolidTile(lvl.grid[r - 1][cc]) && !isSolidTile(lvl.grid[r - 2][cc]);
+      // Prefer one-way canopy/treetop platforms ('=') with clear headroom so Mario never spawns beneath a platform
+      for (let r = 3; r < lvl.height; r++) {
+        if (lvl.grid[r][cc] === '=' && hasHeadroom(r)) return r * TILE;
+      }
+      // Otherwise pick the lowest solid floor tile with clear headroom (avoids underground/castle ceilings & floating bricks)
+      for (let r = lvl.height - 1; r >= 3; r--) {
+        const ch = lvl.grid[r][cc];
+        if ((isSolidTile(ch) || ch === '=') && hasHeadroom(r)) return r * TILE;
+      }
+      return (lvl.theme === 'sky' || lvl.theme === 'mushroom') ? 9 * TILE : 12 * TILE;
+    }
+
     function startNewRun(worldIdx) {
       selectedWorldIdx = worldIdx;
       game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
@@ -4932,12 +4948,20 @@
       }
 
       const prevPower = keepPower !== null ? keepPower : (game.player ? game.player.power : 0);
-      const startX = (fromCheckpoint && lvl.checkpointCol > 0) ? lvl.checkpointCol * TILE : lvl.spawn.x;
-      const startY = (fromCheckpoint && lvl.checkpointCol > 0)
-        ? (lvl.theme === 'sky' || lvl.theme === 'mushroom' ? 6 * TILE : (lvl.theme === 'underwater' ? 7 * TILE : 8 * TILE))
+      const isCpSpawn = fromCheckpoint && lvl.checkpointCol > 0;
+      const startX = isCpSpawn ? lvl.checkpointCol * TILE : lvl.spawn.x;
+      const pH = prevPower > 0 ? 24 : 14;
+      const startY = isCpSpawn
+        ? (lvl.theme === 'underwater'
+          ? Math.min(7 * TILE, getCheckpointSurfaceY(lvl) - pH - 8)
+          : getCheckpointSurfaceY(lvl) - pH)
         : lvl.spawn.y;
       game.player = createPlayer(startX, startY, prevPower);
-      if (prevPower > 0) game.player.y -= 10;
+      if (isCpSpawn && lvl.theme !== 'underwater') {
+        game.player.onGround = true;
+      } else if (!isCpSpawn && prevPower > 0) {
+        game.player.y -= 10;
+      }
 
       game.camX = Math.max(0, startX - 96);
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
@@ -7787,14 +7811,9 @@
     }
 
     function drawCheckpoint(x, theme) {
-      let gy = theme === 'sky' ? 9 * TILE : 12 * TILE;
-      if (game.level && game.level.checkpointCol > 0) {
-        const cc = game.level.checkpointCol;
-        for (let r = 6; r < game.level.height; r++) {
-          const ch = game.level.grid[r][cc];
-          if (isSolidTile(ch) || ch === '=') { gy = r * TILE; break; }
-        }
-      }
+      const gy = (game.level && game.level.checkpointCol > 0)
+        ? getCheckpointSurfaceY(game.level)
+        : (theme === 'sky' ? 9 * TILE : 12 * TILE);
       ctx.fillStyle = '#000000'; ctx.fillRect(x + 5, gy - 39, 5, 39);
       ctx.fillStyle = '#E2E8F0'; ctx.fillRect(x + 6, gy - 38, 3, 38);
       ctx.fillStyle = '#FFD54F'; ctx.fillRect(x + 5, gy - 42, 5, 4);
@@ -8605,6 +8624,33 @@
         } else {
           const found = game.vines.find((v) => Math.abs(v.x - ref.x) < 2 && Math.abs(v.baseY - ref.baseY) < 2);
           if (found) game.player.climbingVine = found;
+        }
+      }
+
+      // Safety snap-up: if Mario was saved overlapping the top edge of a one-way, moving, or pulley platform, seat him cleanly on top
+      if (!game.player.climbingVine) {
+        const lp = game.player;
+        const area = activeArea();
+        const footR = Math.floor((lp.y + lp.h - 0.01) / TILE);
+        const leftC = Math.floor((lp.x + 1) / TILE), rightC = Math.floor((lp.x + lp.w - 1.01) / TILE);
+        for (let c = leftC; c <= rightC; c++) {
+          if (area.grid[footR] && area.grid[footR][c] === '=' && lp.y + lp.h - footR * TILE <= 6) {
+            lp.y = footR * TILE - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
+          }
+        }
+        if (!game.inBonusRoom) {
+          for (const pl of lvl.platforms) {
+            if (lp.x + lp.w > pl.x + 1 && lp.x < pl.x + pl.w - 1 && lp.y + lp.h >= pl.y - 1 && lp.y + lp.h <= pl.y + 8) {
+              lp.y = pl.y - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
+            }
+          }
+          for (const pu of lvl.pulleys) {
+            for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
+              if (lp.x + lp.w > s.x + 1 && lp.x < s.x + pu.w - 1 && lp.y + lp.h >= s.y - 1 && lp.y + lp.h <= s.y + 8) {
+                lp.y = s.y - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
+              }
+            }
+          }
         }
       }
 
