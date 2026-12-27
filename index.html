@@ -391,13 +391,13 @@
     }
 
     .pad-btn {
-      width: 60px;
-      height: 60px;
-      border-radius: 18px;
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
       border: 2px solid rgba(255, 255, 255, 0.2);
       background: rgba(148, 163, 214, 0.16);
       color: inherit;
-      font-size: 20px;
+      font-size: 26px;
       font-weight: 800;
       display: inline-flex;
       flex-direction: column;
@@ -409,27 +409,27 @@
       transition: transform 0.06s ease, background-color 0.08s ease;
     }
     .pad-btn.small-down {
-      width: 54px;
-      height: 40px;
-      border-radius: 13px;
-      font-size: 14px;
+      width: 70px;
+      height: 52px;
+      border-radius: 16px;
+      font-size: 18px;
     }
     .pad-btn.act-b {
-      width: 64px;
-      height: 64px;
+      width: 84px;
+      height: 84px;
       border-radius: 999px;
       background: linear-gradient(180deg, rgba(239, 68, 68, 0.38) 0%, rgba(185, 28, 28, 0.34) 100%);
       border-color: rgba(248, 113, 113, 0.62);
     }
     .pad-btn.act-a {
-      width: 70px;
-      height: 70px;
+      width: 92px;
+      height: 92px;
       border-radius: 999px;
       background: linear-gradient(180deg, rgba(34, 197, 94, 0.38) 0%, rgba(21, 128, 61, 0.34) 100%);
       border-color: rgba(74, 222, 128, 0.68);
     }
     .pad-btn span.sub {
-      font-size: 9px;
+      font-size: 11px;
       font-weight: 700;
       opacity: 0.82;
       letter-spacing: 0.04em;
@@ -747,19 +747,21 @@
         flex: 1 1 auto;
         width: 100%;
         max-width: 100%;
-        padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 10px calc(18px + env(safe-area-inset-bottom, 0px));
         margin-top: 4px;
         border-top: 1px solid rgba(148, 163, 214, 0.14);
         background: linear-gradient(180deg, rgba(148, 163, 214, 0.06) 0%, rgba(0, 0, 0, 0.14) 100%);
         justify-content: space-between;
       }
       .deck-utility-bar { display: flex; }
-      .pad-controls-row { flex: 1 1 auto; align-items: center; padding: 4px 2px; }
-      .pad-btn { width: 66px; height: 64px; border-radius: 18px; font-size: 22px; }
-      .pad-btn.small-down { width: 58px; height: 42px; font-size: 14px; }
-      .action-group { align-items: flex-end; gap: 12px; }
-      .pad-btn.act-b { width: 66px; height: 66px; margin-bottom: -14px; }
-      .pad-btn.act-a { width: 74px; height: 74px; margin-bottom: 14px; }
+      .pad-controls-row { flex: 1 1 auto; align-items: center; padding: 4px 0; gap: 8px; }
+      .dpad-lr { gap: 6px; }
+      .pad-btn { width: min(86px, 21.5vw); height: min(83px, 21vw); border-radius: 22px; font-size: 28px; }
+      .pad-btn.small-down { width: min(75px, 19vw); height: min(55px, 14vw); border-radius: 16px; font-size: 18px; }
+      .action-group { align-items: flex-end; gap: 6px; }
+      .pad-btn.act-b { width: min(86px, 21vw); height: min(86px, 21vw); margin-bottom: -16px; }
+      .pad-btn.act-a { width: min(96px, 23.5vw); height: min(96px, 23.5vw); margin-bottom: 16px; }
+      .pad-btn span.sub { font-size: 10.5px; }
     }
 
     /* Handheld landscape mode: clean status-bar-safe HUD aligned over canvas, floating thumb controls */
@@ -821,7 +823,7 @@
         margin-top: 0;
         border-top: none;
         background: transparent;
-        padding: 0 max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+        padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
         pointer-events: none;
       }
       .deck-utility-bar { display: none !important; }
@@ -829,14 +831,15 @@
       .dpad-lr { gap: 8px; }
       .touch-deck .pad-btn {
         pointer-events: auto;
-        opacity: 0.8;
+        opacity: 0.78;
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
       }
-      .pad-btn { width: 54px; height: 54px; }
-      .pad-btn.small-down { width: 42px; height: 42px; }
-      .pad-btn.act-b { width: 56px; height: 56px; margin-bottom: 0; }
-      .pad-btn.act-a { width: 62px; height: 62px; margin-bottom: 0; }
+      .pad-btn { width: 70px; height: 70px; border-radius: 20px; font-size: 26px; }
+      .pad-btn.small-down { width: 55px; height: 55px; border-radius: 15px; font-size: 18px; }
+      .pad-btn.act-b { width: 73px; height: 73px; margin-bottom: 0; }
+      .pad-btn.act-a { width: 81px; height: 81px; margin-bottom: 0; }
+      .pad-btn span.sub { font-size: 10.5px; }
       .desktop-bar { display: none !important; }
     }
   </style>
@@ -909,7 +912,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v22</span>
+          <span class="ver-pill" id="title-version">v23</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
@@ -997,7 +1000,7 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v22</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v23</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1065,7 +1068,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v22';
+    const APP_VERSION = 'v23';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
