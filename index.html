@@ -991,7 +991,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v29</span>
+          <span class="ver-pill" id="title-version">v30</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 8"></div>
@@ -1100,7 +1100,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v29</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v30</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1171,7 +1171,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v29';
+    const APP_VERSION = 'v30';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -3875,7 +3875,6 @@
         pipe(g, 112, 8, true, plants);
         set(g, 119, 7, 'o'); set(g, 120, 6, 'o'); set(g, 121, 7, 'o');
         rect(g, 128, 8, 8, 1, 'B'); set(g, 131, 8, 'M');
-        enemies.push({ type: 'lakitu', x: 136 * 16, y: 2.2 * 16, throwTimer: 1.8 });
         pipe(g, 146, 10, false, plants);
         pipe(g, 154, 9, true, plants);
         stairs(g, 170, 8, 1); rect(g, 178, 4, 1, 8, 'X'); flagCol = 186;
@@ -4135,7 +4134,6 @@
         pipe(g, 102, 8, true, plants);
         set(g, 109, 7, 'o'); set(g, 110, 6, 'o'); set(g, 111, 7, 'o');
         stairs(g, 118, 5, 1); stairs(g, 125, 5, -1);
-        enemies.push({ type: 'lakitu', x: 132 * 16, y: 2.2 * 16, throwTimer: 1.5 });
         rect(g, 138, 8, 8, 1, 'B'); set(g, 141, 8, 'M');
         pipe(g, 150, 9, true, plants);
         stairs(g, 168, 8, 1); rect(g, 176, 4, 1, 8, 'X'); flagCol = 184;
@@ -4714,6 +4712,7 @@
       game.bowserApproachTimer = 2.4;
       game.timeTallyTimer = 0;
       game.timeTallyTotal = 0;
+      game.lakituRespawnTimer = 0;
       game.rescueShown = false;
       AudioSys.setHurry(false);
       AudioSys.stopMusic();
@@ -5641,6 +5640,7 @@
               }
             } else {
               const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
+              if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
               flipEnemy(e, pts);
             }
             break;
@@ -5704,10 +5704,15 @@
 
     function updateEnemies(dt) {
       const p = game.player;
+      let livingLakitus = 0;
       for (let i = game.enemies.length - 1; i >= 0; i--) {
         const e = game.enemies[i];
         if (e.dead && e.flipped) { e.vy += 580 * dt; e.x += e.vx * dt; e.y += e.vy * dt; if (e.y > VIEW_H + 40) game.enemies.splice(i, 1); continue; }
         if (e.dead && e.squishTimer > 0) { e.squishTimer -= dt; if (e.squishTimer <= 0) game.enemies.splice(i, 1); continue; }
+        if (e.type === 'lakitu' && !e.dead) {
+          livingLakitus++;
+          if (livingLakitus > 1) { game.enemies.splice(i, 1); continue; }
+        }
         if (!e.active) { if (e.x < game.camX + VIEW_W + 48) e.active = true; else continue; }
 
         if (e.type === 'plant') {
@@ -5731,11 +5736,16 @@
           e.x += e.vx * dt;
           e.y = 26 + Math.sin(game.tick * 2.4) * 5;
           e.throwTimer -= dt;
-          if (e.throwTimer <= 0 && p.x < stopCol && Math.abs(p.x - e.x) < 190) {
-            e.throwTimer = Math.max(1.8, 2.7 - game.loopCount * 0.25) + Math.random() * 0.6;
-            let activeSpinies = 0;
-            for (const o of game.enemies) if (!o.dead && (o.type === 'spiny' || o.type === 'spiny_egg')) activeSpinies++;
-            if (activeSpinies < 3) {
+          const onScreen = e.x >= game.camX + 6 && e.x <= game.camX + VIEW_W - 14;
+          if (e.throwTimer <= 0 && p.x < stopCol && onScreen) {
+            e.throwTimer = Math.max(1.65, 2.45 - game.loopCount * 0.22) + Math.random() * 0.55;
+            let nearbySpinies = 0;
+            for (const o of game.enemies) {
+              if (!o.dead && (o.type === 'spiny' || o.type === 'spiny_egg') && o.x >= game.camX - 48 && o.x <= game.camX + VIEW_W + 48) {
+                nearbySpinies++;
+              }
+            }
+            if (nearbySpinies < 3) {
               game.enemies.push({
                 type: 'spiny_egg', x: e.x + 3, y: e.y + 6, w: 12, h: 11,
                 vx: (p.x < e.x ? -28 : 28) + e.vx * 0.2, vy: -95, onGround: false,
@@ -5744,10 +5754,11 @@
             }
           }
           if (aabb(p, e)) {
-            if (p.starTimer > 0) { flipEnemy(e, 800); continue; }
+            if (p.starTimer > 0) { flipEnemy(e, 800); game.lakituRespawnTimer = 7.5; continue; }
             if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
               p.vy = keys.jump ? -235 : -175; p.onGround = false;
               flipEnemy(e, 800); AudioSys.sfx.stomp();
+              game.lakituRespawnTimer = 7.5;
             } else hurtPlayer();
           }
           continue;
@@ -5929,7 +5940,7 @@
           const bCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
           if (!isSolidTile(bCh) && bCh !== '=') e.vx = -e.vx;
         }
-        if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
+        if (e.y > VIEW_H + 36 || (e.type === 'spiny' && e.x < game.camX - 140)) { game.enemies.splice(i, 1); continue; }
 
         if (isShellMob && e.state === 'slide') {
           for (const other of game.enemies) {
@@ -5964,6 +5975,23 @@
             if (isShellMob && e.state === 'slide' && e.kickGrace > 0) continue;
             hurtPlayer();
           }
+        }
+      }
+
+      // Classic NES single-Lakitu respawn (never more than 1 Lakitu active at once!)
+      if (livingLakitus === 0 && game.lakituRespawnTimer > 0 && game.level) {
+        const stopCol = game.level.flagCol > 0 ? (game.level.flagCol - 18) * TILE : (game.level.width - 24) * TILE;
+        if (p.x < stopCol) {
+          game.lakituRespawnTimer -= dt;
+          if (game.lakituRespawnTimer <= 0) {
+            game.lakituRespawnTimer = 0;
+            game.enemies.push({
+              type: 'lakitu', x: game.camX + VIEW_W + 18, y: 26, w: 16, h: 20, vx: -60, vy: 0,
+              throwTimer: 1.4, dead: false, flipped: false, active: true
+            });
+          }
+        } else {
+          game.lakituRespawnTimer = 0;
         }
       }
 
@@ -8184,6 +8212,7 @@
       game.bowserApproachTimer = snap.bowserApproachTimer ?? 2.6;
       game.timeTallyTimer = 0;
       game.timeTallyTotal = 0;
+      game.lakituRespawnTimer = 0;
       game.checkpointReached = !!snap.checkpointReached;
       game.lostLifeInLevel = !!snap.lostLifeInLevel;
       game.topFlagHit = !!snap.topFlagHit;
