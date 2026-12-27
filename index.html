@@ -710,6 +710,52 @@
     }
     .install-badge-ok.hidden { display: none; }
 
+    .action-toast {
+      position: fixed;
+      left: 50%;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      transform: translateX(-50%);
+      z-index: 70;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(20, 24, 42, 0.94);
+      color: #FFF7D6;
+      border: 1px solid rgba(255, 213, 79, 0.5);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .action-toast.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-8px);
+      display: none;
+    }
+    .save-slot-meta {
+      margin-top: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #A7B3D6;
+      opacity: 0.9;
+    }
+    .inline-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:disabled, .toggle-btn:disabled, .deck-chip:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .deck-utility-bar { flex-wrap: wrap; gap: 6px; }
+    .deck-chip { padding: 6px 10px; font-size: 11px; }
+
+
 
     /* Portrait & narrow mobile: 2-row zero-clip HUD + Handheld Console layout */
     @media (max-width: 640px) {
@@ -912,12 +958,13 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v23</span>
+          <span class="ver-pill" id="title-version">v24</span>
         </div>
         <p class="title-sub" id="title-best-line">12 Classic NES Worlds · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
+          <button id="btn-title-load" class="btn btn-secondary" type="button" style="display:none;">📂 Load Save</button>
           <a href="./rules.html" class="btn btn-secondary" id="btn-title-rules">? Rules</a>
           <button id="btn-title-settings" class="btn btn-secondary" type="button" aria-label="Settings" title="Settings" style="padding-left:12px; padding-right:12px;">⚙</button>
         </div>
@@ -928,7 +975,8 @@
           <span class="kbd">←</span><span class="kbd">→</span> Move ·
           <span class="kbd">↓</span> Pipe / Duck ·
           <span class="kbd">Space</span>/<span class="kbd">Z</span> Jump ·
-          <span class="kbd">Shift</span>/<span class="kbd">X</span> Run &amp; Fire
+          <span class="kbd">Shift</span>/<span class="kbd">X</span> Run &amp; Fire ·
+          <span class="kbd">F5</span> Save · <span class="kbd">F9</span> Load
         </div>
       </div>
     </div>
@@ -942,6 +990,11 @@
           <button id="btn-restart-level" class="btn btn-secondary">↻ Restart</button>
           <button id="btn-quit-title" class="btn btn-secondary">Worlds</button>
         </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-pause-save" class="btn btn-secondary" type="button">💾 Save State</button>
+          <button id="btn-pause-load" class="btn btn-secondary" type="button" disabled>📂 Load State</button>
+        </div>
+        <div class="save-slot-meta" id="pause-save-meta">No saved state yet</div>
       </div>
     </div>
 
@@ -956,6 +1009,7 @@
         </div>
         <div class="btn-row">
           <button id="btn-res-primary" class="btn btn-primary">Next World →</button>
+          <button id="btn-res-load" class="btn btn-secondary" type="button" style="display:none;">📂 Load Save</button>
           <button id="btn-res-secondary" class="btn btn-secondary">Worlds</button>
         </div>
       </div>
@@ -963,13 +1017,15 @@
 
     <!-- Desktop Controls Hint Bar -->
     <div class="desktop-bar" id="desktop-bar">
-      <span>Move: <strong>Arrows / WASD</strong> · Pipe/Duck: <strong>↓ / S</strong> · Jump: <strong>Space / Z / W</strong> · Run &amp; Fire: <strong>Shift / X</strong> · Pause: <strong>P</strong> · Restart: <strong>R</strong></span>
+      <span>Move: <strong>Arrows / WASD</strong> · Pipe/Duck: <strong>↓ / S</strong> · Jump: <strong>Space / Z / W</strong> · Run &amp; Fire: <strong>Shift / X</strong> · Pause: <strong>P</strong> · Restart: <strong>R</strong> · Save/Load: <strong>F5 / F9</strong></span>
       <button id="btn-toggle-pad" class="toggle-btn" type="button">Touch Pad: Off</button>
     </div>
 
     <!-- Mobile / On-Screen Multi-Touch Gamepad -->
     <section class="touch-deck hidden-pad" id="touch-deck" aria-label="Touch controls">
       <div class="deck-utility-bar">
+        <button id="btn-deck-save" class="deck-chip" type="button">💾 Save</button>
+        <button id="btn-deck-load" class="deck-chip" type="button" disabled>📂 Load</button>
         <button id="btn-deck-restart" class="deck-chip" type="button">↻ Restart</button>
         <button id="btn-deck-landscape" class="deck-chip" type="button">⛶ Landscape</button>
       </div>
@@ -999,8 +1055,17 @@
       <div class="setting-row"><span>Sound Effects (SFX)</span><button id="tog-sfx" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
+      <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v23</span></span>
+        <span>Quick Save / Load</span>
+        <div class="inline-actions">
+          <button id="btn-settings-save" class="toggle-btn" type="button">💾 Save</button>
+          <button id="btn-settings-load" class="toggle-btn" type="button" disabled>📂 Load</button>
+        </div>
+      </div>
+      <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
+      <div class="setting-row">
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v24</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1055,6 +1120,9 @@
     </div>
   </div>
 
+  <!-- Action Feedback Toast (Save / Load / Continue) -->
+  <div id="action-toast" class="action-toast hidden" role="status" aria-live="polite"></div>
+
   <!-- In-App Update Toast -->
   <div id="update-toast" class="update-toast hidden" role="status" aria-live="polite">
     <span id="update-toast-text">New version ready!</span>
@@ -1068,7 +1136,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v23';
+    const APP_VERSION = 'v24';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -1282,6 +1350,17 @@
     syncInstallUI();
 
     const STORAGE_KEY = 'mario_pwa_state_v1';
+    const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
+    const elActionToast = document.getElementById('action-toast');
+    let actionToastTimer = null;
+    function showActionToast(msg) {
+      if (!elActionToast) return;
+      elActionToast.textContent = msg;
+      elActionToast.classList.remove('hidden');
+      if (actionToastTimer) clearTimeout(actionToastTimer);
+      actionToastTimer = setTimeout(() => { elActionToast.classList.add('hidden'); }, 1750);
+    }
+
     const THEMES = {
       midnight: { name: 'Midnight', bg: '#151724', surface: '#202438', text: '#E6ECFA' },
       daylight: { name: 'Daylight', bg: '#F3F5F9', surface: '#FFFFFF', text: '#1B2235' },
@@ -1294,7 +1373,7 @@
     const defaultSave = () => ({
       bestScore: 0, totalCoins: 0, highestUnlocked: 1,
       starsByLevel: {}, bestByLevel: {}, worldsCleared: 0,
-      theme: 'midnight', sfx: true, music: true, touchMode: 'auto',
+      theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true,
     });
 
     let save = defaultSave();
@@ -3368,6 +3447,13 @@
         return;
       }
       if ((e.code === 'KeyM' || k === 'm' || k === 'M') && !e.ctrlKey && !e.metaKey) { toggleQuickMute(); return; }
+      if (e.code === 'F5' || k === 'F5') {
+        if (game.mode === 'playing' || game.mode === 'paused' || game.mode === 'intro') { e.preventDefault(); saveQuickState(); }
+        return;
+      }
+      if (e.code === 'F9' || k === 'F9') {
+        e.preventDefault(); loadQuickState(); return;
+      }
       if ((e.code === 'KeyR' || k === 'r' || k === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && (game.mode === 'playing' || game.mode === 'paused')) {
         startLevel(game.worldIdx, false); e.preventDefault(); return;
       }
@@ -3453,7 +3539,7 @@
 
     const game = {
       mode: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'pipe_anim' | 'flag_anim' | 'axe_anim' | 'dying' | 'result'
-      worldIdx: 0, loopCount: 0,
+      worldIdx: 0, loopCount: 0, continuesUsed: 0,
       level: null, mainLevel: null, inBonusRoom: false, bonusRoom: null,
       score: 0, levelStartScore: 0, coins: 0, levelCoins: 0, lives: 3, timeLeft: 400,
       camX: 0, tick: 0, shakeTimer: 0, introTimer: 0, hurryTriggered: false, cheepSpawnTimer: 1.5,
@@ -3510,8 +3596,15 @@
 
     function startNewRun(worldIdx) {
       selectedWorldIdx = worldIdx;
-      game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.checkpointReached = false;
+      game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
       startLevel(worldIdx, false, 0);
+    }
+
+    function continueRun() {
+      game.lives = 3;
+      game.continuesUsed = (game.continuesUsed || 0) + 1;
+      startLevel(game.worldIdx, game.checkpointReached, 0);
+      showActionToast(`▶ Continued World ${game.level.code} (∞)`);
     }
 
     function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
@@ -3639,6 +3732,7 @@
 
       hideAllOverlays();
       updateHud();
+      syncQuickSaveUI();
     }
 
     const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkEVQ'.includes(ch);
@@ -6709,6 +6803,248 @@
       });
     }
 
+    function readQuickSave() {
+      try {
+        const raw = localStorage.getItem(QUICKSAVE_KEY);
+        if (!raw) return null;
+        const snap = JSON.parse(raw);
+        if (!snap || typeof snap.worldIdx !== 'number' || !WORLD_META[snap.worldIdx] || !snap.player) return null;
+        return snap;
+      } catch {
+        return null;
+      }
+    }
+
+    function formatQuickSaveMeta(snap) {
+      if (!snap) return 'No saved state yet';
+      const pwr = snap.player && snap.player.power === 2 ? 'FIRE' : (snap.player && snap.player.power === 1 ? 'SUPER' : 'SMALL');
+      const loopTag = snap.loopCount > 0 ? '+' : '';
+      const areaTag = snap.inBonusRoom ? ' · Bonus' : '';
+      return `Saved: World ${snap.worldCode || WORLD_META[snap.worldIdx].code}${loopTag}${areaTag} · ${Math.ceil(snap.timeLeft || 0)}s · ${pwr}`;
+    }
+
+    function syncQuickSaveUI() {
+      const snap = readQuickSave();
+      const hasSave = !!snap;
+      const canSaveNow = !!(game.level && game.player && (game.mode === 'playing' || game.mode === 'paused' || game.mode === 'intro'));
+      const metaText = formatQuickSaveMeta(snap);
+
+      const btnTitleLoad = document.getElementById('btn-title-load');
+      if (btnTitleLoad) {
+        btnTitleLoad.style.display = hasSave ? 'inline-flex' : 'none';
+        if (hasSave) btnTitleLoad.textContent = `📂 Load ${snap.worldCode || WORLD_META[snap.worldIdx].code}`;
+      }
+      const btnPauseSave = document.getElementById('btn-pause-save');
+      const btnPauseLoad = document.getElementById('btn-pause-load');
+      const elPauseMeta = document.getElementById('pause-save-meta');
+      if (btnPauseSave) btnPauseSave.disabled = !canSaveNow;
+      if (btnPauseLoad) btnPauseLoad.disabled = !hasSave;
+      if (elPauseMeta) elPauseMeta.textContent = metaText;
+
+      const btnSettingsSave = document.getElementById('btn-settings-save');
+      const btnSettingsLoad = document.getElementById('btn-settings-load');
+      const elSettingsMeta = document.getElementById('settings-save-meta');
+      if (btnSettingsSave) btnSettingsSave.disabled = !canSaveNow;
+      if (btnSettingsLoad) btnSettingsLoad.disabled = !hasSave;
+      if (elSettingsMeta) {
+        elSettingsMeta.textContent = metaText;
+        elSettingsMeta.style.color = hasSave ? '#69F0AE' : '#94A3B8';
+      }
+
+      const btnDeckSave = document.getElementById('btn-deck-save');
+      const btnDeckLoad = document.getElementById('btn-deck-load');
+      if (btnDeckSave) btnDeckSave.disabled = !canSaveNow;
+      if (btnDeckLoad) btnDeckLoad.disabled = !hasSave;
+
+      const btnResLoad = document.getElementById('btn-res-load');
+      if (btnResLoad) {
+        btnResLoad.style.display = (hasSave && game.mode === 'result' && !game.lastResultWon) ? 'inline-flex' : 'none';
+      }
+    }
+
+    function saveQuickState() {
+      if (!game.level || !game.player || (game.mode !== 'playing' && game.mode !== 'paused' && game.mode !== 'intro')) {
+        showActionToast('Start a level first to save');
+        return false;
+      }
+      const p = game.player;
+      const climbRef = p.climbingVine
+        ? {
+            x: p.climbingVine.x,
+            baseY: p.climbingVine.baseY,
+            isEntry: !!(game.bonusRoom && game.bonusRoom.entryVine === p.climbingVine),
+          }
+        : null;
+      const snap = {
+        v: 1,
+        savedAt: Date.now(),
+        worldIdx: game.worldIdx,
+        worldCode: game.level.code,
+        worldName: game.level.name,
+        loopCount: game.loopCount,
+        continuesUsed: game.continuesUsed || 0,
+        score: game.score,
+        levelStartScore: game.levelStartScore,
+        coins: game.coins,
+        levelCoins: game.levelCoins,
+        lives: game.lives,
+        timeLeft: game.timeLeft,
+        camX: game.camX,
+        tick: game.tick,
+        hurryTriggered: game.hurryTriggered,
+        cheepSpawnTimer: game.cheepSpawnTimer,
+        bulletStormTimer: game.bulletStormTimer,
+        bowserApproachTimer: game.bowserApproachTimer,
+        checkpointReached: game.checkpointReached,
+        lostLifeInLevel: game.lostLifeInLevel,
+        topFlagHit: game.topFlagHit,
+        inBonusRoom: game.inBonusRoom,
+        levelGrid: game.level.grid.map((row) => row.join('')),
+        levelRuntime: {
+          platforms: game.level.platforms,
+          pulleys: game.level.pulleys,
+          fireBars: game.level.fireBars,
+          podoboos: game.level.podoboos,
+          blasters: game.level.blasters,
+          springs: game.level.springs,
+        },
+        bonusRoom: game.bonusRoom
+          ? { ...game.bonusRoom, grid: game.bonusRoom.grid.map((row) => row.join('')) }
+          : null,
+        player: { ...p, climbingVine: climbRef },
+        enemies: game.enemies,
+        items: game.items,
+        fireballs: game.fireballs,
+        bossFlames: game.bossFlames,
+        bullets: game.bullets,
+        hammers: game.hammers,
+        vines: game.vines,
+        coinBlocks: Array.from(game.coinBlocks.entries()),
+      };
+      try {
+        localStorage.setItem(QUICKSAVE_KEY, JSON.stringify(snap));
+        flushSave();
+        AudioSys.sfx.coin();
+        syncQuickSaveUI();
+        showActionToast(`💾 Saved World ${game.level.code} · ${Math.ceil(game.timeLeft)}s`);
+        return true;
+      } catch {
+        showActionToast('Could not save state (storage full)');
+        return false;
+      }
+    }
+
+    function loadQuickState() {
+      const snap = readQuickSave();
+      if (!snap) {
+        showActionToast('No saved state yet');
+        return false;
+      }
+      const lvl = buildLevel(snap.worldIdx);
+      if (Array.isArray(snap.levelGrid) && snap.levelGrid.length === lvl.grid.length) {
+        lvl.grid = snap.levelGrid.map((row) => row.split(''));
+      }
+      if (snap.levelRuntime) {
+        if (Array.isArray(snap.levelRuntime.platforms)) lvl.platforms = snap.levelRuntime.platforms;
+        if (Array.isArray(snap.levelRuntime.pulleys)) lvl.pulleys = snap.levelRuntime.pulleys;
+        if (Array.isArray(snap.levelRuntime.fireBars)) lvl.fireBars = snap.levelRuntime.fireBars;
+        if (Array.isArray(snap.levelRuntime.podoboos)) lvl.podoboos = snap.levelRuntime.podoboos;
+        if (Array.isArray(snap.levelRuntime.blasters)) lvl.blasters = snap.levelRuntime.blasters;
+        if (Array.isArray(snap.levelRuntime.springs)) lvl.springs = snap.levelRuntime.springs;
+      }
+      selectedWorldIdx = snap.worldIdx;
+      game.worldIdx = snap.worldIdx;
+      game.loopCount = snap.loopCount || 0;
+      game.continuesUsed = snap.continuesUsed || 0;
+      game.level = lvl;
+      game.mainLevel = lvl;
+      game.inBonusRoom = !!snap.inBonusRoom;
+      game.bonusRoom = (snap.bonusRoom && Array.isArray(snap.bonusRoom.grid))
+        ? { ...snap.bonusRoom, grid: snap.bonusRoom.grid.map((row) => row.split('')) }
+        : null;
+      if (game.inBonusRoom && !game.bonusRoom) game.inBonusRoom = false;
+
+      game.score = snap.score || 0;
+      game.levelStartScore = snap.levelStartScore || 0;
+      game.coins = snap.coins || 0;
+      game.levelCoins = snap.levelCoins || 0;
+      game.lives = Math.max(1, snap.lives || 3);
+      game.timeLeft = Math.max(1, snap.timeLeft || lvl.timeLimit);
+      game.camX = snap.camX || 0;
+      game.tick = snap.tick || 0;
+      game.shakeTimer = 0;
+      game.introTimer = 0;
+      game.hurryTriggered = !!snap.hurryTriggered;
+      game.cheepSpawnTimer = snap.cheepSpawnTimer ?? 1.5;
+      game.bulletStormTimer = snap.bulletStormTimer ?? 2.2;
+      game.bowserApproachTimer = snap.bowserApproachTimer ?? 2.6;
+      game.timeTallyTimer = 0;
+      game.timeTallyTotal = 0;
+      game.checkpointReached = !!snap.checkpointReached;
+      game.lostLifeInLevel = !!snap.lostLifeInLevel;
+      game.topFlagHit = !!snap.topFlagHit;
+      game.rescueShown = false;
+
+      game.enemies = Array.isArray(snap.enemies) ? snap.enemies : [];
+      game.items = Array.isArray(snap.items) ? snap.items : [];
+      game.fireballs = Array.isArray(snap.fireballs) ? snap.fireballs : [];
+      game.bossFlames = Array.isArray(snap.bossFlames) ? snap.bossFlames : [];
+      game.bullets = Array.isArray(snap.bullets) ? snap.bullets : [];
+      game.hammers = Array.isArray(snap.hammers) ? snap.hammers : [];
+      game.vines = Array.isArray(snap.vines) ? snap.vines : [];
+      game.particles = [];
+      game.popups = [];
+      game.bumps = [];
+      game.coinBlocks = new Map(Array.isArray(snap.coinBlocks) ? snap.coinBlocks : []);
+      game.flagY = 3 * TILE + 6;
+      game.flagAnimPhase = 0;
+      game.flagTimer = 0;
+      game.fireworksLeft = 0;
+      game.axeTimer = 0;
+      game.dyingTimer = 0;
+      game.pipeAnim = null;
+
+      const baseP = createPlayer(lvl.spawn.x, lvl.spawn.y, snap.player.power || 0);
+      game.player = Object.assign(baseP, snap.player, { climbingVine: null });
+      if (snap.player.climbingVine) {
+        const ref = snap.player.climbingVine;
+        if (ref.isEntry && game.bonusRoom && game.bonusRoom.entryVine) {
+          game.player.climbingVine = game.bonusRoom.entryVine;
+        } else {
+          const found = game.vines.find((v) => Math.abs(v.x - ref.x) < 2 && Math.abs(v.baseY - ref.baseY) < 2);
+          if (found) game.player.climbingVine = found;
+        }
+      }
+
+      // Clear held inputs so Mario never runs off a ledge on load
+      for (let i = 0; i < KEY_NAMES.length; i++) kbKeys[KEY_NAMES[i]] = false;
+      activePointers.clear();
+      jumpBufferTimer = 0;
+      fireBufferTimer = 0;
+      recomputeTouchKeys();
+
+      if (modalSettings) modalSettings.classList.add('hidden');
+      hideAllOverlays();
+      game.mode = 'playing';
+      AudioSys.ensureCtx();
+      AudioSys.setHurry(game.hurryTriggered);
+      AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+      AudioSys.sfx.powerup();
+      updateHud();
+      syncQuickSaveUI();
+      markDirty();
+      showActionToast(`📂 Loaded World ${lvl.code}`);
+      return true;
+    }
+
+    function syncContinuesUI() {
+      const tc = document.getElementById('tog-continues');
+      if (!tc) return;
+      const on = save.endlessContinues !== false;
+      tc.textContent = on ? 'On (∞)' : 'Off';
+      tc.classList.toggle('on', on);
+    }
+
     function showTitleScreen() {
       game.mode = 'title';
       game.lastResultWon = false;
@@ -6721,6 +7057,7 @@
       hideAllOverlays();
       renderWorldGrid();
       document.getElementById('overlay-title').classList.remove('hidden');
+      syncQuickSaveUI();
       markDirty();
       updateHud();
     }
@@ -6730,10 +7067,12 @@
         game.mode = 'paused'; AudioSys.stopMusic();
         document.getElementById('pause-world-name').textContent = `World ${game.level.code} · ${game.level.name}`;
         document.getElementById('overlay-pause').classList.remove('hidden');
+        syncQuickSaveUI();
         markDirty();
       } else if (!paused && game.mode === 'paused') {
         game.mode = 'playing'; document.getElementById('overlay-pause').classList.add('hidden');
         AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+        syncQuickSaveUI();
         markDirty();
       }
     }
@@ -6743,7 +7082,7 @@
       const btnPrim = document.getElementById('btn-res-primary');
       document.getElementById('res-score').textContent = game.score.toLocaleString();
       document.getElementById('res-coins').textContent = String(game.levelCoins);
-      document.getElementById('res-stars').textContent = won ? ('★'.repeat(stars) + '☆'.repeat(3 - stars)) : '—';
+      document.getElementById('res-stars').textContent = won ? ('★'.repeat(stars) + '☆'.repeat(3 - stars)) : (save.endlessContinues !== false ? '∞' : '—');
       if (won) {
         if (game.worldIdx === WORLD_META.length - 1) {
           document.getElementById('res-title').textContent = 'QUEST COMPLETE!';
@@ -6756,6 +7095,13 @@
           btnPrim.textContent = 'Next World →';
           btnPrim.onclick = () => startLevel(game.worldIdx + 1, false, game.player.power);
         }
+      } else if (save.endlessContinues !== false) {
+        document.getElementById('res-title').textContent = 'CONTINUE?';
+        const cpTag = game.checkpointReached ? ' · From Checkpoint' : '';
+        const cUsed = game.continuesUsed > 0 ? ` · Continues: ${game.continuesUsed}` : '';
+        document.getElementById('res-sub').textContent = `World ${game.level.code} · ${game.level.name}${cpTag}${cUsed} · Endless ∞`;
+        btnPrim.textContent = '▶ Continue (∞)';
+        btnPrim.onclick = () => continueRun();
       } else {
         document.getElementById('res-title').textContent = 'GAME OVER';
         document.getElementById('res-sub').textContent = `World ${game.level.code} · ${game.level.name}`;
@@ -6763,6 +7109,7 @@
         btnPrim.onclick = () => startNewRun(game.worldIdx);
       }
       document.getElementById('overlay-result').classList.remove('hidden');
+      syncQuickSaveUI();
       markDirty();
     }
 
@@ -6820,9 +7167,18 @@
       AudioSys.ensureCtx();
       if (isTouchDevice()) enterLandscapeFullscreen();
       startNewRun(selectedWorldIdx);
+      syncQuickSaveUI();
+    });
+    const btnTitleLoad = document.getElementById('btn-title-load');
+    if (btnTitleLoad) btnTitleLoad.addEventListener('click', () => {
+      AudioSys.ensureCtx();
+      if (isTouchDevice()) enterLandscapeFullscreen();
+      loadQuickState();
     });
     document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreenLandscape);
     document.getElementById('btn-deck-landscape').addEventListener('click', toggleFullscreenLandscape);
+    document.getElementById('btn-deck-save').addEventListener('click', () => { AudioSys.ensureCtx(); saveQuickState(); });
+    document.getElementById('btn-deck-load').addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });
     document.getElementById('btn-deck-restart').addEventListener('click', () => {
       if (game.mode === 'playing' || game.mode === 'paused') startLevel(game.worldIdx, false);
     });
@@ -6832,12 +7188,17 @@
     document.getElementById('btn-resume').addEventListener('click', () => setPaused(false));
     document.getElementById('btn-restart-level').addEventListener('click', () => startLevel(game.worldIdx, false));
     document.getElementById('btn-quit-title').addEventListener('click', showTitleScreen);
+    document.getElementById('btn-pause-save').addEventListener('click', () => { AudioSys.ensureCtx(); saveQuickState(); });
+    document.getElementById('btn-pause-load').addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });
+    document.getElementById('btn-res-load').addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });
     document.getElementById('btn-res-secondary').addEventListener('click', showTitleScreen);
     document.getElementById('btn-audio').addEventListener('click', toggleQuickMute);
 
     const modalSettings = document.getElementById('modal-settings');
     const openSettings = () => {
       if (game.mode === 'playing') setPaused(true);
+      syncQuickSaveUI();
+      syncContinuesUI();
       modalSettings.classList.remove('hidden');
     };
     document.getElementById('btn-settings').addEventListener('click', openSettings);
@@ -6845,6 +7206,14 @@
     if (btnTitleSettings) btnTitleSettings.addEventListener('click', openSettings);
     document.getElementById('btn-close-settings').addEventListener('click', () => modalSettings.classList.add('hidden'));
     modalSettings.addEventListener('click', (e) => { if (e.target === modalSettings) modalSettings.classList.add('hidden'); });
+
+    document.getElementById('btn-settings-save').addEventListener('click', () => { AudioSys.ensureCtx(); saveQuickState(); });
+    document.getElementById('btn-settings-load').addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });
+    document.getElementById('tog-continues').addEventListener('click', () => {
+      save.endlessContinues = !(save.endlessContinues !== false);
+      syncContinuesUI();
+      flushSave();
+    });
 
     document.getElementById('tog-sfx').addEventListener('click', () => { save.sfx = !save.sfx; syncAudioUI(); flushSave(); });
     document.getElementById('tog-music').addEventListener('click', () => {
@@ -6863,8 +7232,9 @@
       updateTouchDeckVisibility(); flushSave();
     });
     document.getElementById('btn-reset-save').addEventListener('click', () => {
-      if (!confirm('Reset all Super Mario scores, stars, and unlocked worlds?')) return;
-      save = defaultSave(); flushSave(); applyTheme(save.theme); syncAudioUI(); updateTouchDeckVisibility();
+      if (!confirm('Reset all Super Mario scores, stars, quick saves, and unlocked worlds?')) return;
+      try { localStorage.removeItem(QUICKSAVE_KEY); } catch {}
+      save = defaultSave(); flushSave(); applyTheme(save.theme); syncAudioUI(); syncContinuesUI(); updateTouchDeckVisibility();
       modalSettings.classList.add('hidden'); showTitleScreen();
     });
 
@@ -6888,6 +7258,7 @@
 
     applyTheme(save.theme);
     syncAudioUI();
+    syncContinuesUI();
     updateTouchDeckVisibility();
     showTitleScreen();
     requestAnimationFrame(frame);
