@@ -991,7 +991,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v32</span>
+          <span class="ver-pill" id="title-version">v33</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 8"></div>
@@ -1100,7 +1100,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v32</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v33</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1171,7 +1171,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v32';
+    const APP_VERSION = 'v33';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -2292,38 +2292,56 @@
         '................',
       ],
       swim1: [
-        '.....RRRRR......',
-        '....RRRRRRRRR...',
+        '.....RRRRRR.....',
+        '....RRRRRRRRRR..',
         '....HHHSSKS.....',
-        '...HSHSSSKSS....',
-        '...HSHHSSSKSS...',
+        '...HSHSSSKSSS...',
+        '...HSHHSSSKSSS..',
         '...HHSSSSHHHH...',
-        '.....SSSSSSS....',
-        '..RRRRBBRRRRSS..',
-        '.SSRRRBBBRRRSS..',
-        '..RRRRBYYBBR....',
-        '....BBBBBBBB....',
-        '...BBBB..BBBB...',
-        '..HHH......HHH..',
-        '..HH........HH..',
+        '.....SSSSSSSS...',
+        '....RRRBRR......',
+        '..RRRRRBBRR.....',
+        '.SSRRRRBYBBR....',
+        '.SS..BBBBBBBB...',
+        '...BBBBBBBB.....',
+        '..HHH..HHHH.....',
+        '..HH....HH......',
         '................',
         '................',
       ],
       swim2: [
-        '.....RRRRR......',
-        '....RRRRRRRRR...',
+        '.....RRRRRR.....',
+        '....RRRRRRRRRR..',
         '....HHHSSKS.....',
-        '...HSHSSSKSS....',
-        '...HSHHSSSKSS...',
-        '...HHSSSSHHHH...',
-        '.....SSSSSSS.SS.',
-        '....RRRBBBRRRSS.',
-        '...RRRRBBBRRR...',
+        '...HSHSSSKSSS...',
+        '...HSHHSSSKSS.SS',
+        '...HHSSSSHHHH.SS',
+        '.....SSSSSSSSRRR',
+        '....RRRBBBRRRRR.',
+        '...RRRRBBBRRRR..',
         '..SSRRBBYYBB....',
-        '..SSBBBBBBBB....',
-        '....BBBB.BBBB...',
-        '...HHHH...HHH...',
-        '...HH...........',
+        '..SS.BBBBBBBB...',
+        '....BBBB..BBB...',
+        '...HHH....HHH...',
+        '..........HH....',
+        '................',
+        '................',
+      ],
+      swim3: [
+        '.....RRRRRR.....',
+        '....RRRRRRRRRR..',
+        '....HHHSSKS.....',
+        '...HSHSSSKSSS...',
+        '...HSHHSSSKSSS..',
+        '...HHSSSSHHHH...',
+        '.....SSSSSSSS...',
+        '.SSRRRRBBRRRRSS.',
+        '.SSRRRRBBBRRRSS.',
+        '...RRRRBYYBBR...',
+        '....BBBBBBBB....',
+        '..BBBB....BBBB..',
+        '.HHH........HHH.',
+        '.HH..........HH.',
         '................',
         '................',
       ],
@@ -2541,21 +2559,21 @@
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
         '.....SSSSSSSSS..',
-        '....RRRRBBRRRRSS',
-        '..RRRRRRBBBRRRSS',
-        '.SSRRRRRBBBRRRSS',
-        '.SSRRRRBYYBBRR..',
-        '...RRRRBYYBBR...',
+        '....RRRRBBRR....',
+        '...RRRRRBBRRR...',
+        '..RRRRRRBBBRR...',
+        '.SSRRRRBYYBBR...',
+        '.SSSRRRBBBBBR...',
+        '..SS..BBBBBBBB..',
+        '.....BBBBBBBB...',
         '....BBBBBBBB....',
-        '....BBBBBBBB....',
-        '....BBBBBBBB....',
-        '...BBBB..BBBB...',
-        '...BBBB..BBBB...',
-        '..BBBB....BBBB..',
-        '..HHHH....HHHH..',
-        '..HHHH....HHHH..',
-        '.HHH........HHH.',
-        '.HH..........HH.',
+        '...BBBBBBBB.....',
+        '...BBBB..BBB....',
+        '..BBBB....BBB...',
+        '..HHHH...HHHH...',
+        '.HHHH.....HHH...',
+        '.HHH......HH....',
+        '.HH.............',
       ],
       swim2: [
         '.....RRRRRR.....',
@@ -2565,24 +2583,51 @@
         '....HHHHSSKS....',
         '...HHSHSSSKSS...',
         '...HHSHHSSSKSS..',
+        '...HHSHHSSSKSS.S',
+        '...HHHSSSSHHHHSS',
+        '.....SSSSSSSSSSS',
+        '....RRRRBBBRRRRR',
+        '...RRRRRBBBRRRR.',
+        '..SSRRRRBBBRRR..',
+        '.SSSRRRBYYBBR...',
+        '..SS..BBBBBBB...',
+        '.....BBBBBBBBB..',
+        '....BBBBBBBBBB..',
+        '....BBBB..BBBB..',
+        '...BBBB....BBBB.',
+        '...HHHH....BBBB.',
+        '..HHHH.....HHHH.',
+        '..HHH......HHHH.',
+        '...........HHH..',
+        '...........HH...',
+        '................',
+      ],
+      swim3: [
+        '.....RRRRRR.....',
+        '....RRRRRRRR....',
+        '...RRRRRRRRRRR..',
+        '...RRRRRRRRRRR..',
+        '....HHHHSSKS....',
+        '...HHSHSSSKSS...',
+        '...HHSHHSSSKSS..',
         '...HHSHHSSSKSS..',
         '...HHHSSSSHHHH..',
-        '.....SSSSSSSSSS.',
-        '....RRRRBBBRRRSS',
-        '...RRRRRBBBRRRSS',
-        '..RRRRRRBBBRRR..',
-        '.SSRRRRBYYBBR...',
-        '.SSRRRRBYYBBR...',
+        '.....SSSSSSSSS..',
+        '.SSRRRRBBRRRRSS.',
+        'SSSRRRRRBBBRRRSS',
+        '.SSRRRRRBBBRRRSS',
+        '...RRRRBYYBBRR..',
         '....BBBBBBBB....',
         '....BBBBBBBB....',
-        '....BBBBBBBB....',
-        '....BBBBBBBB....',
-        '...BBBB..BBBB...',
-        '...BBBB..BBBB...',
-        '...HHHH..HHHH...',
-        '..HHHH....HHHH..',
-        '..HHH......HHH..',
-        '..HH............',
+        '...BBBBBBBBBB...',
+        '..BBBB....BBBB..',
+        '..BBBB....BBBB..',
+        '.BBBB......BBBB.',
+        '.HHHH......HHHH.',
+        '.HHHH......HHHH.',
+        'HHHH........HHHH',
+        'HHH..........HHH',
+        'HH............HH',
       ],
     };
     // Trim trailing empty rows so every sprite's last row sits flush on the hitbox floor
@@ -4854,7 +4899,7 @@
     const createPlayer = (x, y, power = 0) => ({
       x, y, vx: 0, vy: 0, w: 12, h: power > 0 ? 24 : 14, facing: 1, power,
       onGround: false, coyoteTimer: 0, invulnTimer: 0, growTimer: 0, starTimer: 0, ducking: false,
-      climbingVine: null, animTimer: 0, swimAnimTimer: 0, skidding: false, stompCombo: 0, fireCooldown: 0,
+      climbingVine: null, animTimer: 0, swimAnimTimer: 0, bubbleTimer: 0.9, skidding: false, stompCombo: 0, fireCooldown: 0,
     });
 
     function addScore(pts, x, y, label = null) {
@@ -5175,7 +5220,14 @@
       }
 
       for (let i = game.bumps.length - 1; i >= 0; i--) { game.bumps[i].timer -= dt; if (game.bumps[i].timer <= 0) game.bumps.splice(i, 1); }
-      for (let i = game.particles.length - 1; i >= 0; i--) { const pt = game.particles[i]; pt.life -= dt; pt.vy += (pt.grav || 0) * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; if (pt.life <= 0) game.particles.splice(i, 1); }
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const pt = game.particles[i];
+        pt.life -= dt;
+        pt.vy += (pt.grav || 0) * dt;
+        pt.x += pt.vx * dt + (pt.bubble ? Math.sin(game.tick * 7 + (pt.wobble || 0)) * 9 * dt : 0);
+        pt.y += pt.vy * dt;
+        if (pt.life <= 0 || (pt.bubble && pt.y < 14)) game.particles.splice(i, 1);
+      }
       for (let i = game.popups.length - 1; i >= 0; i--) { const pp = game.popups[i]; pp.timer -= dt; pp.y += pp.vy * dt; if (pp.timer <= 0) game.popups.splice(i, 1); }
 
       if (game.mode === 'dying') {
@@ -5709,9 +5761,14 @@
           p.vy = -126;
           p.onGround = false;
           jumpBufferTimer = 0;
-          p.swimAnimTimer = 0.24;
+          p.swimAnimTimer = 0.34;
           AudioSys.sfx.swim();
-          game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 8, vy: -34, size: 3, color: 'rgba(224,242,254,0.88)', life: 0.55, grav: -18 });
+          game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 5, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
+        }
+        p.bubbleTimer = (p.bubbleTimer === undefined ? 0.9 : p.bubbleTimer) - dt;
+        if (p.bubbleTimer <= 0) {
+          p.bubbleTimer = 1.1 + Math.random() * 0.7;
+          game.particles.push({ x: p.x + (p.facing > 0 ? 10 : 2), y: p.y + 5, vx: 0, vy: -26, size: 3, color: '#BAE6FD', life: 1.05, grav: -8, bubble: true, wobble: Math.random() * 6 });
         }
         p.vy = Math.min(92, p.vy + 145 * dt);
         if (!game.inBonusRoom && game.level.whirlpools) {
@@ -6904,6 +6961,84 @@
       '....KKKKKKKK....',
     ];
 
+    // Authentic 1985 NES Underwater Kelp/Seaweed Vines (16x16 seamless swaying segments!)
+    const SPR_KELP_TOP = [
+      '.......KK.......',
+      '......KLLK......',
+      '......KLGK......',
+      '.....KLLGGK.....',
+      '..KK.KLGGDK.....',
+      '.KLLKKLGGDK.KK..',
+      '.KLGGKGGDKKLLK..',
+      '..KGGKGGDKLGGK..',
+      '...KKKGGDKGGK...',
+      '....KLGGDKKK....',
+      '...KLLGGDK......',
+      '..KLGGGDDK..KK..',
+      '..KGGDKGGKKLLK..',
+      '...KK.KGGKLGGK..',
+      '......KGGDKKK...',
+      '......KGDK......',
+    ];
+    const SPR_KELP_SEG_A = [
+      '......KGDK......',
+      '.....KLGGDK.....',
+      '..KK.KLGGDK.....',
+      '.KLLKKGGDK..KK..',
+      '.KLGGKGGDKKLLK..',
+      '..KGGKGDKKLGGK..',
+      '...KKKGDK.KGGK..',
+      '.....KGDK..KK...',
+      '.....KLGDK......',
+      '....KLLGGDK.....',
+      '.KK.KLGGDK..KK..',
+      'KLLKKGGDKKKLLK..',
+      'KLGGKGGDK.KLGK..',
+      '.KGGKGDK...KK...',
+      '..KKKGDK........',
+      '......KGDK......',
+    ];
+    const SPR_KELP_SEG_B = [
+      '......KGDK......',
+      '......KLGDK.....',
+      '.....KLGGDK.KK..',
+      '..KK..KGGKKLLK..',
+      '.KLLKKKGGKLGGK..',
+      '.KLGGKKGDKGGK...',
+      '..KGGK.KGDKK....',
+      '...KK..KGDK.....',
+      '......KLGDK.....',
+      '.....KLGGDK.....',
+      '..KK..KLGGDK.KK.',
+      '.KLLKKKGGDKKLLK.',
+      '.KLGK.KGGDKLGGK.',
+      '..KK...KGDKGGK..',
+      '.......KGDKKK...',
+      '......KGDK......',
+    ];
+    const PAL_KELP = { K: '#002810', D: '#00682C', G: '#00A844', L: '#78F058' };
+
+    // Authentic 1985 NES Underwater Pink Coral Reef Pillar Block (16x16)
+    const SPR_CORAL_TILE = [
+      '.KKKK..KKKKK.KK.',
+      'KHCCCKKHCCCKKHCK',
+      'KHCCCKKHCCCKKHCK',
+      'KCCDDKKCCDDKKCDK',
+      '.KKKKKHCCCCKKKK.',
+      'KKHCCKHCCCCKHCCK',
+      'KHCCCKKCDDDKHCCK',
+      'KCCDDKKCCCCKCCDK',
+      'KCCDDKKCDDDKKDDK',
+      '.KKKKKKCCCCKKKK.',
+      'KHCCCKKHCCCKKHCK',
+      'KHCCCKKHCCCKKHCK',
+      'KCCDDKKCCDDKKCDK',
+      'KDDDDKKDDDDKKDDK',
+      '.KKKK..KKKK..KK.',
+      'KDDKKDDKKDDKKDDK',
+    ];
+    const PAL_CORAL = { K: '#000000', D: '#8C1844', C: '#E04878', H: '#FFA8C8' };
+
     function getNesHillCanvas(big, mode = 'day') {
       const key = (big ? 'nes_hill_big' : 'nes_hill_sm') + '_' + mode;
       let c = SPRITE_CACHE.get(key);
@@ -7401,6 +7536,17 @@
         if (pt.coinPop) {
           const cf = [0, 1, 2, 1][Math.floor(game.tick * 22) % 4];
           drawMatrix('cpop_' + cf, SPR_COIN[cf], { K: '#000000', Y: '#FCBC3C', H: '#FFF8B8', O: '#C84C0C' }, px - 6, py - 7);
+        } else if (pt.bubble) {
+          // Crisp 1985 NES hollow-ring underwater air bubble with bright specular highlight
+          const r = pt.size >= 4 ? 2 : 1;
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(px - r, py - r, r * 2 + 1, 1);
+          ctx.fillRect(px - r, py + r, r * 2 + 1, 1);
+          ctx.fillRect(px - r, py - r, 1, r * 2 + 1);
+          ctx.fillRect(px + r, py - r, 1, r * 2 + 1);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(px - r + 1, py - r, 1, 1);
+          ctx.fillRect(px - r, py - r + 1, 1, 1);
         } else {
           ctx.fillStyle = pt.color; ctx.fillRect(px - pt.size / 2, py - pt.size / 2, pt.size, pt.size);
         }
@@ -7443,44 +7589,77 @@
       // Underground & Bonus Rooms: authentic pure stark NES black void!
       if (theme === 'underground') return;
 
-      // Underwater Reef (2-2): authentic 1985 NES ocean blue with top waves, green coral/kelp & rising bubbles!
+      // Underwater Reef (2-2, 7-2, 5-2/6-2 water bonus & 8-4 flooded castle): authentic 1985 NES ocean blue with scalloped waves, swaying kelp vines & hollow bubbles!
       if (theme === 'underwater') {
-        // Animated cyan-blue ocean surface wave strip along top (y = 0..14)
-        const waveShift = Math.floor(game.tick * 14) % 16;
-        ctx.fillStyle = '#0018A8'; ctx.fillRect(0, 0, VIEW_W, 10);
-        for (let wx = -16; wx < VIEW_W + 16; wx += 16) {
-          const sx = wx - waveShift;
-          ctx.fillStyle = '#3CBCFC'; ctx.fillRect(sx, 8, 10, 3);
-          ctx.fillStyle = '#A8E8FF'; ctx.fillRect(sx + 2, 7, 6, 2);
-          ctx.fillStyle = '#2038EC'; ctx.fillRect(sx + 10, 10, 6, 3);
-        }
-        // World-anchored green coral/kelp silhouettes & seafloor bubbles
-        const groundY = 12 * TILE;
-        const firstCol = Math.max(0, Math.floor(camX / (TILE * 6)) * 6);
-        for (let c = firstCol; c < firstCol + 36; c += 6) {
-          if (c >= area.width || !isSolidTile(area.grid[12][c])) continue;
-          const kx = Math.floor(c * TILE - camX + 6);
-          if (kx < -24 || kx > VIEW_W + 24) continue;
-          const sway = Math.round(Math.sin(game.tick * 2.4 + c * 0.7) * 1.5);
-          const tall = (c % 12 === 0) ? 3 : 2;
-          for (let seg = 0; seg < tall; seg++) {
-            const sy = groundY - (seg + 1) * 14;
-            const ox = seg > 0 ? sway : 0;
-            ctx.fillStyle = '#004820';
-            ctx.fillRect(kx + ox - 2, sy + 2, 12, 12);
-            ctx.fillStyle = '#009038';
-            ctx.fillRect(kx + ox - 1, sy + 1, 10, 12);
-            ctx.fillStyle = '#58D854';
-            ctx.fillRect(kx + ox, sy + 2, 4, 4);
-            ctx.fillRect(kx + ox + 4, sy + 7, 4, 4);
+        const isWaterCastle = !!(area && area.isWaterCastle);
+        if (!isWaterCastle) {
+          // Animated 1985 NES scalloped ocean surface wave strip along top (y = 0..14)
+          const waveShift = Math.floor(game.tick * 14) % 16;
+          ctx.fillStyle = '#001488'; ctx.fillRect(0, 0, VIEW_W, 8);
+          ctx.fillStyle = '#0C24B8'; ctx.fillRect(0, 8, VIEW_W, 4);
+          for (let wx = -16; wx < VIEW_W + 16; wx += 16) {
+            const sx = wx - waveShift;
+            ctx.fillStyle = '#2498F8';
+            ctx.fillRect(sx, 7, 12, 3);
+            ctx.fillRect(sx + 2, 6, 8, 2);
+            ctx.fillStyle = '#88E0FF';
+            ctx.fillRect(sx + 2, 6, 7, 2);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(sx + 3, 6, 4, 1);
+            ctx.fillStyle = '#2038EC';
+            ctx.fillRect(sx + 11, 9, 5, 3);
           }
-          // Gentle rising translucent air bubble column
-          const bubY = groundY - 12 - ((Math.floor(game.tick * 24 + c * 19)) % (groundY - 24));
-          const bubX = kx + 4 + Math.round(Math.sin(game.tick * 3 + c) * 3);
-          ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
-          ctx.fillRect(bubX, bubY, 3, 3);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(bubX, bubY, 1, 1);
+          // World-anchored pixel-art swaying seaweed/kelp vines & hollow seafloor bubbles!
+          const groundY = 12 * TILE;
+          const firstCol = Math.max(0, Math.floor(camX / (TILE * 5)) * 5);
+          const swayPhase = Math.floor(game.tick * 2.2) % 2;
+          for (let c = firstCol; c < firstCol + 35; c += 5) {
+            if (c >= area.width || !isSolidTile(area.grid[12][c])) continue;
+            // Don't draw kelp directly behind a solid coral pillar or brick block at row 11
+            if (isSolidTile(area.grid[11][c])) continue;
+            const kx = Math.floor(c * TILE - camX);
+            if (kx < -20 || kx > VIEW_W + 20) continue;
+            const tall = (c % 15 === 0) ? 4 : ((c % 10 === 0) ? 3 : 2);
+            const flipBase = (c % 10 === 0);
+            for (let seg = 0; seg < tall; seg++) {
+              const sy = groundY - (seg + 1) * TILE;
+              const isTop = seg === tall - 1;
+              const alt = ((swayPhase + seg + (c % 2)) % 2) === 0;
+              if (isTop) {
+                drawMatrix('kelp_top', SPR_KELP_TOP, PAL_KELP, kx, sy, alt ? flipBase : !flipBase, false);
+              } else {
+                const spr = alt ? SPR_KELP_SEG_A : SPR_KELP_SEG_B;
+                drawMatrix(alt ? 'kelp_seg_a' : 'kelp_seg_b', spr, PAL_KELP, kx, sy, flipBase, false);
+              }
+            }
+            // Gentle rising hollow-ring seafloor air bubble
+            if (c % 10 === 0) {
+              const bubY = groundY - 12 - ((Math.floor(game.tick * 22 + c * 19)) % (groundY - 28));
+              const bubX = kx + 7 + Math.round(Math.sin(game.tick * 2.8 + c) * 3);
+              ctx.fillStyle = '#38BDF8';
+              ctx.fillRect(bubX - 1, bubY - 1, 4, 1);
+              ctx.fillRect(bubX - 1, bubY + 2, 4, 1);
+              ctx.fillRect(bubX - 1, bubY - 1, 1, 4);
+              ctx.fillRect(bubX + 2, bubY - 1, 1, 4);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(bubX, bubY, 1, 1);
+            }
+          }
+        } else {
+          // World 8-4 Flooded Castle: subtle deep-water stone arch windows + rising ambient bubbles
+          const firstCol = Math.floor(camX / (TILE * 8)) * 8;
+          for (let c = firstCol; c < firstCol + 40; c += 8) {
+            const wx = Math.floor(c * TILE - camX + 24);
+            if (wx < -32 || wx > VIEW_W + 32) continue;
+            ctx.fillStyle = 'rgba(0, 12, 72, 0.55)';
+            ctx.fillRect(wx + 2, 42, 12, 18);
+            ctx.fillRect(wx + 4, 40, 8, 2);
+            const bubY = 12 * TILE - 14 - ((Math.floor(game.tick * 20 + c * 17)) % 140);
+            const bubX = wx + 7 + Math.round(Math.sin(game.tick * 2.5 + c) * 2);
+            ctx.fillStyle = '#7DD3FC';
+            ctx.fillRect(bubX, bubY, 3, 1); ctx.fillRect(bubX, bubY + 2, 3, 1);
+            ctx.fillRect(bubX, bubY, 1, 3); ctx.fillRect(bubX + 2, bubY, 1, 3);
+          }
         }
         return;
       }
@@ -7691,6 +7870,23 @@
         return;
       }
       if (ch === 'X') {
+        if (theme === 'underwater') {
+          if (area && area.isWaterCastle) {
+            const spr = getCachedTile('tX_water_castle', (g) => {
+              g.fillStyle = '#182034'; g.fillRect(0, 0, TILE, TILE);
+              g.fillStyle = '#7888A0';
+              g.fillRect(1, 1, 7, 6); g.fillRect(9, 1, 6, 6);
+              g.fillRect(1, 9, 3, 6); g.fillRect(5, 9, 7, 6); g.fillRect(13, 9, 2, 6);
+              g.fillStyle = '#C8D4E8';
+              g.fillRect(1, 1, 6, 1); g.fillRect(9, 1, 5, 1);
+              g.fillRect(1, 9, 2, 1); g.fillRect(5, 9, 6, 1);
+            });
+            ctx.drawImage(spr, x, y);
+            return;
+          }
+          drawMatrix('tX_coral', SPR_CORAL_TILE, PAL_CORAL, x, y);
+          return;
+        }
         const spr = getCachedTile('tX_' + theme, (g) => {
           g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
           g.fillStyle = pal.stone; g.fillRect(1, 1, TILE - 2, TILE - 2);
@@ -8252,12 +8448,19 @@
 
       const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
       const onClimb = !!p.climbingVine || (game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1));
+      const swimFrame = () => {
+        if (p.swimAnimTimer > 0.22) return 'swim2';      // Reach forward & tuck knees
+        if (p.swimAnimTimer > 0.10) return 'swim3';      // Power wide breaststroke kick
+        if (p.swimAnimTimer > 0) return 'swim1';         // Streamlined follow-through glide
+        if (Math.abs(p.vx) > 18) return ['swim1', 'swim2', 'swim3', 'swim1'][Math.floor(game.tick * 6.5) % 4];
+        return (Math.floor(game.tick * 4) % 2 === 0) ? 'swim1' : 'swim2';
+      };
 
       if (showSmall) {
         let frame = 'idle';
         if (game.mode === 'dying') frame = 'die';
         else if (onClimb) frame = 'climb';
-        else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'swim2' : 'swim1') : 'jump';
+        else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
         const rows = MARIO_SMALL[frame];
@@ -8267,7 +8470,7 @@
         let frame = 'idle';
         if (onClimb) frame = 'climb';
         else if (p.ducking) frame = 'duck';
-        else if (!p.onGround) frame = underwater ? (p.swimAnimTimer > 0 || step === 0 ? 'swim2' : 'swim1') : 'jump';
+        else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
         else if (p.skidding) frame = 'skid';
         else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
         const rows = MARIO_BIG[frame];
