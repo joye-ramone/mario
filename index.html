@@ -991,7 +991,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v28</span>
+          <span class="ver-pill" id="title-version">v29</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 8"></div>
@@ -1100,7 +1100,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v28</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v29</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1171,7 +1171,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v28';
+    const APP_VERSION = 'v29';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -3445,7 +3445,7 @@
         const axeCol = bridgeCol + bridgeW;
         rect(g, axeCol, 10, 4, 4, 'X');
         ground(g, axeCol + 4, W - 1, 'X');
-        axePos = { x: (axeCol + 1) * 16 + 2, y: 8 * 16 + 2 };
+        axePos = { x: (axeCol + 1) * 16 + 2, y: 9 * 16 };
         rescueNpc = npc;
       };
       const addUnderwaterExit = (g, W, col) => {
@@ -4799,6 +4799,12 @@
             state: 'drift', timer: 0.7 + Math.random() * 0.6, dead: false, flipped: false, active: false
           };
         }
+        if (e.type === 'spiny') {
+          return {
+            type: 'spiny', x: e.x, y: e.y, w: 14, h: 14,
+            vx: -34 * sm, vy: 0, onGround: false, dead: false, flipped: false, active: false
+          };
+        }
         if (e.type === 'koopa') {
           return {
             type: 'koopa', color: e.color || 'green', x: e.x, y: e.y, w: 14, h: 20,
@@ -4819,7 +4825,7 @@
         });
       });
 
-      lvl.platforms.forEach((pl) => { pl.prevX = pl.x; pl.prevY = pl.y; });
+      lvl.platforms.forEach((pl) => { pl.prevX = pl.x; pl.prevY = pl.y; if (pl.startY === undefined) pl.startY = pl.y; });
       lvl.pulleys.forEach((pu) => { pu.prevYA = pu.yA; pu.prevYB = pu.yB; pu.rider = null; });
 
       hideAllOverlays();
@@ -5001,8 +5007,19 @@
           pl.prevX = pl.x; pl.prevY = pl.y;
           if (pl.kind === 'fall') {
             if (pl.triggered) {
-              pl.vy = Math.min(265, (pl.vy || 0) + 460 * dt);
-              pl.y += pl.vy * dt;
+              if (pl.y <= VIEW_H + 48) {
+                pl.vy = Math.min(265, (pl.vy || 0) + 460 * dt);
+                pl.y += pl.vy * dt;
+                pl.respawnTimer = 2.2;
+              } else {
+                pl.respawnTimer = (pl.respawnTimer ?? 2.2) - dt;
+                if (pl.respawnTimer <= 0 && pl.startY !== undefined) {
+                  pl.y = pl.startY;
+                  pl.prevY = pl.startY;
+                  pl.vy = 0;
+                  pl.triggered = false;
+                }
+              }
             }
           } else if (pl.axis === 'x') {
             pl.x += pl.speed * pl.dir * dt;
@@ -6044,12 +6061,14 @@
           return;
         }
       }
-      if (lvl.axePos && aabbRect(p, lvl.axePos.x, lvl.axePos.y, 14, 16)) {
+      if (lvl.axePos && aabbRect(p, lvl.axePos.x - 2, lvl.axePos.y - 6, 18, 22)) {
         if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
         game.mode = 'axe_anim'; game.axeTimer = 0; game.axeClearPlayed = false; game.axeGoalReached = false; game.rescueShown = false;
         const axeCol = Math.floor(lvl.axePos.x / TILE);
         game.bridgeCollapseCol = axeCol - 2;
-        game.bridgeStartCol = axeCol - 19;
+        let bStart = game.bridgeCollapseCol;
+        while (bStart > 0 && getTile(bStart - 1, 10) === 'T') bStart--;
+        game.bridgeStartCol = bStart;
         p.vx = 0; p.vy = 0; game.bossFlames = []; game.hammers = [];
         AudioSys.stopMusic(); AudioSys.sfx.bossCollapse(); game.shakeTimer = 0.45; lvl.axePos = null;
       }
@@ -7724,11 +7743,11 @@
           } else if (ut === 'koopa') {
             drawMatrix('koopa_unmask', SPR_KOOPA_1, { G: '#00B800', L: '#80E840', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', O: '#E88818', K: '#000000' }, x + 4, y + 3, false, true);
           } else if (ut === 'buzzy') {
-            drawMatrix('buzzy_unmask', SPR_BUZZY_1, { D: '#172554', B: '#1E3A8A', L: '#60A5FA', W: '#FFFFFF', S: '#FCBC74', K: '#000000' }, x + 4, y + 6, false, true);
+            drawMatrix('buzzy_unmask', SPR_BUZZY_1, { K: '#000000', B: '#172554', L: '#60A5FA', W: '#FFFFFF', T: '#FCBC74' }, x + 4, y + 6, false, true);
           } else if (ut === 'spiny') {
-            drawMatrix('spiny_unmask', SPR_SPINY_1, { R: '#E52521', O: '#FC7400', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x + 4, y + 6, false, true);
+            drawMatrix('spiny_unmask', SPR_SPINY_1, { K: '#000000', R: '#E52521', W: '#FFFFFF', T: '#FCBC74' }, x + 4, y + 6, false, true);
           } else if (ut === 'lakitu') {
-            drawMatrix('lakitu_unmask', SPR_LAKITU_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', L: '#CBD5E1', Y: '#FCBC3C', K: '#000000' }, x + 4, y + 2, false, true);
+            drawMatrix('lakitu_unmask', SPR_LAKITU, { K: '#000000', G: '#00A800', Y: '#FCBC3C', W: '#FFFFFF', S: '#93C5FD' }, x + 4, y + 2, false, true);
           } else if (ut === 'blooper') {
             drawMatrix('blooper_unmask', SPR_BLOOPER_1, { K: '#000000', W: '#FFFFFF' }, x + 4, y + 2, false, true);
           } else {
@@ -8116,10 +8135,12 @@
         return false;
       }
       const lvl = buildLevel(snap.worldIdx);
-      if (Array.isArray(snap.levelGrid) && snap.levelGrid.length === lvl.grid.length) {
+      const origPlatforms = lvl.platforms.map((pl) => ({ ...pl }));
+      const sameLayout = !snap.worldCode || snap.worldCode === lvl.code;
+      if (sameLayout && Array.isArray(snap.levelGrid) && snap.levelGrid.length === lvl.grid.length && snap.levelGrid[0] && snap.levelGrid[0].length === lvl.width) {
         lvl.grid = snap.levelGrid.map((row) => row.split(''));
       }
-      if (snap.levelRuntime) {
+      if (sameLayout && snap.levelRuntime) {
         if (Array.isArray(snap.levelRuntime.platforms)) lvl.platforms = snap.levelRuntime.platforms;
         if (Array.isArray(snap.levelRuntime.pulleys)) lvl.pulleys = snap.levelRuntime.pulleys;
         if (Array.isArray(snap.levelRuntime.fireBars)) lvl.fireBars = snap.levelRuntime.fireBars;
@@ -8128,7 +8149,14 @@
         if (Array.isArray(snap.levelRuntime.springs)) lvl.springs = snap.levelRuntime.springs;
         if (Array.isArray(snap.levelRuntime.mazeSections)) lvl.mazeSections = snap.levelRuntime.mazeSections;
       }
+      lvl.platforms.forEach((pl, idx) => {
+        if (pl.startY === undefined) pl.startY = (origPlatforms[idx] ? origPlatforms[idx].y : pl.y);
+        if (pl.kind === 'fall' && pl.y > VIEW_H) { pl.y = pl.startY; pl.vy = 0; pl.triggered = false; }
+        pl.prevX = pl.x; pl.prevY = pl.y;
+      });
+      lvl.pulleys.forEach((pu) => { pu.prevYA = pu.yA; pu.prevYB = pu.yB; pu.rider = null; });
       selectedWorldIdx = snap.worldIdx;
+      selectedWorldGroup = Math.floor(snap.worldIdx / 4);
       game.worldIdx = snap.worldIdx;
       game.loopCount = snap.loopCount || 0;
       game.continuesUsed = snap.continuesUsed || 0;
