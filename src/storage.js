@@ -190,7 +190,7 @@ export function loadQuickState() {
   game.hurryTriggered = !!snap.hurryTriggered;
   game.cheepSpawnTimer = snap.cheepSpawnTimer ?? 1.5;
   game.bulletStormTimer = snap.bulletStormTimer ?? 2.2;
-  game.bowserApproachTimer = snap.bowserApproachTimer ?? 2.6;
+  game.bowserApproachTimer = snap.bowserApproachTimer ?? 4.2;
   game.timeTallyTimer = 0;
   game.timeTallyTotal = 0;
   game.lakituRespawnTimer = 0;

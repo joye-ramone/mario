@@ -363,7 +363,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   game.hurryTriggered = false;
   game.cheepSpawnTimer = 1.4;
   game.bulletStormTimer = 2.0;
-  game.bowserApproachTimer = 2.4;
+  game.bowserApproachTimer = 4.2;
   game.timeTallyTimer = 0;
   game.timeTallyTotal = 0;
   game.lakituRespawnTimer = 0;
@@ -864,16 +864,17 @@ export function update(dt) {
         });
       }
     }
-    // Worlds 2-4 & 3-4: Classic NES Off-Screen Bowser Fire Breath approaching before the bridge!
-    if (game.level.bowserFireApproach && game.player.x > 58 * TILE && game.player.x < (game.level.width - 52) * TILE) {
+    // Classic NES Off-Screen Bowser Fire Breath: only during the final approach before Bowser's bridge, max 1 flame at a time!
+    const approachStartX = Math.max(92 * TILE, (game.level.width - 96) * TILE);
+    if (game.level.bowserFireApproach && game.player.x > approachStartX && game.player.x < (game.level.width - 48) * TILE) {
       game.bowserApproachTimer -= dt;
-      if (game.bowserApproachTimer <= 0) {
-        game.bowserApproachTimer = Math.max(1.75, 2.85 - game.loopCount * 0.25) + Math.random() * 1.1;
+      if (game.bowserApproachTimer <= 0 && game.bossFlames.length === 0) {
+        game.bowserApproachTimer = Math.max(3.6, 5.2 - game.loopCount * 0.35) + Math.random() * 1.8;
         AudioSys.sfx.bowserFire();
         const fy = Math.max(3.5 * TILE, Math.min(10.5 * TILE, game.player.y + (Math.random() < 0.5 ? 0 : 12)));
         game.bossFlames.push({
           x: game.camX + viewport.w + 8, y: fy, w: 16, h: 8,
-          vx: -(112 + game.loopCount * 14), life: 4.2
+          vx: -(96 + game.loopCount * 12), life: 4.2
         });
       }
     }

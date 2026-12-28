@@ -78,7 +78,7 @@ export const game = {
   level: null, mainLevel: null, inBonusRoom: false, bonusRoom: null,
   score: 0, levelStartScore: 0, coins: 0, levelCoins: 0, lives: 3, timeLeft: 400,
   camX: 0, tick: 0, shakeTimer: 0, introTimer: 0, hurryTriggered: false, cheepSpawnTimer: 1.5,
-  bulletStormTimer: 2.2, bowserApproachTimer: 2.6, timeTallyTimer: 0, timeTallyTotal: 0,
+  bulletStormTimer: 2.2, bowserApproachTimer: 4.2, timeTallyTimer: 0, timeTallyTotal: 0,
   lakituRespawnTimer: 0,
   checkpointReached: false, lostLifeInLevel: false, topFlagHit: false, rescueShown: false, lastResultWon: false,
   player: null, enemies: [], items: [], fireballs: [], bossFlames: [], bullets: [], hammers: [],
