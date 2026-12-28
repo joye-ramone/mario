@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v39</span>
+          <span class="ver-pill" id="title-version">v40</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1204,7 +1204,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v39</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v40</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1275,7 +1275,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v39';
+    const APP_VERSION = 'v40';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -8287,8 +8287,29 @@
       ctx.save();
       if (game.shakeTimer > 0) { const m = game.shakeTimer * 18; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
 
-      // Authentic flat NES sky/void fill
-      ctx.fillStyle = pal.sky;
+      // Atmospheric 16-bit-infused NES sky/void gradients per biome (cached per theme key)
+      const isWC = theme === 'underwater' && !!(area && area.isWaterCastle);
+      const skyG = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+      if (theme === 'overworld') {
+        skyG.addColorStop(0, '#4680F2'); skyG.addColorStop(0.62, '#6BA8FF'); skyG.addColorStop(1, '#B4DCFF');
+      } else if (theme === 'sky' || theme === 'mushroom') {
+        skyG.addColorStop(0, '#3874EC'); skyG.addColorStop(0.58, '#6EAFFF'); skyG.addColorStop(1, '#CEE9FF');
+      } else if (theme === 'cloud') {
+        skyG.addColorStop(0, '#306CE8'); skyG.addColorStop(0.55, '#68B2FF'); skyG.addColorStop(0.88, '#D8F0FF'); skyG.addColorStop(1, '#FFF7D8');
+      } else if (theme === 'snow') {
+        skyG.addColorStop(0, '#3660A8'); skyG.addColorStop(0.54, '#76ACE0'); skyG.addColorStop(1, '#D8EEFF');
+      } else if (theme === 'night') {
+        skyG.addColorStop(0, '#040716'); skyG.addColorStop(0.58, '#0C193E'); skyG.addColorStop(1, '#1A3468');
+      } else if (isWC) {
+        skyG.addColorStop(0, '#0B1E4E'); skyG.addColorStop(0.55, '#071538'); skyG.addColorStop(1, '#040B22');
+      } else if (theme === 'underwater') {
+        skyG.addColorStop(0, '#1E64EE'); skyG.addColorStop(0.52, '#1238B4'); skyG.addColorStop(1, '#071A64');
+      } else if (theme === 'underground') {
+        skyG.addColorStop(0, '#040A12'); skyG.addColorStop(0.55, '#081826'); skyG.addColorStop(1, '#040C14');
+      } else {
+        skyG.addColorStop(0, pal.sky); skyG.addColorStop(1, pal.sky);
+      }
+      ctx.fillStyle = skyG;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
       const camX = Math.floor(game.camX);
@@ -8750,14 +8771,116 @@
     }
 
     function drawScenery(theme, area, camX) {
-      // Underground & Bonus Rooms: authentic pure stark NES black void!
-      if (theme === 'underground') return;
+      // Underground & Coin Bonus Rooms: atmospheric dark-teal subterranean cavern with rock walls, stalactites, distant arches & crystal glints!
+      if (theme === 'underground') {
+        // 1. Subtle recessed dark-teal cavern stone courses (0.3x parallax)
+        const bgOff = Math.floor(camX * 0.3);
+        const courseH = 16, blockW = 28;
+        ctx.fillStyle = '#091824';
+        ctx.fillRect(0, 24, VIEW_W, 184);
+        ctx.fillStyle = '#040C14';
+        for (let row = 0; row < 12; row++) {
+          const ry = 24 + row * courseH;
+          ctx.fillRect(0, ry, VIEW_W, 1);
+          const stag = (row % 2) * 14;
+          const startX = -((bgOff + stag) % blockW);
+          for (let bx = startX; bx < VIEW_W; bx += blockW) {
+            ctx.fillRect(bx, ry, 1, courseH);
+            if (((Math.floor((bx + bgOff + stag) / blockW) + row * 5) & 3) === 0) {
+              ctx.fillStyle = '#06121C';
+              ctx.fillRect(bx + 1, ry + 1, blockW - 1, courseH - 1);
+              ctx.fillStyle = '#040C14';
+            }
+          }
+        }
+        // 2. Distant subterranean arched rock pillars & hanging stalactites (0.48x parallax)
+        const pCam = Math.floor(camX * 0.48);
+        const bayW = 112;
+        const firstBay = Math.floor((pCam - 64) / bayW);
+        const lastBay = Math.ceil((pCam + VIEW_W + 64) / bayW);
+        for (let b = firstBay; b <= lastBay; b++) {
+          const px = b * bayW - pCam;
+          // Recessed teal rock support column
+          ctx.fillStyle = '#050F18'; ctx.fillRect(px - 1, 24, 20, 184);
+          ctx.fillStyle = '#0E2434'; ctx.fillRect(px, 24, 18, 184);
+          ctx.fillStyle = '#173A52'; ctx.fillRect(px + 1, 24, 3, 184);
+          ctx.fillStyle = '#0A1A26'; ctx.fillRect(px + 14, 24, 4, 184);
+          // Stepped rocky cavern arch spanning across top of bay
+          ctx.fillStyle = '#0C1F2E';
+          ctx.fillRect(px + 18, 24, bayW - 18, 10);
+          ctx.fillRect(px + 18, 34, 14, 8);
+          ctx.fillRect(px + bayW - 14, 34, 14, 8);
+          ctx.fillRect(px + 18, 42, 6, 6);
+          ctx.fillRect(px + bayW - 6, 42, 6, 6);
+          // Crisp pixel-art hanging stalactites
+          const st1 = px + 44, st2 = px + 78;
+          ctx.fillStyle = '#143146';
+          ctx.fillRect(st1, 32, 10, 5); ctx.fillRect(st1 + 2, 37, 6, 6); ctx.fillRect(st1 + 4, 43, 2, 5);
+          ctx.fillStyle = '#1E4A66';
+          ctx.fillRect(st1 + 1, 33, 2, 4); ctx.fillRect(st1 + 3, 37, 1, 5);
+          ctx.fillStyle = '#143146';
+          ctx.fillRect(st2, 32, 8, 4); ctx.fillRect(st2 + 2, 36, 4, 5); ctx.fillRect(st2 + 3, 41, 2, 4);
+          // Subtle glowing cyan-emerald cavern crystal glint embedded in rock wall
+          const crX = px + 62, crY = 92 + ((Math.abs(b) * 29) % 44);
+          const pulse = ((Math.floor(game.tick * 3) + Math.abs(b)) % 4) === 0;
+          const cg = ctx.createRadialGradient(crX + 1, crY + 1, 1, crX + 1, crY + 1, 12);
+          cg.addColorStop(0, pulse ? 'rgba(125, 211, 252, 0.24)' : 'rgba(56, 189, 248, 0.14)');
+          cg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.arc(crX + 1, crY + 1, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0E7490';
+          ctx.fillRect(crX - 1, crY, 4, 5); ctx.fillRect(crX, crY - 2, 2, 2);
+          ctx.fillStyle = pulse ? '#E0F2FE' : '#38BDF8';
+          ctx.fillRect(crX, crY, 2, 3);
+        }
+        return;
+      }
 
-      // Underwater Reef (2-2, 7-2, 5-2/6-2 water bonus & 8-4 flooded castle): authentic 1985 NES ocean blue with scalloped waves, swaying kelp vines & hollow bubbles!
+      // Underwater Reef (2-2, 7-2, 5-2/6-2 water bonus & 8-4 flooded castle): depth gradient, sunbeams, kelp, coral & submerged castle!
       if (theme === 'underwater') {
         const isWaterCastle = !!(area && area.isWaterCastle);
         if (!isWaterCastle) {
-          // Animated 1985 NES scalloped ocean surface wave strip along top (y = 0..14)
+          // 1. Soft shimmering diagonal ocean sunbeams slanting from top surface
+          const beamOff = Math.floor(camX * 0.25);
+          const beamSway = Math.sin(game.tick * 1.4) * 6;
+          ctx.save();
+          for (let i = 0; i < 6; i++) {
+            const bx = ((i * 88 - beamOff) % (VIEW_W + 96) + (VIEW_W + 96)) % (VIEW_W + 96) - 48 + beamSway;
+            const bw = (i % 2 === 0) ? 26 : 16;
+            const bg = ctx.createLinearGradient(bx, 12, bx + 44, 196);
+            bg.addColorStop(0, 'rgba(155, 232, 255, 0.14)');
+            bg.addColorStop(0.65, 'rgba(96, 195, 255, 0.05)');
+            bg.addColorStop(1, 'rgba(56, 160, 255, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.moveTo(bx, 12);
+            ctx.lineTo(bx + bw, 12);
+            ctx.lineTo(bx + bw + 42, 196);
+            ctx.lineTo(bx + 26, 196);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 2. Distant deep-sea ocean floor reef silhouette ridges (0.28x parallax)
+          const rCam = Math.floor(camX * 0.28);
+          const segW = 96;
+          const rStart = Math.floor((rCam - 48) / segW);
+          const rEnd = Math.ceil((rCam + VIEW_W + 48) / segW);
+          for (let s = rStart; s <= rEnd; s++) {
+            const rx = s * segW - rCam;
+            const h1 = 36 + ((Math.abs(s * 17) % 3) * 10);
+            ctx.fillStyle = '#0C257C';
+            ctx.fillRect(rx, 196 - h1, 56, h1 + 12);
+            ctx.fillRect(rx + 8, 196 - h1 - 8, 40, 8);
+            ctx.fillRect(rx + 16, 196 - h1 - 14, 24, 6);
+            ctx.fillStyle = '#13349C';
+            ctx.fillRect(rx + 16, 196 - h1 - 14, 24, 2);
+            ctx.fillRect(rx + 48, 196 - 24, 48, 36);
+            ctx.fillRect(rx + 56, 196 - 32, 32, 8);
+          }
+
+          // 3. Animated 1985 NES scalloped ocean surface wave strip along top (y = 0..14)
           const waveShift = Math.floor(game.tick * 14) % 16;
           ctx.fillStyle = '#001488'; ctx.fillRect(0, 0, VIEW_W, 8);
           ctx.fillStyle = '#0C24B8'; ctx.fillRect(0, 8, VIEW_W, 4);
@@ -8770,10 +8893,10 @@
             ctx.fillRect(sx + 2, 6, 7, 2);
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(sx + 3, 6, 4, 1);
-            ctx.fillStyle = '#2038EC';
+            ctx.fillStyle = '#1E64EE';
             ctx.fillRect(sx + 11, 9, 5, 3);
           }
-          // World-anchored pixel-art swaying seaweed/kelp vines & hollow seafloor bubbles!
+          // 4. World-anchored pixel-art swaying seaweed/kelp vines & hollow seafloor bubbles!
           const groundY = 12 * TILE;
           const firstCol = Math.max(0, Math.floor(camX / (TILE * 5)) * 5);
           const swayPhase = Math.floor(game.tick * 2.2) % 2;
@@ -8810,16 +8933,36 @@
             }
           }
         } else {
-          // World 8-4 Flooded Castle: subtle deep-water stone arch windows + rising ambient bubbles
-          const firstCol = Math.floor(camX / (TILE * 8)) * 8;
-          for (let c = firstCol; c < firstCol + 40; c += 8) {
-            const wx = Math.floor(c * TILE - camX + 24);
-            if (wx < -32 || wx > VIEW_W + 32) continue;
-            ctx.fillStyle = 'rgba(0, 12, 72, 0.55)';
-            ctx.fillRect(wx + 2, 42, 12, 18);
-            ctx.fillRect(wx + 4, 40, 8, 2);
-            const bubY = 12 * TILE - 14 - ((Math.floor(game.tick * 20 + c * 17)) % 140);
-            const bubX = wx + 7 + Math.round(Math.sin(game.tick * 2.5 + c) * 2);
+          // World 8-4 Flooded Castle: submerged stone courses, sunken gothic columns, barred underwater arches & rising bubbles!
+          const bgOff = Math.floor(camX * 0.35);
+          ctx.fillStyle = '#09193D';
+          for (let row = 0; row < 12; row++) {
+            const ry = 16 + row * 16;
+            ctx.fillRect(0, ry, VIEW_W, 1);
+            const stag = (row % 2) * 16;
+            for (let bx = -((bgOff + stag) % 32); bx < VIEW_W; bx += 32) ctx.fillRect(bx, ry, 1, 16);
+          }
+          const pCam = Math.floor(camX * 0.5);
+          const bayW = 128;
+          const firstBay = Math.floor((pCam - 64) / bayW);
+          const lastBay = Math.ceil((pCam + VIEW_W + 64) / bayW);
+          for (let b = firstBay; b <= lastBay; b++) {
+            const px = b * bayW - pCam;
+            // Flooded stone pillar
+            ctx.fillStyle = '#0E2454'; ctx.fillRect(px, 16, 20, 176);
+            ctx.fillStyle = '#183A7A'; ctx.fillRect(px + 1, 16, 3, 176);
+            ctx.fillStyle = '#081534'; ctx.fillRect(px + 16, 16, 4, 176);
+            // Flooded arched window with iron bars
+            const wx = px + 54;
+            ctx.fillStyle = '#132D66';
+            ctx.fillRect(wx - 2, 44, 24, 42); ctx.fillRect(wx + 2, 40, 16, 4);
+            ctx.fillStyle = '#061130';
+            ctx.fillRect(wx + 2, 46, 16, 36); ctx.fillRect(wx + 5, 42, 10, 4);
+            ctx.fillStyle = '#1D428A';
+            ctx.fillRect(wx + 7, 44, 2, 38); ctx.fillRect(wx + 12, 44, 2, 38);
+            // Rising submerged bubbles
+            const bubY = 12 * TILE - 14 - ((Math.floor(game.tick * 20 + Math.abs(b) * 37)) % 148);
+            const bubX = wx + 8 + Math.round(Math.sin(game.tick * 2.5 + b) * 3);
             ctx.fillStyle = '#7DD3FC';
             ctx.fillRect(bubX, bubY, 3, 1); ctx.fillRect(bubX, bubY + 2, 3, 1);
             ctx.fillRect(bubX, bubY, 1, 3); ctx.fillRect(bubX + 2, bubY, 1, 3);
@@ -8968,28 +9111,164 @@
       const isSnow = theme === 'snow';
       const scMode = isNight ? 'night' : (isSnow ? 'snow' : 'day');
       if (isNight) {
-        // Classic NES starry night sky (deterministic crisp twinkling pixel stars)
-        const pStar = Math.floor(camX * 0.2);
-        for (let i = 0; i < 28; i++) {
+        // 1. Crisp twinkling NES pixel stars
+        const pStar = Math.floor(camX * 0.16);
+        for (let i = 0; i < 32; i++) {
           const sx = ((i * 53 + 17 - pStar) % (VIEW_W + 24) + (VIEW_W + 24)) % (VIEW_W + 24) - 12;
-          const sy = 10 + ((i * 37) % 108);
+          const sy = 8 + ((i * 37) % 108);
           const twinkle = ((Math.floor(game.tick * 3) + i) % 5) === 0;
           ctx.fillStyle = twinkle ? '#93C5FD' : '#FFFFFF';
           ctx.fillRect(sx, sy, twinkle ? 1 : 2, twinkle ? 1 : 2);
         }
-        // Subtle moonlit river surface at very bottom of bridge chasm
+        // 2. Pixel-art Crescent Moon with soft lunar halo (slow parallax)
+        const mx = VIEW_W - 64 - Math.floor((camX * 0.05) % 48), my = 38;
+        const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 36);
+        mg.addColorStop(0, 'rgba(220, 238, 255, 0.24)');
+        mg.addColorStop(0.5, 'rgba(147, 197, 253, 0.08)');
+        mg.addColorStop(1, 'rgba(147, 197, 253, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath(); ctx.arc(mx, my, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FEF9C3';
+        ctx.fillRect(mx - 6, my - 8, 12, 16);
+        ctx.fillRect(mx - 8, my - 5, 16, 10);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(mx - 7, my - 4, 4, 8);
+        ctx.fillStyle = '#070E26'; // Crescent cutout matching night sky
+        ctx.fillRect(mx - 1, my - 7, 9, 13);
+        ctx.fillRect(mx - 3, my - 4, 9, 7);
+        // 3. Distant dark-indigo moonlit rolling silhouette hills (0.24x parallax)
+        const nCam = Math.floor(camX * 0.24);
+        const hW = 112;
+        for (let b = Math.floor((nCam - 48) / hW); b <= Math.ceil((nCam + VIEW_W + 48) / hW); b++) {
+          const hx = b * hW - nCam;
+          const hh = 36 + ((Math.abs(b * 13) % 3) * 10);
+          ctx.fillStyle = '#0D1E48';
+          ctx.fillRect(hx + 6, 192 - hh, 74, hh + 36);
+          ctx.fillRect(hx + 16, 192 - hh - 10, 54, 10);
+          ctx.fillRect(hx + 28, 192 - hh - 16, 30, 6);
+          ctx.fillStyle = '#18346E';
+          ctx.fillRect(hx + 28, 192 - hh - 16, 30, 2);
+          ctx.fillRect(hx + 16, 192 - hh - 10, 12, 2);
+          ctx.fillStyle = '#112656';
+          ctx.fillRect(hx + 62, 192 - 26, 56, 62);
+          ctx.fillRect(hx + 72, 192 - 34, 36, 8);
+        }
+        // 4. Subtle moonlit river surface at very bottom of bridge chasm
         ctx.fillStyle = '#0B2466'; ctx.fillRect(0, VIEW_H - 12, VIEW_W, 12);
         const wOff = Math.floor(game.tick * 16) % 16;
         for (let wx = -16; wx < VIEW_W + 16; wx += 16) {
           ctx.fillStyle = '#38BDF8'; ctx.fillRect(wx - wOff, VIEW_H - 12, 8, 2);
         }
       } else if (isSnow) {
-        // Crisp drifting NES winter snowfall
-        for (let i = 0; i < 24; i++) {
+        // 1. Distant crisp snow-capped alpine mountain peaks (0.22x parallax)
+        const sCam = Math.floor(camX * 0.22);
+        const mW = 128;
+        for (let b = Math.floor((sCam - 64) / mW); b <= Math.ceil((sCam + VIEW_W + 64) / mW); b++) {
+          const mx = b * mW - sCam;
+          const mh = 54 + ((Math.abs(b * 11) % 3) * 12);
+          const baseY = 196;
+          // Stepped pixel mountain silhouette
+          for (let step = 0; step < mh; step += 4) {
+            const halfW = Math.floor(((step + 4) / mh) * 44);
+            const yy = baseY - mh + step;
+            ctx.fillStyle = step < 18 ? '#F0F9FF' : '#5882B8';
+            ctx.fillRect(mx + 44 - halfW, yy, halfW * 2, 4);
+            ctx.fillStyle = step < 18 ? '#BAE6FD' : '#43699B';
+            ctx.fillRect(mx + 44, yy, halfW, 4);
+          }
+          ctx.fillStyle = '#4B74A8';
+          ctx.fillRect(mx, baseY, mW, VIEW_H - baseY);
+          // Secondary smaller peak in gap
+          const mh2 = 34 + ((Math.abs(b * 7) % 2) * 10);
+          for (let step = 0; step < mh2; step += 4) {
+            const halfW = Math.floor(((step + 4) / mh2) * 30);
+            const yy = baseY - mh2 + step;
+            ctx.fillStyle = step < 12 ? '#E8F6FF' : '#6893C6';
+            ctx.fillRect(mx + 100 - halfW, yy, halfW * 2, 4);
+            ctx.fillStyle = step < 12 ? '#BAE6FD' : '#527AB0';
+            ctx.fillRect(mx + 100, yy, halfW, 4);
+          }
+        }
+        // 2. Crisp drifting NES winter snowfall
+        for (let i = 0; i < 26; i++) {
           const sx = ((i * 61 + Math.floor(Math.sin(game.tick + i) * 6) - Math.floor(camX * 0.35 + game.tick * 12)) % (VIEW_W + 24) + (VIEW_W + 24)) % (VIEW_W + 24) - 12;
           const sy = (i * 29 + Math.floor(game.tick * (22 + (i % 3) * 8))) % (VIEW_H - 16);
           ctx.fillStyle = (i % 3 === 0) ? '#E0F2FE' : '#FFFFFF';
           ctx.fillRect(sx, sy, 2, 2);
+        }
+      } else if (theme === 'overworld') {
+        // Distant All-Stars pastel blue-green mountain ridges (0.22x parallax) behind classic NES scenery
+        const oCam = Math.floor(camX * 0.22);
+        const mW = 144;
+        for (let b = Math.floor((oCam - 64) / mW); b <= Math.ceil((oCam + VIEW_W + 64) / mW); b++) {
+          const mx = b * mW - oCam;
+          const mh = 36 + ((Math.abs(b * 19) % 3) * 10);
+          ctx.fillStyle = '#4E8AE0';
+          ctx.fillRect(mx + 8, 192 - mh, 86, mh + 48);
+          ctx.fillRect(mx + 20, 192 - mh - 10, 62, 10);
+          ctx.fillRect(mx + 34, 192 - mh - 16, 34, 6);
+          ctx.fillStyle = '#78B4FF';
+          ctx.fillRect(mx + 34, 192 - mh - 16, 34, 2);
+          ctx.fillRect(mx + 20, 192 - mh - 10, 14, 2);
+          ctx.fillStyle = '#5D98EB';
+          ctx.fillRect(mx + 76, 192 - 24, 72, 72);
+          ctx.fillRect(mx + 88, 192 - 32, 48, 8);
+          ctx.fillStyle = '#84C0FF';
+          ctx.fillRect(mx + 88, 192 - 32, 48, 2);
+        }
+      } else if (theme === 'sky' || theme === 'mushroom') {
+        // High-altitude misty valley peaks + sunlit sea of clouds far below treetops & giant mushrooms!
+        const sCam = Math.floor(camX * 0.18);
+        const segW = 112;
+        for (let b = Math.floor((sCam - 48) / segW); b <= Math.ceil((sCam + VIEW_W + 48) / segW); b++) {
+          const sx = b * segW - sCam;
+          const ph = 32 + ((Math.abs(b * 13) % 3) * 10);
+          ctx.fillStyle = '#6FAEF4';
+          ctx.fillRect(sx + 10, 196 - ph, 70, ph + 44);
+          ctx.fillRect(sx + 22, 196 - ph - 10, 46, 10);
+          ctx.fillStyle = '#99CEFF';
+          ctx.fillRect(sx + 22, 196 - ph - 10, 46, 2);
+        }
+        // Billowing white horizon cloud sea at the bottom of the sky
+        const cCam = Math.floor(camX * 0.28);
+        for (let b = Math.floor((cCam - 48) / 64); b <= Math.ceil((cCam + VIEW_W + 48) / 64); b++) {
+          const cx = b * 64 - cCam;
+          const cy = 204 + ((Math.abs(b * 7) % 2) * 4);
+          ctx.fillStyle = '#E8F5FF';
+          ctx.fillRect(cx + 8, cy - 8, 44, 44);
+          ctx.fillRect(cx + 16, cy - 14, 28, 8);
+          ctx.fillRect(cx - 6, cy, 76, 40);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(cx + 16, cy - 14, 28, 3);
+          ctx.fillRect(cx + 8, cy - 8, 12, 3);
+          ctx.fillStyle = '#B8DEFF';
+          ctx.fillRect(cx - 6, cy + 16, 76, 24);
+        }
+      } else if (theme === 'cloud') {
+        // Cloud Heaven: soft diagonal golden sunbeams + lush radiant cloud sea below the Riding Cloud Lift!
+        ctx.save();
+        for (let i = 0; i < 4; i++) {
+          const bx = 32 + i * 108;
+          const sg = ctx.createLinearGradient(bx, 0, bx + 54, 180);
+          sg.addColorStop(0, 'rgba(255, 250, 210, 0.16)');
+          sg.addColorStop(1, 'rgba(255, 250, 210, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.moveTo(bx, 0); ctx.lineTo(bx + 28, 0);
+          ctx.lineTo(bx + 82, 184); ctx.lineTo(bx + 42, 184);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const cCam = Math.floor(camX * 0.3);
+        for (let b = Math.floor((cCam - 48) / 64); b <= Math.ceil((cCam + VIEW_W + 48) / 64); b++) {
+          const cx = b * 64 - cCam;
+          const cy = 212 + ((Math.abs(b * 5) % 2) * 4);
+          ctx.fillStyle = '#FFFDF5';
+          ctx.fillRect(cx + 6, cy - 8, 48, 36);
+          ctx.fillRect(cx + 14, cy - 14, 30, 8);
+          ctx.fillRect(cx - 8, cy, 80, 32);
+          ctx.fillStyle = '#CFEAFF';
+          ctx.fillRect(cx - 8, cy + 12, 80, 20);
         }
       }
 
