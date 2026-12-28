@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v35</span>
+          <span class="ver-pill" id="title-version">v36</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1203,7 +1203,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v35</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v36</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1274,7 +1274,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v35';
+    const APP_VERSION = 'v36';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -5051,8 +5051,7 @@
       };
       const canopy = (c0, row, w) => {
         for (let c = c0; c < c0 + w; c++) set(c, row, '=');
-        const tw = Math.max(2, w - 2);
-        trunks.push({ c0: c0 + Math.floor((w - tw) / 2), w: tw, topRow: row + 1 });
+        trunks.push({ c0, r: row + 1, w });
       };
       const addBlaster = (c, topRow) => {
         set(c, topRow, 'K');
@@ -8100,13 +8099,13 @@
       const camX = Math.floor(game.camX);
       drawScenery(theme, area, camX);
 
-      // Draw World 1-3 Striped Tree Trunks & World 3-2 Giant Mushroom Stalks behind tiles
+      // Draw World 1-3 Striped Tree Trunks, World 4-3 Giant Mushroom Stalks & World 6-3 Frosted Winter Trunks behind tiles
       if (!game.inBonusRoom && game.level && game.level.trunks) {
         for (const tr of game.level.trunks) {
           const tx = Math.floor((tr.c0 + 1) * TILE - camX);
           const tw = Math.max(16, (tr.w - 2) * TILE);
           if (tx + tw < -10 || tx > VIEW_W + 10) continue;
-          const ty = tr.r * TILE;
+          const ty = (tr.r !== undefined ? tr.r : tr.topRow) * TILE;
           const th = VIEW_H - ty;
           if (theme === 'mushroom') {
             // Classic 1985 NES giant cream-peach mushroom stalk!
@@ -8124,6 +8123,21 @@
             }
             ctx.fillStyle = '#901800'; ctx.fillRect(sx + 1, ty, stalkW - 2, 4);
             ctx.fillStyle = '#C86818'; ctx.fillRect(sx + 1, ty + 4, stalkW - 2, 2);
+          } else if (theme === 'snow') {
+            // Classic 1985 NES World 6-3 frosted silver-blue winter tree trunks!
+            ctx.fillStyle = '#14243D'; ctx.fillRect(tx - 1, ty, tw + 2, th);
+            ctx.fillStyle = '#8AA8C8'; ctx.fillRect(tx + 1, ty, tw - 2, th);
+            ctx.fillStyle = '#E8F4FF'; ctx.fillRect(tx + 3, ty, 3, th);
+            ctx.fillStyle = '#4B6B8C'; ctx.fillRect(tx + tw - 4, ty, 3, th);
+            for (let gx = tx + 10; gx < tx + tw - 6; gx += 12) {
+              ctx.fillStyle = '#527294'; ctx.fillRect(gx, ty, 2, th);
+              ctx.fillStyle = '#D4EAFF'; ctx.fillRect(gx + 2, ty, 1, th);
+            }
+            for (let gy = ty + 8; gy < VIEW_H; gy += 16) {
+              ctx.fillStyle = '#4B6B8C'; ctx.fillRect(tx + 2, gy, tw - 4, 1);
+            }
+            ctx.fillStyle = '#2C4666'; ctx.fillRect(tx + 1, ty, tw - 2, 4);
+            ctx.fillStyle = '#4B6B8C'; ctx.fillRect(tx + 1, ty + 4, tw - 2, 2);
           } else {
             ctx.fillStyle = '#000000'; ctx.fillRect(tx - 1, ty, tw + 2, th);
             ctx.fillStyle = '#C86818'; ctx.fillRect(tx + 1, ty, tw - 2, th);
@@ -8682,6 +8696,7 @@
     }
 
     const PAL_TREE_CANOPY = { K: '#000000', L: '#80D010', G: '#00A800', D: '#006800' };
+    const PAL_SNOW_CANOPY = { K: '#14243D', L: '#FFFFFF', G: '#BAE6FD', D: '#4B749F' };
     const COIN_SEQ = [0, 0, 1, 2, 1, 0];
     const COIN_PALS = [
       { K: '#000000', Y: '#FCBC3C', H: '#FFF8C4', O: '#C84C0C' },
@@ -8841,10 +8856,17 @@
         const hasL = area && c > 0 && area.grid[r][c - 1] === '=';
         const hasR = area && c < area.width - 1 && area.grid[r][c + 1] === '=';
         if (theme === 'mushroom') {
-          // Classic 1985 NES World 3-2 Giant Red-and-Cream Spotted Mushroom Island Canopy!
+          // Classic 1985 NES World 4-3 Giant Red-and-Cream Spotted Mushroom Island Canopy!
           const spr = !hasL ? SPR_MUSH_L : (!hasR ? SPR_MUSH_R : SPR_MUSH_M);
           const key = !hasL ? 'mshL' : (!hasR ? 'mshR' : 'mshM');
           drawMatrix(key, spr, PAL_MUSH_CANOPY, x, y);
+          return;
+        }
+        if (theme === 'snow') {
+          // Classic 1985 NES World 6-3 Frosted Snow-Capped Treetop Canopy!
+          const spr = !hasL ? SPR_TREE_L : (!hasR ? SPR_TREE_R : SPR_TREE_M);
+          const key = !hasL ? 'snowTrL' : (!hasR ? 'snowTrR' : 'snowTrM');
+          drawMatrix(key, spr, PAL_SNOW_CANOPY, x, y);
           return;
         }
         // Classic 1985 NES World 1-3 Lush Green Leafy Treetop Canopy (16x16 flush with trunk below!)
