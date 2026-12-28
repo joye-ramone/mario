@@ -2180,14 +2180,16 @@ function drawHazards(lvl, camX) {
   }
 }
 
-const MARIO_PAL_NORM = { R: '#E52521', B: '#1D4ED8', S: '#FCBC74', H: '#78350F', Y: '#FCBC3C', K: '#000000' };
-const MARIO_PAL_FIRE = { R: '#FFFFFF', B: '#E52521', S: '#FCBC74', H: '#944818', Y: '#FCBC3C', K: '#000000' };
+const MARIO_PAL_NORM = { R: '#E52521', B: '#1E52DC', D: '#12349C', S: '#FCB870', H: '#6E3008', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_FIRE = { R: '#FFFFFF', B: '#E52521', D: '#A81410', S: '#FCB870', H: '#7C380C', Y: '#FFD038', W: '#FFE8B8', K: '#000000' };
 const MARIO_PAL_STARS = [
-  { R: '#FFD54F', B: '#00A800', S: '#FFFFFF', H: '#C84C0C', Y: '#FF5252', K: '#000000' },
-  { R: '#38BDF8', B: '#E52521', S: '#FFD54F', H: '#1E3A8A', Y: '#FFFFFF', K: '#000000' },
-  { R: '#4ADE80', B: '#F59E0B', S: '#FFFFFF', H: '#065F46', Y: '#EF4444', K: '#000000' },
-  { R: '#F472B6', B: '#38BDF8', S: '#FEF08A', H: '#831843', Y: '#FFFFFF', K: '#000000' },
+  { R: '#FFD54F', B: '#16A34A', D: '#117A38', S: '#FFE4B5', H: '#9A3412', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
+  { R: '#38BDF8', B: '#E52521', D: '#A81410', S: '#FDE68A', H: '#1E3A8A', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
+  { R: '#4ADE80', B: '#EA580C', D: '#B23E06', S: '#FFF3C4', H: '#065F46', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
+  { R: '#F472B6', B: '#2563EB', D: '#1842B0', S: '#FFEDD5', H: '#831843', Y: '#FFD54F', W: '#FFFFFF', K: '#000000' },
 ];
+
+const RUN_CYCLE = ['run1', 'run2', 'run3', 'run2'];
 
 function drawMario(p, camX) {
   if (p.invulnTimer > 0 && Math.floor(game.tick * 22) % 2 === 0) return;
@@ -2198,13 +2200,13 @@ function drawMario(p, camX) {
   let pal = fire ? MARIO_PAL_FIRE : MARIO_PAL_NORM;
 
   if (p.starTimer > 0) {
-    const idx = Math.floor(game.tick * 18) % 4;
+    const idx = Math.floor(game.tick * 16) % 4;
     palKey = 'star_' + idx;
     pal = MARIO_PAL_STARS[idx];
   }
 
   const flipX = p.climbingVine ? (Math.floor(p.animTimer) % 2 === 1) : (p.facing < 0);
-  const step = Math.floor(p.animTimer) % 3;
+  const step = Math.floor(p.animTimer) % 4;
   const underwater = activeTheme() === 'underwater';
 
   const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
@@ -2223,7 +2225,7 @@ function drawMario(p, camX) {
     else if (onClimb) frame = 'climb';
     else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
     else if (p.skidding) frame = 'skid';
-    else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
+    else if (Math.abs(p.vx) > 8) frame = RUN_CYCLE[step];
     const rows = MARIO_SMALL[frame];
     const sy = y + p.h - rows.length;
     dm(`ms_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
@@ -2231,9 +2233,10 @@ function drawMario(p, camX) {
     let frame = 'idle';
     if (onClimb) frame = 'climb';
     else if (p.ducking) frame = 'duck';
+    else if (fire && p.fireCooldown > 0.14 && p.onGround) frame = 'fire';
     else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
     else if (p.skidding) frame = 'skid';
-    else if (Math.abs(p.vx) > 8) frame = step === 0 ? 'run1' : (step === 1 ? 'run2' : 'idle');
+    else if (Math.abs(p.vx) > 8) frame = RUN_CYCLE[step];
     const rows = MARIO_BIG[frame];
     const sy = y + p.h - rows.length;
     dm(`mb_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
