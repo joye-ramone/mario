@@ -3,7 +3,7 @@
  * Zero DOM dependencies — safe to import in both browser and Node.js test suites.
  */
 
-export const APP_VERSION = 'v44';
+export const APP_VERSION = 'v45';
 export const STORAGE_KEY = 'mario_pwa_state_v1';
 export const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
 

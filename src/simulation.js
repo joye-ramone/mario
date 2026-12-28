@@ -4,7 +4,7 @@
  * Zero DOM dependencies — runs identically in browser and Node.js test harness.
  */
 import {
-  TILE, VIEW_H, SPAWN_IMMORTAL_SEC, DEBUG_BIOMES, isSolidTile, isHiddenBlock,
+  TILE, VIEW_H, SPAWN_IMMORTAL_SEC, WORLD_META, DEBUG_BIOMES, isSolidTile, isHiddenBlock,
 } from './config.js';
 import {
   game, save, viewport, selection, uiHooks,
@@ -1917,14 +1917,17 @@ export function finishLevelSuccess() {
   if (game.levelCoins >= 14 || ls >= 3800) stars = 2;
   if (game.levelCoins >= 24 || game.topFlagHit || (!game.lostLifeInLevel && ls >= 6000)) stars = 3;
   if (!game.debugLevel) {
+    const totalLevels = getActiveMetaList().length || WORLD_META.length;
     const starsMap = getCampaignStarsMap();
     const bestMap = getCampaignBestMap();
     if (stars > (starsMap[id] || 0)) starsMap[id] = stars;
     if (ls > (bestMap[id] || 0)) bestMap[id] = ls;
-    if (id + 1 <= WORLD_META.length) setCampaignUnlocked(id + 1);
-    if (id === WORLD_META.length) save.worldsCleared++;
+    if (id + 1 <= totalLevels) setCampaignUnlocked(id + 1);
+    if (id === totalLevels) save.worldsCleared++;
     if (game.score > save.bestScore) save.bestScore = game.score;
     flushSave();
   }
+  game.mode = 'result';
+  game.lastResultWon = true;
   uiHooks.showResultScreen(true, stars);
 }

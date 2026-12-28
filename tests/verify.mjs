@@ -19,7 +19,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 import { APP_VERSION, QUICKSAVE_KEY, TILE, VIEW_H, isSolidTile } from '../src/config.js';
-import { game, save, activeArea, isPermStarActive } from '../src/state.js';
+import { game, save, uiHooks, activeArea, isPermStarActive } from '../src/state.js';
 import { keys } from '../src/input.js';
 import { buildClassicLevel } from '../src/levels/classic.js';
 import { buildRemixLevel } from '../src/levels/remix.js';
@@ -225,5 +225,143 @@ saveQuickState();
 loadQuickState();
 assert(!isPermStarActive() && game.player.starTimer >= 7.5 && game.player.starTimer <= 8.5, 'Normal temporary Starman must be preserved on Quick Load');
 console.log('✓ Verified Debug Perm Star stays isolated to Debug levels & heals stale saves');
+
+// 9. End-to-end level clear transitions (Flagpole -> Castle -> Fireworks -> Result -> Next Level, Underground Exit Yard, Castle Axe 1-4 & 8-4, Remix B)
+{
+  let lastResult = null;
+  const origShowResult = uiHooks.showResultScreen;
+  uiHooks.showResultScreen = (won, stars) => { lastResult = { won, stars, worldIdx: game.worldIdx, code: game.level.code }; };
+
+  const stepUntilResult = (maxFrames, label) => {
+    for (let f = 0; f < maxFrames && game.mode !== 'result'; f++) update(1 / 60);
+    assert(game.mode === 'result' && lastResult && lastResult.won === true, `${label} failed to reach won result screen (mode=${game.mode}, phase=${game.flagAnimPhase})`);
+  };
+
+  // 9a. Classic 1-1 flagpole -> slide -> walk into castle -> time tally -> fireworks -> finishLevelSuccess -> startLevel(1)
+  save.campaign = 'classic';
+  save.highestUnlocked = 1;
+  lastResult = null;
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.x = game.level.flagCol * TILE + 4;
+  game.player.y = 5 * TILE;
+  update(1 / 60);
+  assert(game.mode === 'flag_anim', '1-1 should enter flag_anim on flagpole contact');
+  stepUntilResult(600, 'Classic 1-1 flagpole');
+  assert(save.highestUnlocked >= 2 && (save.starsByLevel[1] || 0) >= 1, 'Classic 1-1 clear must unlock 1-2 and record stars');
+  startLevel(1, false, game.player.power);
+  assert(game.worldIdx === 1 && game.level.code === '1-2', 'Next World transition from 1-1 must load 1-2');
+
+  // 9b. Underground 1-2 exit pipe -> outdoor flag yard -> flagpole -> castle -> clear
+  lastResult = null;
+  game.mode = 'playing';
+  const ex = game.level.exitGoalPipe;
+  assert(ex, '1-2 must have exitGoalPipe');
+  game.player.x = ex.col * TILE - 10;
+  game.player.y = (ex.topRow + 2) * TILE - game.player.h;
+  game.player.onGround = true;
+  keys.right = true;
+  update(1 / 60);
+  keys.right = false;
+  assert(game.mode === 'pipe_anim', '1-2 should enter pipe_anim at horizontal exit pipe');
+  for (let f = 0; f < 180 && game.mode !== 'playing'; f++) update(1 / 60);
+  assert(game.mode === 'playing' && game.level.isExitYard, '1-2 exit pipe must emerge into outdoor flag yard');
+  game.player.x = game.level.flagCol * TILE + 4;
+  game.player.y = 6 * TILE;
+  update(1 / 60);
+  assert(game.mode === 'flag_anim', '1-2 exit yard should enter flag_anim');
+  stepUntilResult(600, 'Classic 1-2 exit yard flagpole');
+  assert(save.highestUnlocked >= 3, 'Classic 1-2 clear must unlock 1-3');
+
+  // 9c. Castle 1-4 & Final Castle 8-4 axe -> bridge collapse -> Toad/Princess -> clear
+  for (const wIdx of [3, 31]) {
+    lastResult = null;
+    const prevClears = save.worldsCleared;
+    startLevel(wIdx, false, 1);
+    game.mode = 'playing';
+    if (game.level.mazeSections) game.level.mazeSections.forEach((m) => { m.cleared = true; });
+    assert(game.level.axePos, `Castle worldIdx=${wIdx} missing axePos`);
+    game.player.x = game.level.axePos.x;
+    game.player.y = game.level.axePos.y - 4;
+    update(1 / 60);
+    assert(game.mode === 'axe_anim', `Castle worldIdx=${wIdx} should enter axe_anim`);
+    stepUntilResult(900, `Castle worldIdx=${wIdx} axe clear`);
+    if (wIdx === 31) assert(save.worldsCleared === prevClears + 1, '8-4 clear must increment worldsCleared');
+  }
+
+  // 9d. Remix B 1-1 flagpole -> castle -> unlock Remix 1-2
+  save.campaign = 'remix';
+  save.highestUnlockedRemix = 1;
+  lastResult = null;
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.x = game.level.flagCol * TILE + 4;
+  game.player.y = 6 * TILE;
+  update(1 / 60);
+  stepUntilResult(600, 'Remix B 1-1 flagpole');
+  assert(save.highestUnlockedRemix >= 2, 'Remix B 1-1 clear must unlock Remix 1-2');
+
+  save.campaign = 'classic';
+  uiHooks.showResultScreen = origShowResult;
+}
+console.log('✓ Verified end-to-end level clears (1-1 flag, 1-2 exit yard, 1-4/8-4 axe, Remix B 1-1)');
+
+// 10. Static cross-module missing-import guard across all src/**/*.js
+{
+  const stripCommentsAndStrings = (src) => src
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+    .replace(/'(?:\\.|[^'\\])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+    .replace(/`(?:\\.|[^`\\$])*`/g, '``');
+
+  const exportedAll = new Set();
+  const fileInfo = [];
+  for (const relMod of allSrcModules) {
+    const abs = path.join(ROOT, relMod.slice(2));
+    const raw = fs.readFileSync(abs, 'utf8');
+    const clean = stripCommentsAndStrings(raw);
+    const localDecls = new Set();
+    for (const m of clean.matchAll(/\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)) {
+      exportedAll.add(m[1]);
+      localDecls.add(m[1]);
+    }
+    for (const m of clean.matchAll(/\b(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)) localDecls.add(m[1]);
+    for (const m of clean.matchAll(/\b(?:const|let|var)\s+\{([^}]+)\}\s*=/g)) {
+      for (const part of m[1].split(',')) {
+        const alias = part.trim().split(':').pop().split('=')[0].trim();
+        if (alias && /^[A-Za-z_$][\w$]*$/.test(alias)) localDecls.add(alias);
+      }
+    }
+    for (const m of clean.matchAll(/\bimport\s+\{([^}]+)\}\s+from\b/g)) {
+      for (const part of m[1].split(',')) {
+        const alias = part.trim().split(/\s+as\s+/).pop().trim();
+        if (alias) localDecls.add(alias);
+      }
+    }
+    for (const m of clean.matchAll(/\bimport\s+(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)\s+from\b/g)) localDecls.add(m[1]);
+    fileInfo.push({ relMod, clean, localDecls });
+  }
+  const missingImports = [];
+  for (const { relMod, clean, localDecls } of fileInfo) {
+    const body = clean.replace(/\bimport[\s\S]*?from\s+['"][^'"]+['"];?/g, '');
+    for (const sym of exportedAll) {
+      if (localDecls.has(sym) || sym.length <= 2) continue;
+      // Match bare identifier usage (not object property access `.sym` and not object literal key `sym:`)
+      const re = new RegExp(`(?<![.\\w$])\\b${sym}\\b(?!\\s*[:(]?\\s*\\{)`, 'g');
+      let m;
+      while ((m = re.exec(body)) !== null) {
+        const after = body.slice(m.index + sym.length).trimStart();
+        if (after.startsWith(':')) continue; // object property key
+        // Skip method shorthand inside object literals like `updateHud() {}` in state.js uiHooks
+        if (relMod === './src/state.js' && /^(updateHud|showResultScreen|syncQuickSaveUI|showTitleScreen|syncAudioUI|showActionToast)\b/.test(sym)) continue;
+        missingImports.push(`${relMod} references unimported symbol "${sym}"`);
+        break;
+      }
+    }
+  }
+  assert(missingImports.length === 0, `Missing ES module imports detected:\n  ${missingImports.join('\n  ')}`);
+}
+console.log(`✓ Static cross-module import check passed across all ${allSrcModules.length} modules`);
 
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);
