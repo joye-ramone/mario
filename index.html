@@ -87,15 +87,30 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v50</span>
+          <span class="ver-pill" id="title-version">v51</span>
         </div>
-        <p class="title-sub" id="title-best-line">36 Levels (1-1 to 9-4) · Classic NES + Desert, Ghost, Airship &amp; Volcano!</p>
+        <p class="title-sub" id="title-best-line">40 Levels (1-1 to 10-4) · Yoshi, Star Coins, Bosses &amp; World Map!</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
-          <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 36</button>
-          <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B (36)</button>
-          <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 36 Remix B levels with a new seed">🎲 #1985</button>
+          <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 40</button>
+          <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B (40)</button>
+          <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 40 Remix B levels with a new seed">🎲 #1985</button>
         </div>
-        <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 9"></div>
+        <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 10"></div>
+        <div class="world-map-wrap" id="world-map-wrap">
+          <canvas id="world-map-canvas" width="340" height="74" aria-label="Interactive Pixel World Map"></canvas>
+          <button id="btn-toad-house" class="toad-house-chip" type="button" title="Open this World's Toad House Bonus Chests">🍄 Toad House</button>
+        </div>
+        <div id="toad-house-panel" class="toad-house-panel hidden" role="region" aria-label="Toad House Bonus Chests">
+          <div class="toad-house-head">
+            <span id="toad-house-title">🍄 TOAD HOUSE · Pick 1 Chest for a Free Reserve Item!</span>
+            <button id="btn-close-toad-house" class="toad-close-btn" type="button" aria-label="Close Toad House">✕</button>
+          </div>
+          <div class="toad-chest-row">
+            <button class="toad-chest-btn" data-chest="0" type="button">🎁<small>Chest 1</small></button>
+            <button class="toad-chest-btn" data-chest="1" type="button">🎁<small>Chest 2</small></button>
+            <button class="toad-chest-btn" data-chest="2" type="button">🎁<small>Chest 3</small></button>
+          </div>
+        </div>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
@@ -108,10 +123,11 @@
         </div>
         <div class="controls-hint">
           <span class="kbd">←</span><span class="kbd">→</span> Move ·
-          <span class="kbd">↓</span> Pipe / Duck ·
+          <span class="kbd">↓</span> Pipe/Pound ·
           <span class="kbd">Space</span>/<span class="kbd">Z</span> Jump ·
-          <span class="kbd">Shift</span>/<span class="kbd">X</span> Run &amp; Fire ·
-          <span class="kbd">F5</span> Save · <span class="kbd">F9</span> Load
+          <span class="kbd">C</span> Spin ·
+          <span class="kbd">Shift</span>/<span class="kbd">X</span> Run/Fire/Tongue ·
+          <span class="kbd">F5</span>/<span class="kbd">F9</span> Save/Load
         </div>
       </div>
     </div>
@@ -152,7 +168,7 @@
 
     <!-- Desktop Controls Hint Bar -->
     <div class="desktop-bar" id="desktop-bar">
-      <span>Move: <strong>Arrows / WASD</strong> · Pipe/Duck: <strong>↓ / S</strong> · Jump: <strong>Space / Z / W</strong> · Run &amp; Fire: <strong>Shift / X</strong> · Pause: <strong>P</strong> · Restart: <strong>R</strong> · Save/Load: <strong>F5 / F9</strong></span>
+      <span>Move: <strong>Arrows / WASD</strong> · Duck/Pound: <strong>↓ / S</strong> · Jump: <strong>Space / Z</strong> · Spin: <strong>C</strong> · Run/Fire/Yoshi: <strong>Shift / X</strong> · Box: <strong>E</strong> · Save/Load: <strong>F5 / F9</strong></span>
       <button id="btn-toggle-pad" class="toggle-btn" type="button">Touch Pad: Off</button>
     </div>
 
@@ -191,8 +207,8 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
-      <div class="setting-row"><span>Unlock All 36 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
-      <div class="setting-row"><span>Extra Power-Ups <small style="opacity:0.65;">(Leaf·Ice·P)</small></span><button id="tog-extra-powerups" class="toggle-btn on" type="button">On</button></div>
+      <div class="setting-row"><span>Unlock All 40 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
+      <div class="setting-row"><span>Extra Power-Ups <small style="opacity:0.65;">(Yoshi·Hammer·Frog)</small></span><button id="tog-extra-powerups" class="toggle-btn on" type="button">On</button></div>
       <div class="debug-box">
         <div class="debug-head">
           <span>🧪 Debug Level Generator</span>
@@ -216,6 +232,10 @@
             <option value="ghost">👻 Ghost House &amp; Boos</option>
             <option value="airship">⚓ Sky Airship &amp; Bob-ombs</option>
             <option value="volcano">🌋 Volcano &amp; Thwomps</option>
+            <option value="jungle">🌴 Jungle &amp; Wigglers</option>
+            <option value="giant">🦕 Giant Land (2×)</option>
+            <option value="shipwreck">⚓ Sunken Ghost Ship</option>
+            <option value="star_road">🌌 Star Road Summit</option>
           </select>
           <button id="btn-debug-play" class="btn btn-primary" type="button" style="padding:7px 11px; font-size:12px;">▶ Play ★</button>
         </div>
@@ -229,7 +249,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v50</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v51</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>

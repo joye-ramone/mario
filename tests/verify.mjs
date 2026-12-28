@@ -28,10 +28,15 @@ import { startNewRun, startLevel, startDebugLevel, update, hitBlockFromBelow, hu
 import { saveQuickState, loadQuickState } from '../src/storage.js';
 import {
   MARIO_SMALL, MARIO_BIG, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT,
+  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
   SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
+  SPR_WIGGLER_HEAD, SPR_WIGGLER_BODY, SPR_TORPEDO, SPR_CHUCK_1, SPR_CHUCK_2,
+  SPR_BOOMBOOM_1, SPR_BOOMBOOM_2, SPR_KOOPALING, SPR_KING_BOO,
 } from '../src/sprites.js';
+import { claimToadHouse, isToadHouseClaimed } from '../src/worldmap.js';
 import '../src/renderer.js';
 import '../src/ui.js';
 
@@ -39,7 +44,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error('ASSERTION FAILED: ' + msg);
 }
 
-// 0. Validate all Mario sprite poses (strictly 16px wide, valid tokens, required animation frames) + 12 new biome enemy sprites
+// 0. Validate all Mario sprite poses (strictly 16px wide, valid tokens, required animation frames) + all Chunk 1-5 sprites
 for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'climb', 'die', 'swim1', 'swim2', 'swim3']) {
   assert(Array.isArray(MARIO_SMALL[pose]) && MARIO_SMALL[pose].length >= 13, `MARIO_SMALL.${pose} missing/short`);
   for (const r of MARIO_SMALL[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_SMALL.${pose} bad row: ${r}`);
@@ -49,15 +54,19 @@ for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'duc
   for (const r of MARIO_BIG[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_BIG.${pose} bad row: ${r}`);
 }
 for (const [name, spr] of Object.entries({
+  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
   SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
+  SPR_WIGGLER_HEAD, SPR_WIGGLER_BODY, SPR_TORPEDO, SPR_CHUCK_1, SPR_CHUCK_2,
+  SPR_BOOMBOOM_1, SPR_BOOMBOOM_2, SPR_KOOPALING, SPR_KING_BOO,
 })) {
   assert(Array.isArray(spr) && spr.length >= 8, `${name} missing/short`);
   const w0 = spr[0].length;
   for (const row of spr) assert(row.length === w0, `${name} inconsistent row width`);
 }
-console.log('✓ Validated all 25 Mario sprite poses + 12 new biome enemy sprites');
+console.log('✓ Validated all 25 Mario sprite poses + 30 enemy/item/Yoshi/boss sprites');
 
 // 1. Version markers & sw.js offline precache completeness
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -88,9 +97,9 @@ const renderHot = rendererSrc.slice(rendererSrc.indexOf('export function render(
 assert(!/createLinearGradient|createRadialGradient/.test(renderHot), 'renderer.js must not allocate gradients inside render()/drawScenery()');
 console.log('✓ Zero per-frame Canvas gradient allocations verified in src/renderer.js');
 
-// 3. Build all 72 stages (36 Classic + 36 Remix B) & verify shared entity schemas
+// 3. Build all 80 stages (40 Classic + 40 Remix B) & verify shared entity schemas
 let remixBlasters = 0;
-for (let i = 0; i < 36; i++) {
+for (let i = 0; i < 40; i++) {
   const c = buildClassicLevel(i);
   const r = buildRemixLevel(i, 1985);
   assert(c && c.grid && c.grid.length === 14, `Classic stage ${i} invalid`);
@@ -100,9 +109,9 @@ for (let i = 0; i < 36; i++) {
     remixBlasters++;
   }
 }
-console.log(`✓ Built all 72 stages (36 Classic + 36 Remix B; ${remixBlasters} Remix Bill Blasters verified)`);
+console.log(`✓ Built all 80 stages (40 Classic + 40 Remix B; ${remixBlasters} Remix Bill Blasters verified)`);
 
-// 4. Verify all 144 checkpoint restores (Classic + Remix B × Small & Super)
+// 4. Verify all 160 checkpoint restores (Classic + Remix B × Small & Super)
 function checkNoOverlap(p, area) {
   const c0 = Math.floor(p.x / TILE), c1 = Math.floor((p.x + p.w - 0.01) / TILE);
   const r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 0.01) / TILE);
@@ -121,7 +130,7 @@ function checkNoOverlap(p, area) {
 let cpChecked = 0;
 for (const camp of ['classic', 'remix']) {
   save.campaign = camp;
-  for (let w = 0; w < 36; w++) {
+  for (let w = 0; w < 40; w++) {
     for (const pow of [0, 1]) {
       startLevel(w, true, pow);
       const res = checkNoOverlap(game.player, activeArea());
@@ -596,7 +605,7 @@ console.log('✓ Verified flagpole over-jump recovery & Outdoor Flag Yard right-
   update(1 / 60);
   assert(db.state === 'walk', 'Crumbled Dry Bones must reassemble back into walk state');
 
-  // 13e. All 4 new Debug biomes build & start cleanly
+  // 13e. All 4 World 9 Debug biomes build & start cleanly
   for (const bk of ['desert', 'ghost', 'airship', 'volcano']) {
     startDebugLevel(bk, true);
     assert(game.level.theme === bk && checkNoOverlap(game.player, activeArea()).ok, `Debug biome ${bk} spawn failed`);
@@ -604,5 +613,227 @@ console.log('✓ Verified flagpole over-jump recovery & Outdoor Flag Yard right-
   game.debugLevel = null; game.permStar = false;
 }
 console.log('✓ Verified World 9 biomes (Desert, Ghost, Airship, Volcano), 6 new enemies & Debug biomes');
+
+// 14. Chunk 1: Yoshi Companion (Mount, Tongue Gulp, Red Koopa 3-Way Fire Breath, Hit-Shield Dismount, Quick Save/Load)
+{
+  save.extraPowerups = true;
+  save.campaign = 'classic';
+  startNewRun(0);
+  game.mode = 'playing';
+  const starterYoshi = game.yoshis.find((y) => y.state === 'idle');
+  assert(starterYoshi, '1-1 must spawn starter Green Yoshi when Extra Power-Ups ON');
+  // Mount Yoshi from above
+  game.player.x = starterYoshi.x;
+  game.player.y = starterYoshi.y - game.player.h + 4;
+  game.player.vy = 60;
+  update(1 / 60);
+  assert(game.player.ridingYoshi === true, 'Landing on Yoshi must mount Mario onto Yoshi');
+  // Tongue gulp Red Koopa -> loads yoshiMouthFire, next tongue shoots 3-way fireballs!
+  const rk = { type: 'koopa', color: 'red', state: 'walk', x: game.player.x + 26, y: game.player.y + 4, w: 14, h: 20, vx: 0, vy: 0, onGround: true, dead: false, flipped: false, active: true };
+  game.enemies.push(rk);
+  game.player.facing = 1;
+  game.player.yoshiTongueCooldown = 0;
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 10 && !game.player.yoshiMouthFire; f++) update(1 / 60);
+  assert(rk.dead && game.player.yoshiMouthFire === true, 'Yoshi tongue must gulp Red Koopa and charge Fire Breath');
+  game.player.yoshiTongueCooldown = 0;
+  game.player.yoshiTongueTimer = 0;
+  game.fireballs = [];
+  inputTimers.fireBuffer = 0.1;
+  update(1 / 60);
+  assert(game.fireballs.length >= 3 && !game.player.yoshiMouthFire, 'Yoshi Fire Breath must spit 3-way fireballs');
+  // Quick Save & Load preserves mounted Yoshi
+  saveQuickState();
+  game.player.ridingYoshi = false;
+  loadQuickState();
+  assert(game.player.ridingYoshi === true, 'Quick Load must restore ridingYoshi state');
+  // Extra hit-shield dismount spawns fleeing Yoshi
+  game.player.invulnTimer = 0;
+  hurtPlayer();
+  assert(game.player.ridingYoshi === false && game.yoshis.some((y) => y.state === 'flee'), 'Hurt while riding Yoshi must dismount & flee instead of shrinking Mario');
+}
+console.log('✓ Verified Chunk 1: Yoshi Companion (Mount, Tongue Gulp, 3-Way Fire Breath, Shield Dismount & Quick Save)');
+
+// 15. Chunk 2: 3 Golden Star Coins per Stage + Secret Red Flag / Keyhole Exits
+{
+  save.campaign = 'classic';
+  save.starCoinsByLevel = {};
+  save.secretExitsByLevel = {};
+  startNewRun(0);
+  game.mode = 'playing';
+  assert(game.starCoins.length === 3, '1-1 must spawn 3 oversized Golden Star Coins');
+  assert(game.secretGoal && !game.secretGoal.triggered, '1-1 must spawn SMW Secret Red Flag / Keyhole Exit');
+  const startLives = game.lives;
+  for (const sc of game.starCoins) {
+    game.player.x = sc.x;
+    game.player.y = sc.y;
+    update(1 / 60);
+  }
+  assert(game.starCoins.every((s) => s.collected), 'All 3 Star Coins must be collectible');
+  assert(save.starCoinsByLevel[1] === 7, `Collecting all 3 Star Coins must persist bitmask 7 (got ${save.starCoinsByLevel[1]})`);
+  assert(game.lives === startLives + 1, 'Collecting 3/3 Star Coins must award 1-UP');
+  // Touch Secret Goal -> triggers instant secret clear, marks secretExitsByLevel[1] = true, & unlocks 2-stage shortcut!
+  save.highestUnlocked = 1;
+  const sg = game.secretGoal;
+  game.player.x = sg.x;
+  game.player.y = sg.y + 4;
+  update(1 / 60);
+  assert(sg.triggered && save.secretExitsByLevel[1] === true && game.mode === 'result' && save.highestUnlocked >= 3, 'Touching Secret Exit must trigger secret clear, persist 🔑 badge & unlock 2-stage shortcut');
+}
+console.log('✓ Verified Chunk 2: 3 Star Coins (1-UP & bitmask) + Secret Red Flag / Keyhole Exits');
+
+// 16. Chunk 3: SMW Spin Jump, NSMB Wall-Jump, Ground Pound, SMB3 Hammer Suit & Frog Suit
+{
+  save.extraPowerups = true;
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.power = 1; game.player.h = 24;
+  // 16a. Spin Jump launches with spinning=true & safely bounces off Spiny!
+  game.player.onGround = true;
+  inputTimers.spinBuffer = 0.1;
+  update(1 / 60);
+  assert(game.player.spinning === true && game.player.vy < -200, 'Spin Jump must launch with spinning=true');
+  const sp = { type: 'spiny', x: game.player.x, y: game.player.y + 24, w: 14, h: 14, vx: 0, vy: 0, onGround: true, dead: false, flipped: false, active: true };
+  game.enemies.push(sp);
+  game.player.vy = 90;
+  game.player.y = sp.y - game.player.h + 4;
+  update(1 / 60);
+  assert(game.player.vy <= -175 && game.player.power === 1, `Spin Jump must bounce safely off Spiny without taking damage (vy=${game.player.vy}, pow=${game.player.power})`);
+
+  // 16b. Ground Pound smashes brick below!
+  game.level.grid[10][24] = 'B';
+  game.player.x = 24 * TILE + 1;
+  game.player.y = 7 * TILE;
+  game.player.onGround = false;
+  game.player.spinning = false;
+  game.player.vy = 10;
+  inputTimers.downBuffer = 0.1;
+  update(1 / 60);
+  assert(game.player.groundPound === true, 'Airborne Down tap must initiate Ground Pound');
+  for (let f = 0; f < 30 && game.level.grid[10][24] === 'B'; f++) update(1 / 60);
+  assert(game.level.grid[10][24] === '.', 'Ground Pound slam must shatter brick block underneath');
+
+  // 16c. NSMB Wall-Slide & Wall-Jump kicks away from solid wall!
+  for (let r = 5; r <= 11; r++) game.level.grid[r][32] = 'X';
+  game.player.x = 32 * TILE - game.player.w - 0.5;
+  game.player.y = 7 * TILE;
+  game.player.onGround = false;
+  game.player.groundPound = false;
+  game.player.vy = 80;
+  keys.right = true;
+  update(1 / 60);
+  assert(game.player.wallSlideDir === 1, 'Pressing into solid wall while falling must activate wallSlideDir=1');
+  inputTimers.jumpBuffer = 0.1;
+  update(1 / 60);
+  keys.right = false;
+  assert(game.player.vx < -100 && game.player.vy < -200, 'Wall-Jump must kick Mario up and away from wall');
+
+  // 16d. SMB3 Hammer Suit (power=5): piercing arc hammers defeat Thwomp!
+  game.yoshis = []; game.player.ridingYoshi = false;
+  game.player.x = 20 * TILE; game.player.y = 12 * TILE - game.player.h; game.player.vx = 0; game.player.vy = 0; game.player.onGround = true;
+  game.camX = game.player.x - 80;
+  game.items.push({ type: 'hammer_suit', x: game.player.x, y: game.player.y, w: 14, h: 14, vx: 0, vy: 0, emerging: false, inBonus: false });
+  update(1 / 60);
+  assert(game.player.power === 5, 'Collecting Hammer Suit must set power=5');
+  const thw = { type: 'thwomp', state: 'idle', homeY: game.player.y - 16, x: game.player.x + 56, y: game.player.y - 16, w: 20, h: 24, vx: 0, vy: 0, dead: false, active: true };
+  game.enemies = [thw];
+  game.player.facing = 1; game.player.fireCooldown = 0; game.player.growTimer = 0; game.fireballs = [];
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 55 && !thw.dead; f++) update(1 / 60);
+  assert(thw.dead, `Hammer Suit thrown hammer must defeat armored Thwomp (pow=${game.player.power}, yoshi=${game.player.ridingYoshi}, fbs=${game.fireballs.length}, thw=[${Math.round(thw.x)},${Math.round(thw.y)}])`);
+
+  // 16e. SMB3 Frog Suit (power=6): turbo underwater 8-way swimming!
+  startNewRun(5); // 2-2 Underwater
+  game.mode = 'playing';
+  game.items.push({ type: 'frog_suit', x: game.player.x, y: game.player.y, w: 14, h: 14, vx: 0, vy: 0, emerging: false, inBonus: false });
+  update(1 / 60);
+  assert(game.player.power === 6, 'Collecting Frog Suit must set power=6');
+  keys.right = true;
+  for (let f = 0; f < 10; f++) update(1 / 60);
+  keys.right = false;
+  assert(game.player.vx > 105, `Frog Suit must swim fast underwater (got vx=${game.player.vx})`);
+}
+console.log('✓ Verified Chunk 3: Spin Jump, Wall-Jump, Ground Pound, Hammer Suit & Frog Suit');
+
+// 17. Chunks 4 & 5: World 10 Iconic Biomes (Jungle, Giant Land 2x, Shipwreck, Star Road) + Boss Variety
+{
+  save.campaign = 'classic';
+  // 17a. 10-1 Jungle: Wiggler turns angry-red & speeds up when stomped!
+  startNewRun(36);
+  game.mode = 'playing';
+  assert(game.level.theme === 'jungle' && game.level.code === '10-1', '10-1 must be Jungle theme');
+  const wig = game.enemies.find((e) => e.type === 'wiggler');
+  assert(wig && !wig.angry, '10-1 must contain calm Wiggler');
+  wig.active = true;
+  game.player.x = wig.x + 4; game.player.y = wig.y - game.player.h + 4; game.player.vy = 60;
+  update(1 / 60);
+  assert(wig.angry === true && Math.abs(wig.vx) >= 70, 'Stomping Wiggler must enrage it into fast red charge');
+
+  // 17b. 10-2 Giant Land: 2x double-sized Goomba & Koopa hitboxes!
+  startNewRun(37);
+  assert(game.level.theme === 'giant' && game.level.code === '10-2', '10-2 must be Giant Land theme');
+  const gGoomba = game.enemies.find((e) => e.type === 'goomba' && e.giant);
+  const gKoopa = game.enemies.find((e) => e.type === 'koopa' && e.giant);
+  assert(gGoomba && gGoomba.w === 28 && gKoopa && gKoopa.h === 40, '10-2 must contain 2x Giant Goomba (w=28) and Giant Koopa (h=40)');
+
+  // 17c. 10-3 Sunken Ghost Ship: underwater Torpedo Ted + Frog Suit!
+  startNewRun(38);
+  assert(game.level.theme === 'shipwreck' && game.level.code === '10-3', '10-3 must be Shipwreck theme');
+  assert(game.enemies.some((e) => e.type === 'torpedo'), '10-3 must contain Torpedo Ted');
+
+  // 17d. 10-4 Star Road Summit: Chargin' Chuck (3-stomp HP) + Boom Boom Boss!
+  startNewRun(39);
+  game.mode = 'playing';
+  assert(game.level.theme === 'star_road' && game.level.code === '10-4', '10-4 must be Star Road theme');
+  const chuck = game.enemies.find((e) => e.type === 'chuck');
+  const boom = game.enemies.find((e) => e.type === 'boss');
+  assert(chuck && chuck.hp === 3, '10-4 must contain 3-HP Chargin Chuck');
+  assert(boom && boom.bossKind === 'boomboom', '10-4 must feature Boom Boom boss');
+  chuck.active = true;
+  game.player.x = chuck.x; game.player.y = chuck.y - game.player.h + 4; game.player.vy = 60;
+  update(1 / 60);
+  assert(chuck.hp === 2, 'First stomp on Chargin Chuck must drop HP from 3 to 2');
+
+  // 17e. Real Boss Variety across Castles: 2-4 Boom Boom, 3-4 Koopaling (stompable!), 4-4 King Boo!
+  startNewRun(7); // 2-4
+  assert(game.enemies.find((e) => e.type === 'boss')?.bossKind === 'boomboom', '2-4 must feature Boom Boom');
+  startNewRun(11); // 3-4
+  game.mode = 'playing';
+  const kpal = game.enemies.find((e) => e.type === 'boss');
+  assert(kpal && kpal.bossKind === 'koopaling', '3-4 must feature Koopaling');
+  const prevKpHp = kpal.hp;
+  kpal.active = true;
+  game.player.x = kpal.x + 4; game.player.y = kpal.y - game.player.h + 4; game.player.vy = 80;
+  update(1 / 60);
+  assert(kpal.hp === prevKpHp - 1 && kpal.shellSpinTimer > 0, 'Stomping Koopaling must deal 1 damage and trigger shell spin');
+  startNewRun(15); // 4-4
+  assert(game.enemies.find((e) => e.type === 'boss')?.bossKind === 'kingboo', '4-4 must feature King Boo');
+
+  // 17f. All 4 World 10 Debug biomes build & start cleanly
+  for (const bk of ['jungle', 'giant', 'shipwreck', 'star_road']) {
+    startDebugLevel(bk, true);
+    assert(game.level.theme === bk && checkNoOverlap(game.player, activeArea()).ok, `Debug biome ${bk} spawn failed`);
+  }
+  game.debugLevel = null; game.permStar = false;
+}
+console.log('✓ Verified Chunks 4 & 5: World 10 Biomes (Jungle, Giant 2x, Shipwreck, Star Road) & Boss Variety (Boom Boom, Koopaling, King Boo)');
+
+// 18. Chunk 6: Interactive Pixel World Map + Toad House Bonus Chests
+{
+  save.campaign = 'classic';
+  save.toadHousesClaimed = {};
+  game.reserveItem = null;
+  game.toadHouseGift = null;
+  assert(!isToadHouseClaimed(0), 'World 1 Toad House should start unclaimed');
+  const r1 = claimToadHouse(0, 1);
+  assert(!r1.alreadyClaimed && r1.prize && game.reserveItem === r1.prize.id && game.toadHouseGift === r1.prize.id, 'Claiming Toad House must store prize in Reserve Box');
+  assert(isToadHouseClaimed(0), 'World 1 Toad House must be marked claimed after pickup');
+  const r2 = claimToadHouse(0, 2);
+  assert(r2.alreadyClaimed === true, 'Re-claiming same World Toad House must return alreadyClaimed');
+  // Starting a new run must carry the Toad House gift straight into game.reserveItem!
+  startNewRun(0);
+  assert(game.reserveItem === r1.prize.id && game.toadHouseGift === null, 'startNewRun must carry Toad House gift into active Reserve Box');
+}
+console.log('✓ Verified Chunk 6: Pixel World Map & Toad House Bonus Chests (claim, persist, carry into Reserve Box)');
 
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

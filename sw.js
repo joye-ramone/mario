@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mario-pwa-v50';
+const CACHE_NAME = 'mario-pwa-v51';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './src/simulation.js',
   './src/storage.js',
   './src/renderer.js',
+  './src/worldmap.js',
   './src/ui.js',
   './src/main.js',
 ];

@@ -4,11 +4,11 @@
 import { game, save, selection } from './state.js';
 import { AudioSys } from './audio.js';
 
-export const keys = { left: false, right: false, down: false, jump: false, run: false };
-export const kbKeys = { left: false, right: false, down: false, jump: false, run: false };
-export const touchKeys = { left: false, right: false, down: false, jump: false, run: false };
-export const KEY_NAMES = ['left', 'right', 'down', 'jump', 'run'];
-export const inputTimers = { jumpBuffer: 0, fireBuffer: 0 };
+export const keys = { left: false, right: false, down: false, jump: false, run: false, spin: false };
+export const kbKeys = { left: false, right: false, down: false, jump: false, run: false, spin: false };
+export const touchKeys = { left: false, right: false, down: false, jump: false, run: false, spin: false };
+export const KEY_NAMES = ['left', 'right', 'down', 'jump', 'run', 'spin'];
+export const inputTimers = { jumpBuffer: 0, fireBuffer: 0, downBuffer: 0, spinBuffer: 0 };
 
 const activePointers = new Map();
 let padBtns = [];
@@ -20,13 +20,15 @@ export function syncMergedKeys() {
     if (next && !keys[k]) {
       if (k === 'jump') inputTimers.jumpBuffer = 0.13;
       if (k === 'run') inputTimers.fireBuffer = 0.12;
+      if (k === 'down') inputTimers.downBuffer = 0.14;
+      if (k === 'spin') inputTimers.spinBuffer = 0.13;
     }
     keys[k] = next;
   }
 }
 
 export function recomputeTouchKeys() {
-  touchKeys.left = touchKeys.right = touchKeys.down = touchKeys.jump = touchKeys.run = false;
+  touchKeys.left = touchKeys.right = touchKeys.down = touchKeys.jump = touchKeys.run = touchKeys.spin = false;
   for (const k of activePointers.values()) touchKeys[k] = true;
   syncMergedKeys();
   for (let i = 0; i < padBtns.length; i++) {
@@ -39,6 +41,8 @@ export function clearAllInputs() {
   activePointers.clear();
   inputTimers.jumpBuffer = 0;
   inputTimers.fireBuffer = 0;
+  inputTimers.downBuffer = 0;
+  inputTimers.spinBuffer = 0;
   recomputeTouchKeys();
 }
 
@@ -71,6 +75,7 @@ const KEY_MAP = {
   ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down',
   ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', Space: 'jump', ' ': 'jump', KeyZ: 'jump', z: 'jump', Z: 'jump', KeyK: 'jump', k: 'jump', K: 'jump',
   ShiftLeft: 'run', ShiftRight: 'run', Shift: 'run', KeyX: 'run', x: 'run', X: 'run', KeyJ: 'run', j: 'run', J: 'run', KeyF: 'run', f: 'run', F: 'run',
+  KeyC: 'spin', c: 'spin', C: 'spin',
 };
 
 export function initInput(actions) {

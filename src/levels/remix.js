@@ -55,9 +55,14 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
     { arch: 'ghost',       theme: 'ghost',       W: 198, time: 380 },
     { arch: 'airship',     theme: 'airship',     W: 212, time: 380, bulletStorm: true },
     { arch: 'volcano',     theme: 'volcano',     W: 214, time: 400, hasBoss: true, bossHp: 8, throwsHammers: true },
+    // World 10: Lost Worlds Bonus Tour (Always Unlocked!)
+    { arch: 'jungle',      theme: 'jungle',      W: 206, time: 360 },
+    { arch: 'giant',       theme: 'giant',       W: 204, time: 360 },
+    { arch: 'shipwreck',   theme: 'shipwreck',   W: 196, time: 400, whirlpools: 2, exitYardTheme: 'night' },
+    { arch: 'star_road',   theme: 'star_road',   W: 210, time: 400 },
   ];
 
-  const idx = Math.max(0, Math.min(35, worldIdx | 0));
+  const idx = Math.max(0, Math.min(39, worldIdx | 0));
   const spec = REMIX_SPECS[idx];
   const meta = REMIX_META[idx];
   const worldNum = Math.floor(idx / 4); // 0..8 difficulty tier
@@ -711,6 +716,121 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
       ground(endZone, W - 1, 'G');
       stairs(endZone + 4, 8, 1); rect(endZone + 12, 4, 1, 8, 'X'); flagCol = endZone + 17;
     }
+  }
+
+  /* ---------- 5f. JUNGLE & POISON SWAMP ARCHETYPE (10-1 Remix, Debug Jungle) ---------- */
+  else if (spec.arch === 'jungle') {
+    rect(0, 13, W, 1, 'L');
+    const endStart = W - 26;
+    ground(0, 26); set(10, 8, 'M'); set(12, 8, '?');
+    enemies.push({ type: 'wiggler', x: 20 * 16, y: 12 * 16 - 14 });
+    let cur = 27, placedCp = false;
+    const cpTarget = Math.floor(W * 0.45);
+    while (cur < endStart - 16) {
+      if (!placedCp && cur >= cpTarget) {
+        ground(cur, cur + 14);
+        checkpointCol = cur + 5;
+        set(cur + 9, 8, 'M'); set(cur + 11, 5, '1');
+        cur += 15; placedCp = true; continue;
+      }
+      const gapW = ri(6, 8);
+      if (rnd() < 0.55) canopy(cur + 1, 9, gapW - 2);
+      else platforms.push({ x: (cur + 1) * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: cur * 16, max: (cur + gapW - 3) * 16, speed: 42, dir: 1, kind: 'std' });
+      for (let c = cur + 1; c < cur + gapW - 1; c++) set(c, 6, 'o');
+      cur += gapW;
+      const islW = Math.min(endStart - cur, ri(18, 24));
+      if (islW < 12) break;
+      ground(cur, cur + islW - 1);
+      if (rnd() < 0.5) pipe(cur + 4, 9, true);
+      else { rect(cur + 4, 8, 7, 1, 'B'); set(cur + 7, 8, rnd() < 0.4 ? 'M' : 'C'); }
+      enemies.push({ type: 'wiggler', x: (cur + Math.floor(islW / 2)) * 16, y: 12 * 16 - 14 });
+      cur += islW;
+    }
+    ground(endStart, W - 1);
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.45);
+    stairs(W - 22, 8, 1); rect(W - 14, 4, 1, 8, 'X'); flagCol = W - 11;
+  }
+
+  /* ---------- 5g. GIANT LAND 2x ARCHETYPE (10-2 Remix, Debug Giant) ---------- */
+  else if (spec.arch === 'giant') {
+    const endStart = W - 26;
+    ground(0, 26); set(10, 8, 'M'); set(12, 8, '?');
+    enemies.push({ type: 'goomba', giant: true, x: 20 * 16, y: 12 * 16 - 28 });
+    let cur = 27, placedCp = false;
+    const cpTarget = Math.floor(W * 0.46);
+    while (cur < endStart - 16) {
+      if (!placedCp && cur >= cpTarget) {
+        ground(cur, cur + 14);
+        checkpointCol = cur + 5;
+        set(cur + 9, 8, 'M'); set(cur + 11, 4, '1');
+        cur += 15; placedCp = true; continue;
+      }
+      if (cur > 30 && rnd() < 0.4) {
+        for (let c = cur; c < cur + 3; c++) set(c, 7, 'o');
+        cur += 3;
+      }
+      const chunkW = Math.min(endStart - cur, ri(18, 24));
+      ground(cur, cur + chunkW - 1);
+      rect(cur + 4, 7, 6, 2, 'B'); set(cur + 6, 7, rnd() < 0.45 ? 'M' : '?');
+      if (rnd() < 0.5) enemies.push({ type: 'goomba', giant: true, x: (cur + 12) * 16, y: 12 * 16 - 28 });
+      else enemies.push({ type: 'koopa', color: rnd() < 0.5 ? 'red' : 'green', giant: true, x: (cur + 12) * 16, y: 12 * 16 - 40 });
+      if (chunkW >= 20 && rnd() < 0.5) pipe(cur + chunkW - 5, 8, true);
+      cur += chunkW;
+    }
+    ground(endStart, W - 1);
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.46);
+    stairs(W - 22, 8, 1); rect(W - 14, 4, 1, 8, 'X'); flagCol = W - 11;
+  }
+
+  /* ---------- 5h. SUNKEN GHOST SHIP ARCHETYPE (10-3 Remix, Debug Shipwreck) ---------- */
+  else if (spec.arch === 'shipwreck') {
+    spawn = { x: 40, y: 7 * 16 };
+    ground(0, 56); ground(61, 124); ground(129, W - 1);
+    whirlpools.push({ c0: 57, c1: 60 }, { c0: 125, c1: 128 });
+    set(11, 8, 'M'); set(13, 8, '?');
+    checkpointCol = 86;
+    for (let c = 20; c < W - 26; c += ri(14, 18)) {
+      if (Math.abs(c - checkpointCol) < 5 || (c >= 54 && c <= 63) || (c >= 122 && c <= 131)) continue;
+      if (rnd() < 0.5) { rect(c, 9, 3, 3, 'X'); for (let cc = c; cc <= c + 4; cc++) set(cc, 5, 'o'); }
+      else { rect(c, 2, 4, 3, 'B'); set(c + 2, 7, rnd() < 0.4 ? 'M' : '?'); }
+      if (rnd() < 0.45) enemies.push({ type: 'boo', x: (c + 5) * 16, y: ri(5, 8) * 16 });
+      else enemies.push({ type: 'torpedo', x: (c + 6) * 16, y: ri(5, 9) * 16 });
+    }
+    const exitCol = W - 18;
+    for (let r = 0; r < 12; r++) { set(exitCol + 2, r, '{'); set(exitCol + 3, r, '}'); }
+    rect(exitCol + 4, 0, W - (exitCol + 4), 12, 'X');
+    set(exitCol, 10, 'E'); set(exitCol + 1, 10, 'E'); set(exitCol, 11, 'E'); set(exitCol + 1, 11, 'E');
+    exitGoalPipe = { col: exitCol, topRow: 10 };
+  }
+
+  /* ---------- 5i. STAR ROAD SUMMIT ARCHETYPE (10-4 Remix, Debug Star Road) ---------- */
+  else if (spec.arch === 'star_road') {
+    const endStart = W - 28;
+    ground(0, 26); set(10, 8, 'M'); set(12, 8, 'S');
+    enemies.push({ type: 'chuck', x: 20 * 16, y: 12 * 16 - 18 });
+    let cur = 27, placedCp = false;
+    const cpTarget = Math.floor(W * 0.45);
+    while (cur < endStart - 16) {
+      if (!placedCp && cur >= cpTarget) {
+        ground(cur, cur + 14);
+        checkpointCol = cur + 5;
+        set(cur + 9, 8, 'M'); set(cur + 11, 5, '1');
+        cur += 15; placedCp = true; continue;
+      }
+      const gapW = ri(6, 8);
+      platforms.push({ x: (cur + 1) * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: cur * 16, max: (cur + gapW - 3) * 16, speed: 46, dir: 1, kind: 'std' });
+      for (let c = cur + 1; c < cur + gapW - 1; c++) set(c, 6, 'o');
+      cur += gapW;
+      const islW = Math.min(endStart - cur, ri(18, 24));
+      if (islW < 12) break;
+      ground(cur, cur + islW - 1);
+      rect(cur + 4, 8, 8, 1, 'B'); set(cur + 8, 8, rnd() < 0.45 ? 'M' : 'C');
+      enemies.push({ type: 'chuck', x: (cur + Math.floor(islW / 2)) * 16, y: 12 * 16 - 18 });
+      cur += islW;
+    }
+    ground(endStart, W - 1);
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.45);
+    stairs(W - 22, 8, 1); rect(W - 14, 4, 1, 8, 'X'); flagCol = W - 11;
   }
 
   /* ---------- 6. CASTLE ARCHETYPE (1-4..8-4) ---------- */

@@ -259,6 +259,45 @@ export const AudioSys = (() => {
     boneCrumble() {
       [980, 740, 1120, 620, 880].forEach((hz, i) => tone(hz, 0.03, 'p12', 0.065, i * 0.032, hz * 0.65, false));
     },
+    // SMW Yoshi cheerful mount chirp!
+    yoshiMount() {
+      tone(520, 0.065, 'p25', 0.09, 0, 780, false);
+      tone(660, 0.095, 'p25', 0.095, 0.065, 1180, false);
+      tone(340, 0.07, 'triangle', 0.1, 0, 520, true);
+    },
+    // SMW Yoshi tongue whip pop
+    yoshiTongue() {
+      tone(420, 0.055, 'p12', 0.08, 0, 960, false);
+      noise(0.045, 0.08, 0, 'bandpass', 1400, 500);
+    },
+    // SMW Yoshi gulp swallow blip
+    yoshiGulp() {
+      tone(380, 0.045, 'triangle', 0.12, 0, 220, true);
+      tone(680, 0.07, 'p25', 0.08, 0.045, 1020, false);
+    },
+    // NSMB/SMW Giant Star Coin rising 3-note chime (scales up for coin 1, 2, 3!)
+    starCoin(n = 1) {
+      const base = n >= 3 ? 79 : (n === 2 ? 76 : 72);
+      [base, base + 4, base + 7, base + 12].forEach((m, i) => tone(midiToHz(m), 0.11, 'p25', 0.085, i * 0.055, null, true));
+    },
+    // SMW Secret Keyhole / Red Flag Exit discovery fanfare!
+    secretExit() {
+      [72, 76, 79, 83, 84, 88, 91].forEach((m, i) => tone(midiToHz(m), 0.12, 'p25', 0.09, i * 0.065, null, true));
+    },
+    // SMW Spin Jump rhythmic twirl chirp!
+    spinJump() {
+      [440, 620, 820, 1080].forEach((hz, i) => tone(hz, 0.042, 'p12', 0.075, i * 0.032, hz * 1.15, false));
+    },
+    // NSMB Ground Pound heavy slam!
+    groundPound() {
+      noise(0.14, 0.16, 0, 'lowpass', 620, 110);
+      tone(140, 0.14, 'triangle', 0.17, 0, 42, true);
+    },
+    // SMB3 Hammer Suit whoosh throw
+    hammerThrow() {
+      tone(320, 0.06, 'p25', 0.08, 0, 160, false);
+      noise(0.05, 0.07, 0, 'bandpass', 950, 350);
+    },
     // Ghost House creaky door open & chime
     door() {
       tone(240, 0.14, 'p25', 0.06, 0, 340, false);
@@ -712,6 +751,74 @@ export const AudioSys = (() => {
         38,38,45,45, 37,37,45,45, 38,0,45,0,  38,0,0,0,
       ],
       noi: [3,1,2,1, 3,1,2,2, 3,1,2,1, 3,2,2,1],
+    },
+    // Emerald Jungle Swamp (Mysterious bouncy forest rhythm)
+    jungle: {
+      tempo: 152, loopStart: 0, p1Wave: 'p25', p2Wave: 'p50',
+      p1: [
+        69,0,72,0, 74,76,74,0, 72,0,69,0, 67,0,69,0,
+        72,0,76,0, 79,76,74,0, 72,0,71,0, 69,0,0,0,
+      ],
+      p2: [
+        64,0,69,0, 69,0,67,0, 64,0,62,0, 64,0,64,0,
+        69,0,72,0, 74,0,71,0, 69,0,67,0, 64,0,0,0,
+      ],
+      tri: [
+        45,0,45,48, 50,0,48,0, 45,0,43,0, 40,0,43,0,
+        45,0,48,0,  52,0,50,0, 48,0,47,0, 45,0,40,0,
+      ],
+      noi: [3,0,1,2, 3,0,2,1, 3,0,1,2, 3,1,2,0],
+    },
+    // Giant Land Stomp (Heavy playful bass + bright brassy lead)
+    giant: {
+      tempo: 162, loopStart: 0, p1Wave: 'p25', p2Wave: 'p12',
+      p1: [
+        72,0,76,0, 79,0,76,72, 74,0,77,0, 81,0,79,0,
+        84,0,81,79, 76,0,72,0, 74,76,74,72, 72,0,0,0,
+      ],
+      p2: [
+        64,0,67,0, 72,0,67,64, 65,0,69,0, 72,0,71,0,
+        76,0,72,71, 67,0,64,0, 65,67,65,64, 64,0,0,0,
+      ],
+      tri: [
+        36,0,0,36, 43,0,36,0, 41,0,0,41, 43,0,38,0,
+        36,0,40,0, 43,0,40,0, 38,0,43,0, 36,0,36,0,
+      ],
+      noi: [3,0,2,0, 3,0,2,1, 3,0,2,0, 3,2,2,0],
+    },
+    // Sunken Ghost Ship (Haunted deep-sea waltz)
+    shipwreck: {
+      tempo: 120, loopStart: 0, p1Wave: 'p50', p2Wave: 'p25',
+      p1: [
+        69,0,72,76, 75,0,72,0, 69,0,68,69, 72,0,0,0,
+        76,0,79,76, 75,0,72,71, 69,0,68,0, 69,0,0,0,
+      ],
+      p2: [
+        60,0,64,69, 68,0,64,0, 60,0,59,60, 64,0,0,0,
+        69,0,72,69, 68,0,64,63, 60,0,59,0, 60,0,0,0,
+      ],
+      tri: [
+        45,0,0,48, 45,0,0,44, 45,0,0,48, 45,0,40,0,
+        45,0,0,48, 44,0,0,47, 45,0,40,0, 45,0,0,0,
+      ],
+      noi: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    },
+    // Star Road Summit (Sparkling upbeat cosmic arpeggio!)
+    star_road: {
+      tempo: 184, loopStart: 0, p1Wave: 'p25', p2Wave: 'p12',
+      p1: [
+        79,83,86,91, 88,86,83,79, 81,84,88,91, 88,84,81,0,
+        79,83,86,91, 93,91,88,86, 84,83,81,79, 83,0,86,0,
+      ],
+      p2: [
+        71,74,79,83, 79,74,71,0,  72,76,79,84, 79,76,72,0,
+        71,74,79,83, 84,83,79,74, 76,74,72,71, 74,0,79,0,
+      ],
+      tri: [
+        43,0,47,0, 50,0,47,0, 48,0,52,0, 55,0,52,0,
+        43,0,47,0, 50,0,52,0, 48,0,50,0, 43,0,43,0,
+      ],
+      noi: [3,1,2,1, 3,1,2,1, 3,1,2,1, 3,1,2,2],
     },
   };
 

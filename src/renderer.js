@@ -13,9 +13,13 @@ const {
   PAL_TREE_CANOPY, PAL_SNOW_CANOPY, COIN_SEQ, COIN_PALS,
   MARIO_SMALL, MARIO_BIG,
   SPR_MUSHROOM, SPR_FLOWER, SPR_STAR, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT, SPR_COIN,
+  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
   SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
+  SPR_WIGGLER_HEAD, SPR_WIGGLER_BODY, SPR_TORPEDO, SPR_CHUCK_1, SPR_CHUCK_2,
+  SPR_BOOMBOOM_1, SPR_BOOMBOOM_2, SPR_KOOPALING, SPR_KING_BOO,
   SPR_GOOMBA_1, SPR_GOOMBA_2, SPR_GOOMBA_FLAT,
   SPR_KOOPA_1, SPR_KOOPA_2, SPR_SHELL, SPR_SHELL_PEEK, SPR_WING_UP, SPR_WING_DN,
   SPR_BUZZY_1, SPR_BUZZY_2, SPR_BUZZY_SHELL,
@@ -76,6 +80,10 @@ function getSkyGradient(theme, isWC, pal) {
     ghost:        [[0, '#0D061A'], [0.55, '#1D1135'], [1, '#2D1B4E']],
     airship:      [[0, '#1E1B3A'], [0.45, '#5B2A52'], [0.78, '#C2593F'], [1, '#F59E0B']],
     volcano:      [[0, '#0B0408'], [0.52, '#2B0A10'], [0.82, '#6E1414'], [1, '#B91C1C']],
+    jungle:       [[0, '#062018'], [0.48, '#0E3B2C'], [0.82, '#1A5E42'], [1, '#2E7D54']],
+    giant:        [[0, '#2B72E8'], [0.55, '#5FA8FF'], [0.88, '#A9D6FF'], [1, '#DDF2FF']],
+    shipwreck:    [[0, '#081C2E'], [0.48, '#0D334C'], [0.82, '#134A66'], [1, '#072233']],
+    star_road:    [[0, '#060318'], [0.42, '#160B3B'], [0.75, '#2E1065'], [1, '#4C1D95']],
   };
   const stops = stopsMap[isWC ? 'water_castle' : theme] || [[0, pal.sky], [1, pal.sky]];
   return getCachedVGradient(ctx, key, 0, VIEW_H, stops);
@@ -932,8 +940,9 @@ export function render() {
     }
   }
 
-  // Draw Player Fireballs & Ice Balls (4-frame rotating orb!)
+  // Draw Player Fireballs, Ice Balls & Hammer Suit Hammers!
   for (const fb of game.fireballs) {
+    if (fb.hammer) { drawHammer(fb, camX); continue; }
     const fx = Math.floor(fb.x - camX) - 1, fy = Math.floor(fb.y) - 1;
     const spin = Math.floor(game.tick * 22) % 4;
     const spr = (spin % 2 === 0) ? SPR_FIREBALL_1 : SPR_FIREBALL_2;
@@ -943,13 +952,79 @@ export function render() {
     dm((fb.ice ? 'pib_' : 'pfb_') + (spin % 2), spr, palOrb, fx, fy, spin >= 2, spin === 1 || spin === 2);
   }
 
+  // Draw Loose Yoshis & Hatching Yoshi Eggs!
+  if (!game.inBonusRoom && game.yoshis && game.yoshis.length) {
+    const palYoshi = { K: '#000000', G: '#22C55E', W: '#FFFFFF', R: '#EF4444', O: '#F97316' };
+    for (const yo of game.yoshis) {
+      const yx = Math.floor(yo.x - camX) - 1, yy = Math.floor(yo.y) - 1;
+      if (yx < -28 || yx > viewport.w + 28) continue;
+      if (yo.state === 'egg') {
+        const wob = Math.round(Math.sin(game.tick * 36) * 1.4);
+        dm('yegg', SPR_YOSHI_EGG, { K: '#000000', W: '#FFFFFF', G: '#22C55E' }, yx + 2 + wob, yy + 4);
+      } else {
+        const st = Math.abs(yo.vx) > 6 ? (Math.floor(game.tick * 12) % 2) : (Math.floor(game.tick * 3) % 2);
+        dm('yoshi_' + st, st ? SPR_YOSHI_2 : SPR_YOSHI_1, palYoshi, yx, yy, yo.facing < 0);
+      }
+    }
+  }
+
+  // Draw 3 Oversized Golden Star Coins & SMW Secret Red Flag / Keyhole Exit!
+  if (!game.inBonusRoom && game.starCoins && game.starCoins.length) {
+    const scFrame = Math.floor(game.tick * 7) % 2;
+    const scPal = { K: '#78350F', Y: '#FACC15', H: '#FEF9C3', O: '#EA580C' };
+    const scGlow = getCachedGlow('sc_gl', 14, [
+      [0, 'rgba(253, 224, 71, 0.45)'], [0.6, 'rgba(245, 158, 11, 0.16)'], [1, 'rgba(245, 158, 11, 0)'],
+    ]);
+    for (const sc of game.starCoins) {
+      if (sc.collected) continue;
+      const sx = Math.floor(sc.x - camX), sy = Math.floor(sc.y + Math.sin(game.tick * 4.5 + sc.idx) * 2.5);
+      if (sx < -24 || sx > viewport.w + 24) continue;
+      ctx.save();
+      if (sc.previouslyCollected) ctx.globalAlpha = 0.55;
+      ctx.drawImage(scGlow, sx - 7, sy - 7);
+      dm('sc_' + scFrame, scFrame ? SPR_STAR_COIN_2 : SPR_STAR_COIN_1, scPal, sx, sy);
+      ctx.restore();
+    }
+  }
+  if (!game.inBonusRoom && game.secretGoal && !game.secretGoal.triggered) {
+    const sg = game.secretGoal;
+    const gx = Math.floor(sg.x - camX), gy = Math.floor(sg.y);
+    if (gx >= -24 && gx <= viewport.w + 24) {
+      // Secret Red Flagpole + hovering golden SMW Key!
+      ctx.fillStyle = '#0F172A'; ctx.fillRect(gx + 6, gy + 4, 4, 28);
+      ctx.fillStyle = '#F8FAFC'; ctx.fillRect(gx + 7, gy + 4, 2, 28);
+      const wave = Math.sin(game.tick * 9) * 1.5;
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(gx - 5, gy + 6 + Math.round(wave), 12, 8);
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(gx - 2, gy + 8 + Math.round(wave), 4, 4);
+      const kbob = Math.round(Math.sin(game.tick * 5) * 2);
+      dm('skey', SPR_SECRET_KEY, { K: '#78350F', Y: '#FACC15', H: '#FEF9C3' }, gx + 2, gy - 10 + kbob);
+    }
+  }
+
   // Draw Mario (normal foreground)
   if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase >= 3)) {
     drawMario(game.player, camX);
   }
 
-  // Compact in-canvas SMB3 P-Meter (when Raccoon Mario charges sprint/flies) & P-Switch countdown badge
+  // Compact in-canvas SMB3 P-Meter, 3-Star-Coin tracker, & P-Switch countdown badge
   if (game.mode === 'playing') {
+    if (!game.inBonusRoom && game.starCoins && game.starCoins.length === 3) {
+      const scX = viewport.w - (game.pSwitchTimer > 0 ? 114 : 52), scY = 8;
+      ctx.fillStyle = 'rgba(15,23,42,0.72)';
+      ctx.fillRect(scX, scY, 44, 13);
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(scX + 0.5, scY + 0.5, 43, 12);
+      for (let i = 0; i < 3; i++) {
+        const got = game.starCoins[i].collected || game.starCoins[i].previouslyCollected;
+        ctx.fillStyle = game.starCoins[i].collected ? '#FACC15' : (got ? 'rgba(250,204,21,0.45)' : 'rgba(148,163,184,0.3)');
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('★', scX + 9 + i * 13, scY + 10);
+      }
+    }
     if (game.player && game.player.power === 3 && (game.player.pMeter > 0.08 || game.player.flyTimer > 0)) {
       const px = 8, py = 8;
       const filled = Math.min(6, Math.round(game.player.pMeter * 6));
@@ -1042,6 +1117,175 @@ export function render() {
 }
 
 function drawScenery(theme, area, camX) {
+  // 🌴 JUNGLE / SWAMP BIOME: Towering misty emerald canopy trunks, hanging vines, glowing fireflies & poison mist!
+  if (theme === 'jungle') {
+    const fCam = Math.floor(camX * 0.22);
+    const fSpan = 92;
+    for (let i = Math.floor((fCam - 60) / fSpan); i <= Math.ceil((fCam + viewport.w + 60) / fSpan); i++) {
+      const tx = i * fSpan - fCam;
+      const w = (Math.abs(i) % 2 === 0) ? 26 : 18;
+      ctx.fillStyle = '#072A1E';
+      ctx.fillRect(tx, 14, w, 184);
+      ctx.fillStyle = '#0F4532';
+      ctx.fillRect(tx + 3, 14, Math.max(4, Math.floor(w * 0.4)), 184);
+      // Canopy arch overhead
+      ctx.fillStyle = '#0B3A26';
+      ctx.fillRect(tx - 18, 0, w + 36, 26);
+      ctx.fillStyle = '#15803D';
+      ctx.fillRect(tx - 12, 0, w + 24, 14);
+    }
+    // Midground hanging jungle lianas & broad fern fronds (0.45x parallax)
+    const mCam = Math.floor(camX * 0.45);
+    const mSpan = 76;
+    for (let i = Math.floor((mCam - 40) / mSpan); i <= Math.ceil((mCam + viewport.w + 40) / mSpan); i++) {
+      const vx = i * mSpan - mCam + 18;
+      const len = 48 + (Math.abs(i * 19) % 52);
+      const sway = Math.round(Math.sin(game.tick * 2.2 + i) * 3);
+      ctx.fillStyle = '#22C55E';
+      ctx.fillRect(vx, 0, 2, len);
+      ctx.fillRect(vx + sway, len - 12, 2, 16);
+      ctx.fillStyle = '#4ADE80';
+      ctx.fillRect(vx - 3, Math.floor(len * 0.4), 3, 2);
+      ctx.fillRect(vx + 2, Math.floor(len * 0.7), 3, 2);
+    }
+    // Drifting bioluminescent jungle fireflies + subtle purple swamp mist along bottom
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.14)';
+    ctx.fillRect(0, 174, viewport.w, 38);
+    for (let k = 0; k < 14; k++) {
+      const fx = ((k * 47 + Math.floor(game.tick * 12) - Math.floor(camX * 0.35)) % (viewport.w + 32) + viewport.w + 32) % (viewport.w + 32) - 16;
+      const fy = 44 + ((k * 29) % 128) + Math.round(Math.sin(game.tick * 3 + k) * 6);
+      const pulse = Math.sin(game.tick * 6 + k * 1.7) > 0;
+      ctx.fillStyle = pulse ? '#D9F99D' : '#86EFAC';
+      ctx.fillRect(fx, fy, 2, 2);
+    }
+    return;
+  }
+
+  // 🦕 GIANT LAND BIOME (SMB3 World 4): Colossal double-sized cheerful hills, oversized floating blocks & giant clouds!
+  if (theme === 'giant') {
+    // Oversized puffy SMB3 clouds (0.2x parallax)
+    const cCam = Math.floor(camX * 0.2);
+    const cSpan = 160;
+    for (let i = Math.floor((cCam - 90) / cSpan); i <= Math.ceil((cCam + viewport.w + 90) / cSpan); i++) {
+      const cx = i * cSpan - cCam;
+      const cy = 22 + (Math.abs(i) % 2) * 18;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(cx + 8, cy - 2, 52, 26); ctx.fillRect(cx, cy + 6, 68, 18);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(cx + 10, cy, 48, 22); ctx.fillRect(cx + 2, cy + 8, 64, 14);
+      ctx.fillStyle = '#93C5FD';
+      ctx.fillRect(cx + 4, cy + 18, 60, 4);
+      // Giant cute cloud eyes
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(cx + 26, cy + 8, 3, 6); ctx.fillRect(cx + 38, cy + 8, 3, 6);
+    }
+    // Colossal SMB3 rounded green mega-hills (0.4x parallax)
+    const hCam = Math.floor(camX * 0.4);
+    const hSpan = 144;
+    for (let i = Math.floor((hCam - 100) / hSpan); i <= Math.ceil((hCam + viewport.w + 100) / hSpan); i++) {
+      const hx = i * hSpan - hCam;
+      const hh = (Math.abs(i) % 2 === 0) ? 108 : 78;
+      const hw = 78;
+      const topY = 196 - hh;
+      ctx.fillStyle = '#064E3B';
+      ctx.fillRect(hx + 6, topY - 2, hw - 12, hh + 4);
+      ctx.fillRect(hx, topY + 10, hw, hh - 8);
+      ctx.fillStyle = '#16A34A';
+      ctx.fillRect(hx + 8, topY, hw - 16, hh);
+      ctx.fillRect(hx + 2, topY + 12, hw - 4, hh - 10);
+      ctx.fillStyle = '#4ADE80';
+      ctx.fillRect(hx + 10, topY + 2, 16, hh - 4);
+      // Giant SMB3 hill spots & cute eyes
+      ctx.fillStyle = '#064E3B';
+      ctx.fillRect(hx + 26, topY + 16, 4, 8); ctx.fillRect(hx + 44, topY + 16, 4, 8);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(hx + 27, topY + 17, 2, 3); ctx.fillRect(hx + 45, topY + 17, 2, 3);
+      ctx.fillStyle = '#15803D';
+      ctx.fillRect(hx + 14, topY + 42, 10, 8); ctx.fillRect(hx + 52, topY + 54, 12, 8);
+    }
+    return;
+  }
+
+  // ⚓ SUNKEN GHOST SHIP BIOME (SMW): Deep teal seabed abyss, sunken wooden ship hulls, broken masts, portholes & drifting bubbles!
+  if (theme === 'shipwreck') {
+    // Sunken timber bulkhead walls & glowing portholes (0.28x parallax)
+    const wCam = Math.floor(camX * 0.28);
+    const wSpan = 128;
+    for (let i = Math.floor((wCam - 80) / wSpan); i <= Math.ceil((wCam + viewport.w + 80) / wSpan); i++) {
+      const wx = i * wSpan - wCam;
+      // Distant sunken mast & tattered sail silhouette
+      ctx.fillStyle = '#062030';
+      ctx.fillRect(wx + 56, 8, 8, 186);
+      ctx.fillRect(wx + 24, 34, 72, 6);
+      ctx.fillStyle = '#0B2F44';
+      ctx.fillRect(wx + 28, 40, 26, 46); ctx.fillRect(wx + 66, 40, 24, 38);
+      // Sunken timber rib beams
+      ctx.fillStyle = '#113A4D';
+      ctx.fillRect(wx + 12, 104, 104, 88);
+      ctx.fillStyle = '#082636';
+      ctx.fillRect(wx + 16, 108, 96, 80);
+      // Glowing ghostly brass porthole
+      const px = wx + 56, py = 136;
+      const pGlow = getCachedGlow('ship_ph', 18, [
+        [0, 'rgba(94, 234, 212, 0.36)'], [0.6, 'rgba(45, 212, 191, 0.14)'], [1, 'rgba(20, 184, 166, 0)'],
+      ]);
+      ctx.drawImage(pGlow, px - 12, py - 12);
+      ctx.fillStyle = '#92400E'; ctx.fillRect(px - 2, py - 2, 16, 16);
+      ctx.fillStyle = '#2DD4BF'; ctx.fillRect(px + 1, py + 1, 10, 10);
+      ctx.fillStyle = '#CCFBF1'; ctx.fillRect(px + 3, py + 3, 4, 4);
+    }
+    // Underwater rising micro-bubbles & eerie light beams
+    for (let b = 0; b < 14; b++) {
+      const bx = ((b * 37 - Math.floor(camX * 0.45)) % (viewport.w + 20) + viewport.w + 20) % (viewport.w + 20) - 10;
+      const by = (210 - ((Math.floor(game.tick * 18 + b * 29)) % 210));
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.42)';
+      ctx.fillRect(bx, by, 2, 2);
+    }
+    return;
+  }
+
+  // 🌌 STAR ROAD SUMMIT BIOME (SMW Special World): Deep cosmic nebula, rainbow starlight aurora, twinkling stars & floating star rings!
+  if (theme === 'star_road') {
+    // Twinkling multi-color starfield (0.12x parallax)
+    const sCam = Math.floor(camX * 0.12);
+    const starCols = ['#FFFFFF', '#FDE047', '#67E8F9', '#F472B6', '#C084FC'];
+    for (let s = 0; s < 42; s++) {
+      const sx = ((s * 43 - sCam) % (viewport.w + 24) + viewport.w + 24) % (viewport.w + 24) - 12;
+      const sy = 8 + ((s * 31) % 162);
+      const tw = (Math.floor(game.tick * 4 + s) % 3) === 0;
+      ctx.fillStyle = starCols[s % starCols.length];
+      ctx.fillRect(sx, sy, tw ? 2 : 1, tw ? 2 : 1);
+      if (tw && s % 4 === 0) {
+        ctx.fillRect(sx - 1, sy, 4, 1); ctx.fillRect(sx, sy - 1, 1, 4);
+      }
+    }
+    // Shimmering Rainbow Star Road Aurora Ribbon across the cosmos
+    const rCols = ['rgba(244,114,182,0.22)', 'rgba(250,204,21,0.20)', 'rgba(52,211,153,0.20)', 'rgba(56,189,248,0.22)', 'rgba(167,139,250,0.24)'];
+    for (let x = 0; x < viewport.w; x += 8) {
+      const waveY = 74 + Math.round(Math.sin((x + camX * 0.25) * 0.025 + game.tick * 1.6) * 18);
+      for (let b = 0; b < rCols.length; b++) {
+        ctx.fillStyle = rCols[b];
+        ctx.fillRect(x, waveY + b * 4, 8, 4);
+      }
+    }
+    // Distant cosmic golden warp stars (0.28x parallax)
+    const stCam = Math.floor(camX * 0.28);
+    const stSpan = 148;
+    const starHalo = getCachedGlow('sr_star', 24, [
+      [0, 'rgba(253, 224, 71, 0.42)'], [0.55, 'rgba(192, 132, 252, 0.16)'], [1, 'rgba(76, 29, 149, 0)'],
+    ]);
+    for (let i = Math.floor((stCam - 60) / stSpan); i <= Math.ceil((stCam + viewport.w + 60) / stSpan); i++) {
+      const gx = i * stSpan - stCam + 40;
+      const gy = 38 + (Math.abs(i) % 3) * 34 + Math.round(Math.sin(game.tick * 2 + i) * 5);
+      ctx.drawImage(starHalo, gx - 20, gy - 20);
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(gx - 2, gy - 6, 4, 12); ctx.fillRect(gx - 6, gy - 2, 12, 4);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(gx - 1, gy - 2, 2, 4); ctx.fillRect(gx - 2, gy - 1, 4, 2);
+    }
+    return;
+  }
+
   // 🏜 DESERT BIOME: Golden sunset sky, two-tone sunlit pyramids, desert dunes, cacti & drifting sand motes!
   if (theme === 'desert') {
     // Distant golden sun halo
@@ -1809,7 +2053,9 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
   if (ch === 'G') {
     const snowTop = theme === 'snow' && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
     const desertTop = theme === 'desert' && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
-    const spr = getCachedTile('tG_' + theme + (snowTop ? '_top' : (desertTop ? '_dtop' : '')), (g) => {
+    const mossyTop = (theme === 'jungle' || theme === 'giant') && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
+    const topTag = snowTop ? '_top' : (desertTop ? '_dtop' : (mossyTop ? '_mtop' : ''));
+    const spr = getCachedTile('tG_' + theme + topTag, (g) => {
       if (theme === 'underwater') {
         // Classic 1985 NES bumpy green coral seabed stone blocks!
         g.fillStyle = '#002810'; g.fillRect(0, 0, TILE, TILE);
@@ -1821,6 +2067,28 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
         g.fillStyle = '#80E860';
         g.fillRect(2, 2, 3, 1); g.fillRect(9, 2, 4, 1);
         g.fillRect(2, 9, 4, 1); g.fillRect(11, 9, 2, 1);
+        return;
+      }
+      if (theme === 'shipwreck') {
+        // SMW Sunken Ghost Ship waterlogged barnacle-crusted timber hull planks!
+        g.fillStyle = '#04141F'; g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#1E4E5F'; g.fillRect(1, 1, 14, 6); g.fillRect(1, 9, 14, 6);
+        g.fillStyle = '#2DD4BF'; g.fillRect(1, 1, 14, 1); g.fillRect(1, 9, 14, 1);
+        g.fillStyle = '#134E4A'; g.fillRect(5, 2, 3, 4); g.fillRect(10, 10, 4, 4);
+        g.fillStyle = '#99F6E4'; g.fillRect(2, 3, 2, 2); g.fillRect(12, 11, 2, 2);
+        return;
+      }
+      if (theme === 'star_road') {
+        // SMW Special Star Road luminous indigo crystal blocks with rainbow trim!
+        g.fillStyle = '#1E1B4B'; g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#4C1D95'; g.fillRect(1, 1, 14, 14);
+        g.fillStyle = '#F472B6'; g.fillRect(1, 1, 4, 2);
+        g.fillStyle = '#FACC15'; g.fillRect(5, 1, 4, 2);
+        g.fillStyle = '#34D399'; g.fillRect(9, 1, 3, 2);
+        g.fillStyle = '#38BDF8'; g.fillRect(12, 1, 3, 2);
+        g.fillStyle = '#C4B5FD'; g.fillRect(3, 5, 10, 6);
+        g.fillStyle = '#6D28D9'; g.fillRect(4, 6, 8, 4);
+        g.fillStyle = '#FEF08A'; g.fillRect(7, 7, 2, 2);
         return;
       }
       if (theme === 'airship') {
@@ -1870,6 +2138,13 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
         g.fillRect(0, 0, TILE, 3);
         g.fillStyle = '#F59E0B';
         g.fillRect(0, 3, TILE, 1);
+      } else if (mossyTop) {
+        // Lush emerald grass / jungle moss cap!
+        g.fillStyle = theme === 'jungle' ? '#22C55E' : '#4ADE80';
+        g.fillRect(0, 0, TILE, 3);
+        g.fillStyle = '#15803D';
+        g.fillRect(0, 3, TILE, 2);
+        g.fillRect(2, 5, 3, 1); g.fillRect(10, 5, 4, 1);
       }
     });
     ctx.drawImage(spr, x, y);
@@ -2085,28 +2360,29 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
     return;
   }
   if (ch === 'L') {
-    // Classic NES animated double-crest molten castle lava waves with glowing magma bands
-    const shift = Math.floor(game.tick * 14) % 8;
-    ctx.fillStyle = '#9C1400'; ctx.fillRect(x, y + 4, TILE, TILE);
-    ctx.fillStyle = '#D82800'; ctx.fillRect(x, y + 4, TILE, 8);
-    ctx.fillStyle = '#FC5400'; ctx.fillRect(x, y + 4, TILE, 3);
-    // Subtle shimmering magma streaks in lower body
+    // Classic NES animated double-crest molten castle lava — or bubbling toxic purple swamp in Jungle!
+    const isPoison = theme === 'jungle';
+    const shift = Math.floor(game.tick * (isPoison ? 10 : 14)) % 8;
+    ctx.fillStyle = isPoison ? '#3B0764' : '#9C1400'; ctx.fillRect(x, y + 4, TILE, TILE);
+    ctx.fillStyle = isPoison ? '#6B21A8' : '#D82800'; ctx.fillRect(x, y + 4, TILE, 8);
+    ctx.fillStyle = isPoison ? '#9333EA' : '#FC5400'; ctx.fillRect(x, y + 4, TILE, 3);
+    // Subtle shimmering streaks / toxic bubbles in lower body
     const s2 = (shift + c * 3) % 12;
-    ctx.fillStyle = '#FC7418';
+    ctx.fillStyle = isPoison ? '#C084FC' : '#FC7418';
     ctx.fillRect(x + (s2 % 10), y + 9, 5, 1);
-    ctx.fillStyle = '#FCBC3C';
+    ctx.fillStyle = isPoison ? '#E9D5FF' : '#FCBC3C';
     ctx.fillRect(x + ((s2 + 5) % 11), y + 12, 4, 1);
-    // Seamless scrolling scalloped molten surface crests
+    // Seamless scrolling scalloped surface crests
     for (let wx = -8; wx < TILE + 8; wx += 8) {
       const sx = x + wx + shift;
       const drawClip = (dx, dy, dw, dh, col) => {
         const x0 = Math.max(x, sx + dx), x1 = Math.min(x + TILE, sx + dx + dw);
         if (x1 > x0) { ctx.fillStyle = col; ctx.fillRect(x0, y + dy, x1 - x0, dh); }
       };
-      drawClip(0, 2, 7, 3, '#D82800');
-      drawClip(1, 1, 5, 3, '#FC7400');
-      drawClip(2, 0, 3, 2, '#FCBC3C');
-      drawClip(3, 0, 1, 1, '#FFF4B8');
+      drawClip(0, 2, 7, 3, isPoison ? '#7E22CE' : '#D82800');
+      drawClip(1, 1, 5, 3, isPoison ? '#A855F7' : '#FC7400');
+      drawClip(2, 0, 3, 2, isPoison ? '#D8B4FE' : '#FCBC3C');
+      drawClip(3, 0, 1, 1, isPoison ? '#FAF5FF' : '#FFF4B8');
     }
   }
 }
@@ -2312,6 +2588,14 @@ function drawItem(it, camX) {
     dm('item_leaf', SPR_LEAF, {
       K: '#000000', H: '#FDE68A', O: '#EA580C', D: '#7C2D12'
     }, x, y + 1, flip);
+  } else if (it.type === 'hammer_suit') {
+    dm('item_hsuit', SPR_HAMMER_SUIT, {
+      K: '#000000', W: '#F8FAFC', D: '#1E293B'
+    }, x, y + 1);
+  } else if (it.type === 'frog_suit') {
+    dm('item_fsuit', SPR_FROG_SUIT, {
+      K: '#000000', G: '#22C55E', W: '#FEF9C3'
+    }, x, y + 1);
   } else if (it.type === 'pswitch') {
     if (it.pressed) {
       dm('item_psw_flat', SPR_PSWITCH_FLAT, {
@@ -2392,41 +2676,55 @@ function drawHammer(hm, camX) {
 
 function drawEnemy(e, camX) {
   const x = Math.floor(e.x - camX), y = Math.floor(e.y);
-  if (x + e.w < -28 || x > viewport.w + 28) return;
+  if (x + e.w < -48 || x > viewport.w + 48) return;
 
   if (e.type === 'goomba') {
-    if (e.dead && !e.flipped) {
-      dm('goomba_flat', SPR_GOOMBA_FLAT, { B: '#A44810', T: '#FDE68A', K: '#000000' }, x - 1, y - 1);
-      return;
-    }
-    const st = Math.floor(game.tick * 7) % 2;
-    const pal = activeTheme() === 'underground'
-      ? { B: '#006880', T: '#B4E4F0', W: '#FFFFFF', K: '#000000' }
-      : { B: '#A44810', T: '#FDE68A', W: '#FFFFFF', K: '#000000' };
-    const key = (activeTheme() === 'underground' ? 'gu_' : 'go_') + st;
-    dm(key, st ? SPR_GOOMBA_1 : SPR_GOOMBA_2, pal, x - 1, y - 2, false, e.flipped);
-  } else if (e.type === 'koopa' || e.type === 'paratroopa') {
-    const isRed = e.color === 'red';
-    const pal = {
-      G: isRed ? '#E52521' : '#00A800',
-      D: isRed ? '#991B1B' : '#006800',
-      W: '#FFFFFF', Y: '#FCBC3C', K: '#000000'
-    };
-    if (e.type === 'koopa' && (e.state === 'shell' || e.state === 'slide')) {
-      const waking = e.state === 'shell' && e.shellTimer > 4.8;
-      const sh = waking ? Math.sin(game.tick * 45) * 1.2 : 0;
-      const peek = waking && Math.floor(game.tick * 10) % 2 === 0;
-      dm((peek ? 'shellp_' : 'shell_') + e.color, peek ? SPR_SHELL_PEEK : SPR_SHELL, pal, x - 1 + sh, y, false, e.flipped);
-    } else {
-      const st = Math.floor(game.tick * 7) % 2;
-      const faceLeft = e.vx === 0 ? (game.player ? game.player.x < e.x : true) : (e.vx < 0);
-      dm('koopa_' + e.color + '_' + st, st ? SPR_KOOPA_1 : SPR_KOOPA_2, pal, x - 1, y - 3, faceLeft, e.flipped);
-      if (e.type === 'paratroopa' && !e.dead) {
-        const wf = Math.floor(game.tick * 11) % 2;
-        const wingPal = { K: '#000000', W: '#FFFFFF', S: '#93C5FD' };
-        const wx = faceLeft ? (x + 5) : (x - 1);
-        dm('wing_' + wf, wf ? SPR_WING_UP : SPR_WING_DN, wingPal, wx, y - 1 + (wf ? 0 : 3), faceLeft, false);
+    const drawG = (gx, gy) => {
+      if (e.dead && !e.flipped) {
+        dm('goomba_flat', SPR_GOOMBA_FLAT, { B: '#A44810', T: '#FDE68A', K: '#000000' }, gx - 1, gy - 1);
+        return;
       }
+      const st = Math.floor(game.tick * 7) % 2;
+      const pal = activeTheme() === 'underground'
+        ? { B: '#006880', T: '#B4E4F0', W: '#FFFFFF', K: '#000000' }
+        : { B: '#A44810', T: '#FDE68A', W: '#FFFFFF', K: '#000000' };
+      const key = (activeTheme() === 'underground' ? 'gu_' : 'go_') + st;
+      dm(key, st ? SPR_GOOMBA_1 : SPR_GOOMBA_2, pal, gx - 1, gy - 2, false, e.flipped);
+    };
+    if (e.giant) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); drawG(0, 0); ctx.restore();
+    } else {
+      drawG(x, y);
+    }
+  } else if (e.type === 'koopa' || e.type === 'paratroopa') {
+    const drawK = (kx, ky) => {
+      const isRed = e.color === 'red';
+      const pal = {
+        G: isRed ? '#E52521' : '#00A800',
+        D: isRed ? '#991B1B' : '#006800',
+        W: '#FFFFFF', Y: '#FCBC3C', K: '#000000'
+      };
+      if (e.type === 'koopa' && (e.state === 'shell' || e.state === 'slide')) {
+        const waking = e.state === 'shell' && e.shellTimer > 4.8;
+        const sh = waking ? Math.sin(game.tick * 45) * 1.2 : 0;
+        const peek = waking && Math.floor(game.tick * 10) % 2 === 0;
+        dm((peek ? 'shellp_' : 'shell_') + e.color, peek ? SPR_SHELL_PEEK : SPR_SHELL, pal, kx - 1 + sh, ky, false, e.flipped);
+      } else {
+        const st = Math.floor(game.tick * 7) % 2;
+        const faceLeft = e.vx === 0 ? (game.player ? game.player.x < e.x : true) : (e.vx < 0);
+        dm('koopa_' + e.color + '_' + st, st ? SPR_KOOPA_1 : SPR_KOOPA_2, pal, kx - 1, ky - 3, faceLeft, e.flipped);
+        if (e.type === 'paratroopa' && !e.dead) {
+          const wf = Math.floor(game.tick * 11) % 2;
+          const wingPal = { K: '#000000', W: '#FFFFFF', S: '#93C5FD' };
+          const wx = faceLeft ? (kx + 5) : (kx - 1);
+          dm('wing_' + wf, wf ? SPR_WING_UP : SPR_WING_DN, wingPal, wx, ky - 1 + (wf ? 0 : 3), faceLeft, false);
+        }
+      }
+    };
+    if (e.giant) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); drawK(0, 0); ctx.restore();
+    } else {
+      drawK(x, y);
     }
   } else if (e.type === 'buzzy') {
     const pal = { K: '#000000', B: '#172554', L: '#60A5FA', W: '#FFFFFF', T: '#FCBC74' };
@@ -2506,6 +2804,39 @@ function drawEnemy(e, camX) {
       const st = Math.floor(game.tick * 6) % 2;
       dm('db_' + st, st ? SPR_DRYBONES_2 : SPR_DRYBONES_1, palDb, x - 1, y - 2, e.vx > 0, e.flipped);
     }
+  } else if (e.type === 'wiggler') {
+    const angry = !!e.angry;
+    const faceR = e.vx > 0;
+    const palW = angry
+      ? { K: '#000000', Y: '#EF4444', O: '#991B1B', W: '#FFFFFF', G: '#4ADE80', R: '#FDE047' }
+      : { K: '#000000', Y: '#FACC15', O: '#D97706', W: '#FFFFFF', G: '#22C55E', R: '#EA580C' };
+    const tag = angry ? 'wiga_' : 'wig_';
+    const spd = angry ? 14 : 6;
+    const headX = faceR ? x + 20 : x;
+    const b1X = faceR ? x + 10 : x + 10;
+    const b2X = faceR ? x : x + 20;
+    const bob1 = Math.round(Math.sin(game.tick * spd + 1.2) * 1.4);
+    const bob2 = Math.round(Math.sin(game.tick * spd + 2.4) * 1.4);
+    dm(tag + 'b', SPR_WIGGLER_BODY, palW, b2X, y + bob2, faceR, e.flipped);
+    dm(tag + 'b', SPR_WIGGLER_BODY, palW, b1X, y + bob1, faceR, e.flipped);
+    dm(tag + 'h', SPR_WIGGLER_HEAD, palW, headX, y, faceR, e.flipped);
+  } else if (e.type === 'torpedo') {
+    const palTp = { K: '#000000', D: '#1E293B', W: '#FFFFFF', R: '#EF4444' };
+    const flipR = e.vx > 0;
+    dm('torp', SPR_TORPEDO, palTp, x, y, flipR, e.flipped);
+    // Propeller fizz trail behind torpedo
+    if (Math.floor(game.tick * 16) % 2 === 0) {
+      ctx.fillStyle = '#99F6E4';
+      ctx.fillRect(flipR ? x - 3 : x + 16, y + 3, 2, 2);
+      ctx.fillRect(flipR ? x - 6 : x + 19, y + 5, 2, 2);
+    }
+  } else if (e.type === 'chuck') {
+    const st = Math.floor(game.tick * 10) % 2;
+    const fl = e.hurtFlash > 0 && Math.floor(game.tick * 24) % 2 === 0;
+    const palCh = fl
+      ? { K: '#FFFFFF', G: '#FFFFFF', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0' }
+      : { K: '#000000', G: '#16A34A', W: '#FFFFFF', Y: '#FACC15', O: '#EA580C' };
+    dm((fl ? 'ch_f_' : 'ch_') + st, st ? SPR_CHUCK_2 : SPR_CHUCK_1, palCh, x, y, e.vx > 0, e.flipped);
   } else if (e.type === 'boss') {
     if (e.unmaskedType) {
       // Classic 1985 NES False Bowsers (Worlds 1-4..7-4) unmasked as their true disguised minion on fireball kill!
@@ -2528,14 +2859,55 @@ function drawEnemy(e, camX) {
       return;
     }
     const fl = e.hurtFlash > 0 && Math.floor(game.tick * 30) % 2 === 0;
-    const pal = fl
-      ? { G: '#FFFFFF', L: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0', R: '#FFFFFF', K: '#FFFFFF' }
-      : { G: '#00B800', L: '#58E028', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', O: '#C86818', R: '#E52521', K: '#000000' };
-    const roar = e.fireTimer < 0.45 || Math.floor(game.tick * 4) % 2 === 1;
-    dm((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 3, y - 6, e.facing > 0, e.flipped);
+    const bKind = e.bossKind || 'bowser';
+    if (bKind === 'boomboom') {
+      const spin = e.shellSpinTimer > 0;
+      const st = Math.floor(game.tick * (spin ? 18 : 8)) % 2;
+      const palBB = fl
+        ? { K: '#FFFFFF', O: '#FFFFFF', Y: '#FFFFFF', W: '#FFFFFF', R: '#FFFFFF' }
+        : { K: '#000000', O: '#EA580C', Y: '#FACC15', W: '#FFFFFF', R: '#DC2626' };
+      if (spin) {
+        // Spiked retracted shell whirl during counter-dash
+        ctx.fillStyle = '#000000'; ctx.fillRect(x + 2, y + 8, 22, 16);
+        ctx.fillStyle = fl ? '#FFFFFF' : '#DC2626'; ctx.fillRect(x + 4, y + 10, 18, 12);
+        ctx.fillStyle = '#FDE047'; ctx.fillRect(x + (st ? 6 : 12), y + 7, 6, 4);
+      } else {
+        dm((fl ? 'bb_f_' : 'bb_') + st, st ? SPR_BOOMBOOM_2 : SPR_BOOMBOOM_1, palBB, x + 2, y + 4, e.facing > 0, e.flipped);
+      }
+    } else if (bKind === 'koopaling') {
+      const spin = e.shellSpinTimer > 0;
+      const palKL = fl
+        ? { K: '#FFFFFF', P: '#FFFFFF', G: '#FFFFFF', W: '#FFFFFF', Y: '#FFFFFF', R: '#FFFFFF', O: '#FFFFFF' }
+        : { K: '#000000', P: '#A855F7', G: '#22C55E', W: '#FFFFFF', Y: '#FDE047', R: '#EF4444', O: '#F97316' };
+      if (spin) {
+        const st = Math.floor(game.tick * 22) % 2;
+        ctx.fillStyle = '#000000'; ctx.fillRect(x + 3, y + 10, 20, 14);
+        ctx.fillStyle = fl ? '#FFFFFF' : '#A855F7'; ctx.fillRect(x + 5, y + 12, 16, 10);
+        ctx.fillStyle = '#FDE047'; ctx.fillRect(x + (st ? 7 : 13), y + 14, 6, 4);
+      } else {
+        dm(fl ? 'kl_f' : 'kl', SPR_KOOPALING, palKL, x + 2, y + 4, e.facing > 0, e.flipped);
+      }
+    } else if (bKind === 'kingboo') {
+      const kbGlow = getCachedGlow('kboo_gl', 20, [
+        [0, 'rgba(192, 132, 252, 0.36)'], [0.6, 'rgba(126, 34, 206, 0.16)'], [1, 'rgba(76, 29, 149, 0)'],
+      ]);
+      ctx.drawImage(kbGlow, x - 6, y - 6);
+      const palKB = fl
+        ? { K: '#FFFFFF', Y: '#FFFFFF', R: '#FFFFFF', W: '#FFFFFF' }
+        : { K: '#1E1B4B', Y: '#FACC15', R: '#DC2626', W: '#FFFFFF' };
+      const bob = Math.round(Math.sin(game.tick * 4) * 2);
+      dm(fl ? 'kb_f' : 'kb', SPR_KING_BOO, palKB, x + 2, y + 2 + bob, e.facing > 0, e.flipped);
+    } else {
+      const pal = fl
+        ? { G: '#FFFFFF', L: '#FFFFFF', D: '#E2E8F0', W: '#FFFFFF', Y: '#FFFFFF', O: '#E2E8F0', R: '#FFFFFF', K: '#FFFFFF' }
+        : { G: '#00B800', L: '#58E028', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', O: '#C86818', R: '#E52521', K: '#000000' };
+      const roar = e.fireTimer < 0.45 || Math.floor(game.tick * 4) % 2 === 1;
+      dm((fl ? 'boss_fl_' : 'boss_') + (roar ? '2' : '1'), roar ? SPR_BOSS_2 : SPR_BOSS_1, pal, x - 3, y - 6, e.facing > 0, e.flipped);
+    }
     if (!e.dead) {
       ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x, y - 12, 26, 4);
-      ctx.fillStyle = '#E52521'; ctx.fillRect(x + 1, y - 11, Math.max(0, (e.hp / e.maxHp) * 24), 2);
+      ctx.fillStyle = bKind === 'kingboo' ? '#C084FC' : (bKind === 'koopaling' ? '#38BDF8' : (bKind === 'boomboom' ? '#F59E0B' : '#E52521'));
+      ctx.fillRect(x + 1, y - 11, Math.max(0, (e.hp / e.maxHp) * 24), 2);
     }
   }
 }
@@ -2583,15 +2955,28 @@ function drawHazards(lvl, camX) {
   }
   for (const bf of game.bossFlames) {
     const bx = Math.floor(bf.x - camX) - 4, by = Math.floor(bf.y) - 1;
-    dm('bfl_' + flick, flick ? SPR_BOSS_FLAME_2 : SPR_BOSS_FLAME_1, {
-      R: '#D82800', O: '#FC7400', Y: '#FCBC3C', W: '#FFFFFF'
-    }, bx, by, bf.vx > 0);
+    if (bf.magic) {
+      // Koopaling / King Boo shimmering arcane magic wisp!
+      const mgGlow = getCachedGlow('bmag_gl', 11, [
+        [0, 'rgba(192, 132, 252, 0.55)'], [0.6, 'rgba(56, 189, 248, 0.28)'], [1, 'rgba(126, 34, 206, 0)'],
+      ]);
+      ctx.drawImage(mgGlow, bx - 2, by - 6);
+      dm('bmag_' + flick, flick ? SPR_BOSS_FLAME_2 : SPR_BOSS_FLAME_1, {
+        R: '#7E22CE', O: '#C084FC', Y: '#38BDF8', W: '#FFFFFF'
+      }, bx, by, bf.vx > 0);
+    } else {
+      dm('bfl_' + flick, flick ? SPR_BOSS_FLAME_2 : SPR_BOSS_FLAME_1, {
+        R: '#D82800', O: '#FC7400', Y: '#FCBC3C', W: '#FFFFFF'
+      }, bx, by, bf.vx > 0);
+    }
   }
 }
 
-const MARIO_PAL_NORM = { R: '#E52521', B: '#1E52DC', D: '#12349C', S: '#FCB870', H: '#6E3008', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
-const MARIO_PAL_FIRE = { R: '#FFFFFF', B: '#E52521', D: '#A81410', S: '#FCB870', H: '#7C380C', Y: '#FFD038', W: '#FFE8B8', K: '#000000' };
-const MARIO_PAL_ICE  = { R: '#38BDF8', B: '#E0F2FE', D: '#93C5FD', S: '#FCB870', H: '#0C4A6E', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_NORM   = { R: '#E52521', B: '#1E52DC', D: '#12349C', S: '#FCB870', H: '#6E3008', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_FIRE   = { R: '#FFFFFF', B: '#E52521', D: '#A81410', S: '#FCB870', H: '#7C380C', Y: '#FFD038', W: '#FFE8B8', K: '#000000' };
+const MARIO_PAL_ICE    = { R: '#38BDF8', B: '#E0F2FE', D: '#93C5FD', S: '#FCB870', H: '#0C4A6E', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_HAMMER = { R: '#1E293B', B: '#0F172A', D: '#334155', S: '#FCB870', H: '#0F172A', Y: '#E2E8F0', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_FROG   = { R: '#22C55E', B: '#15803D', D: '#166534', S: '#FCB870', H: '#14532D', Y: '#FEF08A', W: '#FEF9C3', K: '#000000' };
 const MARIO_PAL_STARS = [
   { R: '#FFD54F', B: '#16A34A', D: '#117A38', S: '#FFE4B5', H: '#9A3412', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
   { R: '#38BDF8', B: '#E52521', D: '#A81410', S: '#FDE68A', H: '#1E3A8A', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
@@ -2603,11 +2988,37 @@ const RUN_CYCLE = ['run1', 'run2', 'run3', 'run4'];
 
 function drawMario(p, camX) {
   if (p.invulnTimer > 0 && Math.floor(game.tick * 22) % 2 === 0) return;
-  const x = Math.floor(p.x - camX) - 2, y = Math.floor(p.y);
-  const big = p.power > 0, fire = p.power === 2, raccoon = p.power === 3, ice = p.power === 4;
+  const x = Math.floor(p.x - camX) - 2;
+  const saddleLift = p.ridingYoshi ? 7 : 0;
+  const y = Math.floor(p.y) - saddleLift;
+  const big = p.power > 0, fire = p.power === 2, raccoon = p.power === 3, ice = p.power === 4, hammer = p.power === 5, frog = p.power === 6;
 
-  let palKey = fire ? 'fire' : (ice ? 'ice' : 'norm');
-  let pal = fire ? MARIO_PAL_FIRE : (ice ? MARIO_PAL_ICE : MARIO_PAL_NORM);
+  if (p.ridingYoshi) {
+    const yx = x - 2, yy = Math.floor(p.y + p.h) - 19;
+    const faceL = p.facing < 0;
+    const tongueOut = (p.yoshiTongueTimer || 0) > 0;
+    const yStep = Math.abs(p.vx) > 8 ? (Math.floor(p.animTimer) % 2) : 0;
+    const palYo = p.yoshiMouthFire
+      ? { K: '#000000', G: '#22C55E', W: '#FEF08A', R: '#EF4444', O: '#F97316' }
+      : { K: '#000000', G: '#22C55E', W: '#FFFFFF', R: '#EF4444', O: '#F97316' };
+    if (tongueOut) {
+      const tProg = Math.sin((p.yoshiTongueTimer / 0.22) * Math.PI);
+      const tLen = Math.max(6, Math.round(32 * tProg));
+      const tx0 = faceL ? (yx + 2 - tLen) : (yx + 18);
+      const ty0 = yy + 8;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(tx0 - 1, ty0 - 1, tLen + 2, 5);
+      ctx.fillStyle = '#FB7185';
+      ctx.fillRect(tx0, ty0, tLen, 3);
+      ctx.fillStyle = '#F43F5E';
+      ctx.fillRect(faceL ? tx0 : tx0 + tLen - 4, ty0 - 1, 4, 5);
+    }
+    const yKey = (p.yoshiMouthFire ? 'yof_' : 'yo_') + (tongueOut ? 'm' : yStep);
+    dm(yKey, tongueOut ? SPR_YOSHI_MOUTH : (yStep ? SPR_YOSHI_2 : SPR_YOSHI_1), palYo, yx, yy, faceL);
+  }
+
+  let palKey = hammer ? 'ham' : (frog ? 'frog' : (fire ? 'fire' : (ice ? 'ice' : 'norm')));
+  let pal = hammer ? MARIO_PAL_HAMMER : (frog ? MARIO_PAL_FROG : (fire ? MARIO_PAL_FIRE : (ice ? MARIO_PAL_ICE : MARIO_PAL_NORM)));
 
   if (p.starTimer > 0) {
     const idx = Math.floor(game.tick * 16) % 4;
@@ -2615,10 +3026,13 @@ function drawMario(p, camX) {
     pal = MARIO_PAL_STARS[idx];
   }
 
+  const spinFlip = (p.spinning || (p.groundPound && p.gpHang > 0)) && (Math.floor(game.tick * 30) % 2 === 1);
   const tailSpinFlip = raccoon && p.tailTimer > 0 && (Math.floor(p.tailTimer * 28) % 2 === 1);
-  const flipX = p.climbingVine ? (Math.floor(p.animTimer) % 2 === 1) : ((p.facing < 0) !== tailSpinFlip);
+  const flipX = p.climbingVine
+    ? (Math.floor(p.animTimer) % 2 === 1)
+    : (p.wallSlideDir ? (p.wallSlideDir > 0) : (((p.facing < 0) !== tailSpinFlip) !== spinFlip));
   const step = Math.floor(p.animTimer) % 4;
-  const underwater = activeTheme() === 'underwater';
+  const underwater = activeTheme() === 'underwater' || activeTheme() === 'shipwreck';
 
   const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
   const onClimb = !!p.climbingVine || (game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1));

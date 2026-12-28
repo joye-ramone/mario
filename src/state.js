@@ -16,9 +16,10 @@ export const isDirty = () => _needsRender;
 
 export const defaultSave = () => ({
   bestScore: 0, totalCoins: 0, highestUnlocked: 1,
-  starsByLevel: {}, bestByLevel: {}, worldsCleared: 0,
+  starsByLevel: {}, bestByLevel: {}, starCoinsByLevel: {}, secretExitsByLevel: {}, worldsCleared: 0,
   campaign: 'classic', remixSeed: 1985,
-  highestUnlockedRemix: 1, starsByLevelRemix: {}, bestByLevelRemix: {},
+  highestUnlockedRemix: 1, starsByLevelRemix: {}, bestByLevelRemix: {}, starCoinsByLevelRemix: {}, secretExitsByLevelRemix: {},
+  toadHousesClaimed: {},
   debugPermStar: true, debugBiome: 'overworld',
   theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true, unlockAll: false,
   extraPowerups: true,
@@ -35,6 +36,11 @@ export function loadSaveFromStorage() {
   } catch {}
   if (!save.starsByLevelRemix || typeof save.starsByLevelRemix !== 'object') save.starsByLevelRemix = {};
   if (!save.bestByLevelRemix || typeof save.bestByLevelRemix !== 'object') save.bestByLevelRemix = {};
+  if (!save.starCoinsByLevel || typeof save.starCoinsByLevel !== 'object') save.starCoinsByLevel = {};
+  if (!save.starCoinsByLevelRemix || typeof save.starCoinsByLevelRemix !== 'object') save.starCoinsByLevelRemix = {};
+  if (!save.secretExitsByLevel || typeof save.secretExitsByLevel !== 'object') save.secretExitsByLevel = {};
+  if (!save.secretExitsByLevelRemix || typeof save.secretExitsByLevelRemix !== 'object') save.secretExitsByLevelRemix = {};
+  if (!save.toadHousesClaimed || typeof save.toadHousesClaimed !== 'object') save.toadHousesClaimed = {};
   if (!save.remixSeed || !Number.isFinite(save.remixSeed)) save.remixSeed = 1985;
   if (save.campaign !== 'classic' && save.campaign !== 'remix') save.campaign = 'classic';
 }
@@ -65,6 +71,8 @@ export const setCampaignUnlocked = (id) => {
 };
 export const getCampaignStarsMap = () => (save.campaign === 'remix' ? save.starsByLevelRemix : save.starsByLevel);
 export const getCampaignBestMap = () => (save.campaign === 'remix' ? save.bestByLevelRemix : save.bestByLevel);
+export const getCampaignStarCoinsMap = () => (save.campaign === 'remix' ? save.starCoinsByLevelRemix : save.starCoinsByLevel);
+export const getCampaignSecretExitsMap = () => (save.campaign === 'remix' ? save.secretExitsByLevelRemix : save.secretExitsByLevel);
 export const isExtraPowerupsEnabled = () => save.extraPowerups !== false;
 
 export const selection = {
@@ -83,7 +91,7 @@ export const game = {
   checkpointReached: false, lostLifeInLevel: false, topFlagHit: false, rescueShown: false, lastResultWon: false,
   player: null, enemies: [], items: [], fireballs: [], bossFlames: [], bullets: [], hammers: [],
   vines: [], particles: [], popups: [], bumps: [], coinBlocks: new Map(),
-  iceBlocks: [], reserveItem: null, pSwitchTimer: 0, pSwitchTickAccum: 0, pSwitchSwapped: [],
+  iceBlocks: [], yoshis: [], starCoins: [], secretGoal: null, reserveItem: null, toadHouseGift: null, pSwitchTimer: 0, pSwitchTickAccum: 0, pSwitchSwapped: [],
   flagY: 0, flagAnimPhase: 0, flagTimer: 0, fireworksLeft: 0,
   axeTimer: 0, bridgeCollapseCol: 0, bridgeStartCol: 132, dyingTimer: 0,
   permStar: false, debugLevel: null,
@@ -95,6 +103,8 @@ export const createPlayer = (x, y, power = 0) => ({
   onGround: false, coyoteTimer: 0, invulnTimer: 0, growTimer: 0, starTimer: 0, ducking: false,
   climbingVine: null, animTimer: 0, swimAnimTimer: 0, bubbleTimer: 0.9, skidding: false, stompCombo: 0, fireCooldown: 0,
   tailTimer: 0, tailCooldown: 0, pMeter: 0, flyTimer: 0, flutterTimer: 0,
+  ridingYoshi: false, yoshiTongueTimer: 0, yoshiTongueCooldown: 0, yoshiMouthFire: false, yoshiMountGrace: 0, yoshiFlutter: 0,
+  spinning: false, wallSlideDir: 0, groundPound: false, gpHang: 0,
 });
 
 export const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);

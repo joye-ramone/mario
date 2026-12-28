@@ -3,7 +3,7 @@
  * Zero DOM dependencies — safe to import in both browser and Node.js test suites.
  */
 
-export const APP_VERSION = 'v50';
+export const APP_VERSION = 'v51';
 export const STORAGE_KEY = 'mario_pwa_state_v1';
 export const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
 
@@ -37,6 +37,10 @@ export const PALETTES = {
   ghost:       { sky: '#1A102B', ground: '#4C3B63', groundHi: '#A78BFA', groundLine: '#0D0718', brick: '#5B4573', brickLine: '#0D0718', brickHi: '#C4B5FD', stone: '#64527E' },
   airship:     { sky: '#3B2542', ground: '#92400E', groundHi: '#FBBF24', groundLine: '#271204', brick: '#78350F', brickLine: '#271204', brickHi: '#F59E0B', stone: '#57534E' },
   volcano:     { sky: '#180608', ground: '#4A3336', groundHi: '#F97316', groundLine: '#0C0304', brick: '#572D2B', brickLine: '#0C0304', brickHi: '#FB923C', stone: '#524348' },
+  jungle:      { sky: '#0F2E22', ground: '#3F6212', groundHi: '#A3E635', groundLine: '#142608', brick: '#65A30D', brickLine: '#1A2E05', brickHi: '#BEF264', stone: '#4D7C0F' },
+  giant:       { sky: '#5C94FC', ground: '#B45309', groundHi: '#FDE68A', groundLine: '#000000', brick: '#D97706', brickLine: '#000000', brickHi: '#FEF08A', stone: '#C2410C' },
+  shipwreck:   { sky: '#0C2438', ground: '#78350F', groundHi: '#D97706', groundLine: '#1C0E05', brick: '#92400E', brickLine: '#1C0E05', brickHi: '#F59E0B', stone: '#57534E' },
+  star_road:   { sky: '#090724', ground: '#7C3AED', groundHi: '#F472B6', groundLine: '#1E1B4B', brick: '#4F46E5', brickLine: '#1E1B4B', brickHi: '#38BDF8', stone: '#6D28D9' },
 };
 
 export const SPAWN_IMMORTAL_SEC = 2.8;
@@ -57,6 +61,10 @@ export const DEBUG_BIOMES = {
   ghost:        { label: 'Ghost House & Boos',  templateIdx: 33 },
   airship:      { label: 'Sky Airship Fleet',   templateIdx: 34 },
   volcano:      { label: 'Volcanic Dark Land',  templateIdx: 35 },
+  jungle:       { label: 'Jungle & Swamp',      templateIdx: 36 },
+  giant:        { label: 'Giant Land 2×',       templateIdx: 37 },
+  shipwreck:    { label: 'Sunken Ghost Ship',   templateIdx: 38 },
+  star_road:    { label: 'Star Road Summit',    templateIdx: 39 },
 };
 
 export const WORLD_META = [
@@ -105,6 +113,11 @@ export const WORLD_META = [
   { id: 34, code: '9-2', name: 'Boo Mansion',          short: 'Ghost'    },
   { id: 35, code: '9-3', name: 'Koopa Sky Fleet',      short: 'Airship'  },
   { id: 36, code: '9-4', name: 'Obsidian Caldera',     short: 'Volcano'  },
+  // World 10 — Lost Worlds Bonus Tour (Always unlocked!)
+  { id: 37, code: '10-1', name: 'Emerald Swamp',       short: 'Jungle'   },
+  { id: 38, code: '10-2', name: 'Colossus Valley',     short: 'Giant 2×' },
+  { id: 39, code: '10-3', name: 'Sunken Ghost Ship',   short: 'Wreck'    },
+  { id: 40, code: '10-4', name: 'Star Road Summit',    short: 'Star Rd'  },
 ];
 
 export const REMIX_META = [
@@ -145,4 +158,9 @@ export const REMIX_META = [
   { id: 34, code: '9-2', name: 'Phantom Manor',        short: 'Ghost B'  },
   { id: 35, code: '9-3', name: 'Dreadnought Deck',     short: 'Fleet B'  },
   { id: 36, code: '9-4', name: 'Volcanic Throne',      short: 'Magma B'  },
+  // World 10 — Lost Worlds Remix Tour
+  { id: 37, code: '10-1', name: 'Venom Canopy',        short: 'Jungle B' },
+  { id: 38, code: '10-2', name: 'Titan Plains',        short: 'Giant B'  },
+  { id: 39, code: '10-3', name: 'Abyssal Galleon',     short: 'Wreck B'  },
+  { id: 40, code: '10-4', name: 'Nebula Highway',      short: 'Star B'   },
 ];

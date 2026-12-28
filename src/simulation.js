@@ -9,7 +9,7 @@ import {
 import {
   game, save, viewport, selection, uiHooks,
   createPlayer, activeArea, activeTheme, isPermStarActive, isExtraPowerupsEnabled, desiredTrack,
-  getActiveMetaList, setCampaignUnlocked, getCampaignStarsMap, getCampaignBestMap,
+  getActiveMetaList, setCampaignUnlocked, getCampaignStarsMap, getCampaignBestMap, getCampaignStarCoinsMap, getCampaignSecretExitsMap,
   flushSave, getTile, setTile, aabb, aabbRect, markDirty,
 } from './state.js';
 import { AudioSys } from './audio.js';
@@ -119,7 +119,7 @@ export function ensurePlayerNotStuck(p, area) {
   if (isClear(p.x, p.y)) return (Math.abs(p.x - origX) > 0.5 || Math.abs(p.y - origY) > 0.5);
 
   const hasFloorBelow = (x, y) => {
-    if (area.theme === 'underwater') return true;
+    if (area.theme === 'underwater' || area.theme === 'shipwreck') return true;
     const c0 = Math.floor((x + 1) / TILE), c1 = Math.floor((x + p.w - 1.01) / TILE);
     const startR = Math.max(0, Math.floor((y + p.h - 0.01) / TILE));
     for (let c = c0; c <= c1; c++) {
@@ -172,10 +172,10 @@ export function ensurePlayerNotStuck(p, area) {
         // Slight penalty if tightly walled on both sides so we prefer open ledges
         const walledBoth = isSolidTile(tileAt(c - 1, r - 1)) && isSolidTile(tileAt(c + 1, r - 1));
         const d = Math.hypot(cx - origX, cy - origY) + (walledBoth ? 28 : 0);
-        if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: area.theme !== 'underwater' }; }
+        if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: area.theme !== 'underwater' && area.theme !== 'shipwreck' }; }
       }
       // In underwater stages, open water above a trench is also safe
-      if (area.theme === 'underwater') {
+      if (area.theme === 'underwater' || area.theme === 'shipwreck') {
         for (let r = 3; r <= 9; r++) {
           const cy = r * TILE;
           if (!isClear(cx, cy)) continue;
@@ -198,8 +198,8 @@ export function ensurePlayerNotStuck(p, area) {
   return true;
 }
 
-const POWER_RANK = { mushroom: 1, flower: 2, leaf: 3, ice: 3 };
-const powerToReserveKey = (pow) => (pow === 1 ? 'mushroom' : pow === 2 ? 'flower' : pow === 3 ? 'leaf' : pow === 4 ? 'ice' : null);
+const POWER_RANK = { mushroom: 1, flower: 2, leaf: 3, ice: 3, frog_suit: 3, hammer_suit: 4 };
+const powerToReserveKey = (pow) => (pow === 1 ? 'mushroom' : pow === 2 ? 'flower' : pow === 3 ? 'leaf' : pow === 4 ? 'ice' : pow === 5 ? 'hammer_suit' : pow === 6 ? 'frog_suit' : null);
 
 export function storeReserveItem(itemKey) {
   if (!isExtraPowerupsEnabled() || !itemKey) return;
@@ -286,8 +286,58 @@ export function triggerPSwitch(sw) {
 }
 
 function spawnLevelBonusExtras(lvl) {
-  if (!isExtraPowerupsEnabled() || !lvl || lvl.isExitYard || !lvl.grid) return;
+  if (!lvl || lvl.isExitYard || !lvl.grid) return;
   const H = lvl.height, W = lvl.width;
+
+  // 1. Place 3 oversized Golden Star Coins across every level (~24%, ~54%, ~80% width)!
+  const prevMask = (!game.debugLevel && getCampaignStarCoinsMap()[lvl.id]) || 0;
+  const anchors = [0.24, 0.54, 0.80];
+  anchors.forEach((frac, idx) => {
+    const baseC = Math.max(12, Math.min(W - 22, Math.floor(W * frac)));
+    let placed = false;
+    for (let dc = 0; dc <= 18 && !placed; dc++) {
+      const cols = dc === 0 ? [baseC] : [baseC + dc, baseC - dc];
+      for (const c of cols) {
+        if (c < 10 || c >= W - 18) continue;
+        // Find a clear reachable air pocket 2-4 tiles above a standable surface (or open water in underwater stages)
+        for (let r = 11; r >= 4; r--) {
+          const below = lvl.grid[r] ? lvl.grid[r][c] : '.';
+          const standable = isSolidTile(below) || below === '=' || below === 'T' || (lvl.theme === 'underwater' && r === 8);
+          if (!standable) continue;
+          const targetR = Math.max(3, r - 3);
+          if (lvl.grid[targetR][c] === '.' && lvl.grid[targetR - 1][c] === '.') {
+            game.starCoins.push({
+              idx, x: c * TILE + 1, y: targetR * TILE + 1, w: 14, h: 14,
+              collected: false, previouslyCollected: !!(prevMask & (1 << idx)),
+            });
+            placed = true;
+            break;
+          }
+        }
+        if (placed) break;
+      }
+    }
+  });
+
+  // 2. Place SMW Secret Red Flag / Keyhole Exit on elevated secret perches on Worlds X-1 & 9-2!
+  const hasSecretExit = !game.debugLevel && !lvl.axePos && (lvl.code.endsWith('-1') || lvl.code === '9-2');
+  if (hasSecretExit) {
+    const secBase = Math.max(30, Math.min(W - 34, Math.floor(W * 0.68)));
+    for (let dc = 0; dc <= 20; dc++) {
+      const c = secBase + dc;
+      if (c >= W - 26) break;
+      // Place high floating golden Keyhole Exit on row 5 above clear air (reachable via blocks, Raccoon fly, Yoshi, or Wall-Jump!)
+      if (lvl.grid[5][c] === '.' && lvl.grid[4][c] === '.' && lvl.grid[3][c] === '.') {
+        game.secretGoal = {
+          x: c * TILE, y: 4 * TILE, w: 16, h: 32,
+          triggered: false,
+        };
+        break;
+      }
+    }
+  }
+
+  if (!isExtraPowerupsEnabled()) return;
   const tryPlacePSwitch = (cStart, cEnd) => {
     for (let c = Math.max(12, cStart); c < Math.min(W - 22, cEnd); c++) {
       // Prefer columns near brick clusters or coin rows so stomping P-Switch feels immediately rewarding!
@@ -316,12 +366,35 @@ function spawnLevelBonusExtras(lvl) {
   };
   const c1 = tryPlacePSwitch(18, Math.min(62, W - 28));
   if (W > 95) tryPlacePSwitch(Math.max(c1 + 32, Math.floor(W * 0.52)), W - 24);
+
+  // Classic SMW Yoshi Companion: place a friendly waiting Green Yoshi near the start of outdoor/desert/sky/snow stages!
+  const yoshiOkTheme = !['underwater', 'castle', 'volcano', 'ghost'].includes(lvl.theme);
+  if (yoshiOkTheme && !(game.player && game.player.ridingYoshi)) {
+    for (let c = 11; c <= Math.min(28, W - 20); c++) {
+      const below = lvl.grid[12] ? lvl.grid[12][c] : '.';
+      const below2 = lvl.grid[10] ? lvl.grid[10][c] : '.';
+      if ((below === 'G' || below === 'X' || below === '=') && lvl.grid[11][c] === '.' && lvl.grid[10][c] === '.') {
+        game.yoshis.push({
+          x: c * TILE, y: 12 * TILE - 18, w: 18, h: 18,
+          vx: 0, vy: 0, facing: 1, state: 'idle', hatchTimer: 0, onGround: true,
+        });
+        break;
+      } else if (lvl.theme === 'airship' && below2 === 'G' && lvl.grid[9][c] === '.' && lvl.grid[8][c] === '.') {
+        game.yoshis.push({
+          x: c * TILE, y: 10 * TILE - 18, w: 18, h: 18,
+          vx: 0, vy: 0, facing: 1, state: 'idle', hatchTimer: 0, onGround: true,
+        });
+        break;
+      }
+    }
+  }
 }
 
 export function startNewRun(worldIdx) {
   game.debugLevel = null;
   game.permStar = false;
-  game.reserveItem = null;
+  game.reserveItem = isExtraPowerupsEnabled() ? (game.toadHouseGift || null) : null;
+  game.toadHouseGift = null;
   selection.worldIdx = worldIdx;
   game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
   startLevel(worldIdx, false, 0);
@@ -348,10 +421,14 @@ export function continueRun() {
 }
 
 export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
+  const carryYoshi = !!(keepPower !== null && keepPower > 0 && game.player && game.player.ridingYoshi);
   game.pSwitchTimer = 0;
   game.pSwitchTickAccum = 0;
   game.pSwitchSwapped = [];
   game.iceBlocks = [];
+  game.yoshis = [];
+  game.starCoins = [];
+  game.secretGoal = null;
   const lvl = buildActiveLevelForStart(worldIdx);
   game.worldIdx = worldIdx;
   game.level = lvl;
@@ -380,13 +457,14 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   const isCpSpawn = fromCheckpoint && lvl.checkpointCol > 0;
   const startX = isCpSpawn ? lvl.checkpointCol * TILE : lvl.spawn.x;
   const pH = prevPower > 0 ? 24 : 14;
+  const isWaterStage = lvl.theme === 'underwater' || lvl.theme === 'shipwreck';
   const startY = isCpSpawn
-    ? (lvl.theme === 'underwater'
+    ? (isWaterStage
       ? Math.min(7 * TILE, getCheckpointSurfaceY(lvl) - pH - 8)
       : getCheckpointSurfaceY(lvl) - pH)
     : lvl.spawn.y;
   game.player = createPlayer(startX, startY, prevPower);
-  if (isCpSpawn && lvl.theme !== 'underwater') {
+  if (isCpSpawn && !isWaterStage) {
     game.player.onGround = true;
   } else if (!isCpSpawn && prevPower > 0) {
     game.player.y -= 10;
@@ -397,6 +475,9 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   }
   if (isPermStarActive()) {
     game.player.starTimer = 99;
+  }
+  if (carryYoshi && isExtraPowerupsEnabled() && !['underwater', 'shipwreck', 'castle', 'volcano', 'ghost'].includes(lvl.theme)) {
+    game.player.ridingYoshi = true;
   }
 
   game.camX = Math.max(0, Math.min(Math.max(0, lvl.width * TILE - viewport.w), game.player.x - 96));
@@ -419,15 +500,27 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
     for (const pu of lvl.pulleys) pu.w = Math.max(28, Math.round(pu.w * 0.8));
   }
 
+  // Assign authentic classic Boss variety across mid-game castles & World 9/10 while preserving iconic Bowser on 1-4, 7-4, 8-4, 9-4!
+  const autoBossKind = (code) => {
+    if (code === '2-4' || code === '5-4') return 'boomboom';
+    if (code === '3-4' || code === '6-4' || code === '9-3') return 'koopaling';
+    if (code === '4-4' || code === '9-2') return 'kingboo';
+    return 'bowser';
+  };
+
   const sm = 1 + game.loopCount * 0.16;
   game.enemies = lvl.enemies.map((e) => {
     if (e.type === 'boss') {
+      const bKind = e.bossKind || autoBossKind(lvl.code);
+      const bHp = e.bossKind ? (e.hp || 4) : (bKind === 'bowser' ? (e.hp || 5) : 3);
       return {
-        type: 'boss', x: e.x, y: e.y, w: 26, h: 26, vx: -34 * sm, vy: 0, onGround: false,
-        minX: e.minX, maxX: e.maxX, hp: e.hp, maxHp: e.hp,
-        fireTimer: e.fireTimer, jumpTimer: e.jumpTimer,
+        type: 'boss', bossKind: bKind, x: e.x, y: e.y, w: 26, h: 26,
+        vx: (bKind === 'boomboom' ? -58 : -34) * sm, vy: 0, onGround: false,
+        minX: e.minX, maxX: e.maxX, hp: bHp, maxHp: bHp,
+        fireTimer: e.fireTimer || 1.5, jumpTimer: e.jumpTimer || 2.0,
         throwsHammers: !!e.throwsHammers, hammerTimer: e.hammerTimer || 2.2,
-        falseBossType: e.falseBossType || null, unmaskedType: null,
+        falseBossType: bKind === 'bowser' ? (e.falseBossType || null) : null, unmaskedType: null,
+        shellSpinTimer: 0, shy: false,
         dead: false, flipped: false, hurtFlash: 0, active: false
       };
     }
@@ -518,15 +611,35 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
         state: 'walk', crumbleTimer: 0, dead: false, flipped: false, active: false
       };
     }
-    if (e.type === 'koopa') {
+    if (e.type === 'wiggler') {
       return {
-        type: 'koopa', color: e.color || 'green', x: e.x, y: e.y, w: 14, h: 20,
+        type: 'wiggler', x: e.x, y: e.y, w: 34, h: 14, vx: -28 * sm, vy: 0, onGround: false,
+        angry: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'torpedo') {
+      return {
+        type: 'torpedo', x: e.x, y: e.y, w: 16, h: 10, vx: -72 * sm, vy: 0,
+        dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'chuck') {
+      return {
+        type: 'chuck', x: e.x, y: e.y, w: 16, h: 18, vx: -32 * sm, vy: 0, onGround: false,
+        hp: 3, hurtFlash: 0, charging: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'koopa') {
+      const gScale = e.giant ? 2 : 1;
+      return {
+        type: 'koopa', color: e.color || 'green', giant: !!e.giant, x: e.x, y: e.y, w: 14 * gScale, h: 20 * gScale,
         vx: -36 * sm, vy: 0, onGround: false, state: 'walk', shellTimer: 0, kickGrace: 0, combo: 0,
         dead: false, flipped: false, active: false
       };
     }
+    const gScale = e.giant ? 2 : 1;
     return {
-      type: 'goomba', x: e.x, y: e.y, w: 14, h: 14, vx: -36 * sm, vy: 0, onGround: false,
+      type: 'goomba', giant: !!e.giant, x: e.x, y: e.y, w: 14 * gScale, h: 14 * gScale, vx: -36 * sm, vy: 0, onGround: false,
       squishTimer: 0, dead: false, flipped: false, active: false
     };
   });
@@ -597,13 +710,24 @@ export function hitBlockFromBelow(c, r, forceBreak = false) {
     if (p.power > 0) {
       if (!isExtraPowerupsEnabled()) {
         kind = 'flower';
+      } else if (activeTheme() === 'underwater' || activeTheme() === 'shipwreck') {
+        kind = p.power === 6 ? 'ice' : 'frog_suit';
       } else {
-        const pool = ['leaf', 'ice', 'flower'];
+        const pool = ['leaf', 'ice', 'hammer_suit', 'flower'];
         let idx = (game.worldIdx + Math.floor(c / 10)) % pool.length;
         const curKey = powerToReserveKey(p.power);
         if (pool[idx] === curKey) idx = (idx + 1) % pool.length;
         kind = pool[idx];
       }
+    }
+    if (isExtraPowerupsEnabled() && p.power >= 2 && !p.ridingYoshi && game.yoshis.length === 0 && !game.inBonusRoom &&
+        !['underwater', 'castle', 'volcano', 'ghost'].includes(activeTheme()) && (c % 3 === 0)) {
+      game.yoshis.push({
+        x: c * TILE - 1, y: (r - 1) * TILE - 2, w: 18, h: 18,
+        vx: 0, vy: -90, facing: p.facing || 1, state: 'egg', hatchTimer: 0.55, onGround: false,
+      });
+      game.popups.push({ x: c * TILE + 8, y: (r - 1) * TILE - 8, text: 'YOSHI EGG!', timer: 1.0, vy: -22, color: '#4ADE80' });
+      return;
     }
     if (kind === 'leaf') {
       game.items.push({
@@ -639,6 +763,27 @@ export function hitBlockFromBelow(c, r, forceBreak = false) {
 export function hurtPlayer() {
   const p = game.player;
   if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
+  if (p.ridingYoshi) {
+    // Classic SMW Yoshi Hit Shield: Mario leaps off safely while Yoshi flees back & forth so Mario can hop back on!
+    p.ridingYoshi = false;
+    p.yoshiMouthFire = false;
+    p.yoshiTongueTimer = 0;
+    p.yoshiMountGrace = 0.72;
+    p.invulnTimer = 2.0;
+    p.vy = -170;
+    p.onGround = false;
+    const fleeDir = p.facing || 1;
+    game.yoshis.push({
+      x: p.x - 2, y: p.y + p.h - 18, w: 18, h: 18,
+      vx: fleeDir * 96, vy: -60, facing: fleeDir, state: 'flee', hatchTimer: 0, onGround: false,
+    });
+    game.shakeTimer = 0.14;
+    AudioSys.sfx.hurt();
+    spawnParticles(p.x + 6, p.y + p.h / 2, '#4ADE80', 10, 85);
+    game.popups.push({ x: p.x + 8, y: p.y - 10, text: 'YOSHI FLED!', timer: 1.1, vy: -20, color: '#4ADE80' });
+    uiHooks.updateHud();
+    return;
+  }
   if (p.power > 0) {
     p.power = p.power >= 2 ? 1 : 0;
     p.tailTimer = 0; p.flyTimer = 0; p.pMeter = 0; p.flutterTimer = 0;
@@ -655,6 +800,7 @@ export function killPlayer() {
   if (game.mode === 'dying') return;
   game.mode = 'dying'; game.lostLifeInLevel = true; game.dyingTimer = 1.65;
   game.player.vx = 0; game.player.vy = -255; game.player.power = 0; game.player.h = 14;
+  game.player.ridingYoshi = false; game.player.yoshiMouthFire = false;
   AudioSys.setHurry(false); AudioSys.stopMusic(); AudioSys.sfx.die(); game.lives--; uiHooks.updateHud();
 }
 
@@ -911,6 +1057,7 @@ export function update(dt) {
   updateItems(dt);
   if (!game.inBonusRoom) {
     updateIceBlocks(dt);
+    updateYoshis(dt);
     updateFireballs(dt);
     updateEnemies(dt);
     updateBlastersAndBullets(dt);
@@ -1081,7 +1228,7 @@ export function triggerBonusExit(customExit = null, enterDir = 'down') {
 
 export function updatePlayer(dt) {
   const p = game.player;
-  const underwater = activeTheme() === 'underwater';
+  const underwater = activeTheme() === 'underwater' || activeTheme() === 'shipwreck';
   if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
   if (p.growTimer > 0) p.growTimer = Math.max(0, p.growTimer - dt);
   if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
@@ -1094,6 +1241,8 @@ export function updatePlayer(dt) {
   }
   if (inputTimers.jumpBuffer > 0) inputTimers.jumpBuffer = Math.max(0, inputTimers.jumpBuffer - dt);
   if (inputTimers.fireBuffer > 0) inputTimers.fireBuffer = Math.max(0, inputTimers.fireBuffer - dt);
+  if (inputTimers.downBuffer > 0) inputTimers.downBuffer = Math.max(0, inputTimers.downBuffer - dt);
+  if (inputTimers.spinBuffer > 0) inputTimers.spinBuffer = Math.max(0, inputTimers.spinBuffer - dt);
 
   // Beanstalk Vine Climbing Physics (Main World -> Cloud Heaven!)
   const activeVines = game.inBonusRoom
@@ -1210,13 +1359,75 @@ export function updatePlayer(dt) {
   p.tailCooldown = Math.max(0, (p.tailCooldown || 0) - dt);
   p.flutterTimer = Math.max(0, (p.flutterTimer || 0) - dt);
   p.flyTimer = Math.max(0, (p.flyTimer || 0) - dt);
+  p.yoshiTongueTimer = Math.max(0, (p.yoshiTongueTimer || 0) - dt);
+  p.yoshiTongueCooldown = Math.max(0, (p.yoshiTongueCooldown || 0) - dt);
+  p.yoshiMountGrace = Math.max(0, (p.yoshiMountGrace || 0) - dt);
+  if (p.onGround) p.yoshiFlutter = 0;
 
-  if (p.power === 2 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
+  if (p.ridingYoshi && inputTimers.fireBuffer > 0 && p.yoshiTongueCooldown <= 0) {
+    inputTimers.fireBuffer = 0;
+    p.yoshiTongueTimer = 0.22;
+    p.yoshiTongueCooldown = 0.32;
+    if (p.yoshiMouthFire) {
+      // Classic SMW Red Koopa Fire Breath: 3-way blazing flame volley!
+      p.yoshiMouthFire = false;
+      AudioSys.sfx.bowserFire();
+      const fx = p.facing > 0 ? p.x + p.w + 4 : p.x - 10;
+      const fy = p.y + p.h - 14;
+      for (const vyOff of [-45, 0, 45]) {
+        game.fireballs.push({ x: fx, y: fy, w: 7, h: 7, vx: p.facing * 235, vy: vyOff, life: 1.8, ice: false });
+      }
+      spawnParticles(fx, fy, '#FF7043', 8, 85);
+      game.popups.push({ x: p.x + 8, y: p.y - 10, text: 'FIRE BREATH!', timer: 0.9, vy: -20, color: '#FFAB40' });
+    } else {
+      // Classic SMW Yoshi Tongue Attack: snatch & gulp enemies or items straight ahead!
+      AudioSys.sfx.yoshiTongue();
+      const reach = 38;
+      const tx = p.facing > 0 ? p.x + p.w : p.x - reach;
+      const ty = p.y + p.h - 16, tw = reach, th = 14;
+      let ate = false;
+      if (!game.inBonusRoom) {
+        for (const e of game.enemies) {
+          if (e.dead || e.type === 'boss' || e.type === 'thwomp' || e.type === 'boo' || e.type === 'angry_sun' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+          if (aabbRect(e, tx, ty, tw, th)) {
+            ate = true;
+            e.dead = true; e.flipped = false;
+            if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+            AudioSys.sfx.yoshiGulp();
+            spawnParticles(e.x + 7, e.y + 7, '#4ADE80', 8, 70);
+            if ((e.type === 'koopa' || e.type === 'paratroopa') && e.color === 'red') {
+              p.yoshiMouthFire = true;
+              addScore(400, e.x + 7, e.y, 'FIRE MOUTH!');
+            } else {
+              addScore(200, e.x + 7, e.y, 'GULP!');
+            }
+            break;
+          }
+        }
+      }
+      if (!ate) {
+        for (const it of game.items) {
+          if (!it.emerging && it.type !== 'pswitch' && aabbRect(it, tx, ty, tw, th)) {
+            it.x = p.x + 2; it.y = p.y + 2;
+            AudioSys.sfx.yoshiGulp();
+            break;
+          }
+        }
+      }
+    }
+  } else if (p.power === 2 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
     inputTimers.fireBuffer = 0; p.fireCooldown = 0.22; AudioSys.sfx.fireball();
     game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2, ice: false });
   } else if (p.power === 4 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
     inputTimers.fireBuffer = 0; p.fireCooldown = 0.26; AudioSys.sfx.iceball();
     game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 192, vy: 32, life: 2.3, ice: true });
+  } else if (p.power === 5 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
+    // SMB3 Hammer Suit: throws high-arc piercing hammers that smash armored foes, Boos, Thwomps & Bowser!
+    inputTimers.fireBuffer = 0; p.fireCooldown = 0.28; AudioSys.sfx.hammerThrow();
+    game.fireballs.push({
+      x: p.facing > 0 ? p.x + p.w : p.x - 8, y: p.y + 4, w: 10, h: 10,
+      vx: p.facing * 112, vy: -228, life: 2.4, ice: false, hammer: true, rot: 0,
+    });
   } else if (p.power === 3 && inputTimers.fireBuffer > 0 && p.tailCooldown <= 0 && !p.ducking) {
     // SMB3 Raccoon Tail Whip! Knocks out adjacent enemies, kicks shells/ice blocks, and hits side bricks/blocks!
     inputTimers.fireBuffer = 0;
@@ -1280,97 +1491,167 @@ export function updatePlayer(dt) {
   p.skidding = false;
 
   if (underwater) {
-    // Authentic 1985 NES Underwater Swimming Physics + Trench Whirlpool Suction!
-    const maxSpeed = p.onGround ? 70 : (running ? 98 : 82);
-    const accel = p.onGround ? 300 : 250;
-    const friction = p.onGround ? 380 : 105;
-    if (moveDir !== 0 && !p.ducking) {
-      p.vx += moveDir * accel * dt;
-      p.facing = moveDir;
+    p.spinning = false; p.wallSlideDir = 0; p.groundPound = false; p.gpHang = 0;
+    if (p.power === 6) {
+      // SMB3 Frog Suit: effortless turbo 8-directional underwater swimming!
+      const fSpd = running ? 156 : 132;
+      if (moveDir !== 0) { p.vx = moveDir * fSpd; p.facing = moveDir; }
+      else p.vx *= 0.82;
+      const vDir = (keys.down ? 1 : 0) - (keys.jump ? 1 : 0);
+      if (vDir !== 0) { p.vy = vDir * 128; p.swimAnimTimer = 0.25; }
+      else p.vy *= 0.80;
+      if (inputTimers.jumpBuffer > 0) { inputTimers.jumpBuffer = 0; AudioSys.sfx.swim(); }
     } else {
-      if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
-      else p.vx -= Math.sign(p.vx) * friction * dt;
-    }
-    p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
+      // Authentic 1985 NES Underwater Swimming Physics + Trench Whirlpool Suction!
+      const maxSpeed = p.onGround ? 70 : (running ? 98 : 82);
+      const accel = p.onGround ? 300 : 250;
+      const friction = p.onGround ? 380 : 105;
+      if (moveDir !== 0 && !p.ducking) {
+        p.vx += moveDir * accel * dt;
+        p.facing = moveDir;
+      } else {
+        if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * friction * dt;
+      }
+      p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
 
-    if (inputTimers.jumpBuffer > 0) {
-      p.vy = -126;
-      p.onGround = false;
-      inputTimers.jumpBuffer = 0;
-      p.swimAnimTimer = 0.34;
-      AudioSys.sfx.swim();
-      game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 5, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
+      if (inputTimers.jumpBuffer > 0) {
+        p.vy = -126;
+        p.onGround = false;
+        inputTimers.jumpBuffer = 0;
+        p.swimAnimTimer = 0.34;
+        AudioSys.sfx.swim();
+        game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 5, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
+      }
+      p.bubbleTimer = (p.bubbleTimer === undefined ? 0.9 : p.bubbleTimer) - dt;
+      if (p.bubbleTimer <= 0) {
+        p.bubbleTimer = 1.1 + Math.random() * 0.7;
+        game.particles.push({ x: p.x + (p.facing > 0 ? 10 : 2), y: p.y + 5, vx: 0, vy: -26, size: 3, color: '#BAE6FD', life: 1.05, grav: -8, bubble: true, wobble: Math.random() * 6 });
+      }
+      p.vy = Math.min(92, p.vy + 145 * dt);
     }
-    p.bubbleTimer = (p.bubbleTimer === undefined ? 0.9 : p.bubbleTimer) - dt;
-    if (p.bubbleTimer <= 0) {
-      p.bubbleTimer = 1.1 + Math.random() * 0.7;
-      game.particles.push({ x: p.x + (p.facing > 0 ? 10 : 2), y: p.y + 5, vx: 0, vy: -26, size: 3, color: '#BAE6FD', life: 1.05, grav: -8, bubble: true, wobble: Math.random() * 6 });
-    }
-    p.vy = Math.min(92, p.vy + 145 * dt);
     if (!game.inBonusRoom && game.level.whirlpools) {
       const pcx = p.x + p.w / 2;
       for (const wp of game.level.whirlpools) {
         if (pcx >= wp.c0 * TILE && pcx <= (wp.c1 + 1) * TILE) {
-          p.vy = Math.min(134, p.vy + 115 * dt);
+          p.vy = Math.min(134, p.vy + (p.power === 6 ? 45 : 115) * dt);
           break;
         }
       }
     }
   } else {
+    const extraMoves = isExtraPowerupsEnabled();
     const maxSpeed = running ? 162 : 108;
     const accel = p.onGround ? (running ? 560 : 440) : 340;
     const friction = p.onGround ? 540 : 90;
 
-    if (moveDir !== 0 && !p.ducking) {
-      if (p.onGround && p.vx !== 0 && Math.sign(p.vx) !== moveDir) { p.skidding = Math.abs(p.vx) > 55; p.vx += moveDir * accel * 2.1 * dt; }
-      else p.vx += moveDir * accel * dt;
-      p.facing = moveDir;
-    } else {
-      if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
-      else p.vx -= Math.sign(p.vx) * friction * dt;
-    }
-    p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
-
-    // SMB3 Raccoon P-Meter sprint build-up
-    if (p.power === 3) {
-      if (p.onGround && running && Math.abs(p.vx) >= 132) p.pMeter = Math.min(1, (p.pMeter || 0) + dt * 0.82);
-      else if (p.flyTimer > 0) p.pMeter = Math.max(0, p.flyTimer / 3.2);
-      else p.pMeter = Math.max(0, (p.pMeter || 0) - dt * 0.52);
-    } else {
-      p.pMeter = 0;
-    }
-
-    if (p.onGround) { p.coyoteTimer = 0.095; p.stompCombo = 0; p.flyTimer = 0; }
-    else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
-
-    if (inputTimers.jumpBuffer > 0 && p.coyoteTimer > 0) {
-      const pBoost = (p.power === 3 && p.pMeter >= 0.96);
-      p.vy = -(pBoost ? 270 : (242 + Math.min(18, Math.abs(p.vx) * 0.11)));
-      p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0;
-      if (pBoost) {
-        p.flyTimer = 3.2;
-        p.flutterTimer = 0.25;
-        game.popups.push({ x: p.x + 6, y: p.y - 10, text: '★ P-FLY!', timer: 0.9, vy: -20, color: '#FFD54F' });
+    if (p.groundPound) {
+      p.vx = 0;
+      if (p.gpHang > 0) {
+        p.gpHang -= dt;
+        p.vy = 0;
+      } else {
+        p.vy = 365;
       }
-      AudioSys.sfx.jump(p.power > 0);
-      spawnParticles(p.x + 6, p.y + p.h, 'rgba(255,255,255,0.75)', 4, 40);
-    } else if (p.power === 3 && !p.onGround) {
-      // Raccoon Mario Mid-Air Flap (P-Flight) or Slow-Fall Hover!
-      if (p.flyTimer > 0 && inputTimers.jumpBuffer > 0) {
-        p.vy = -168;
-        p.flutterTimer = 0.22;
+    } else {
+      if (moveDir !== 0 && !p.ducking) {
+        if (p.onGround && p.vx !== 0 && Math.sign(p.vx) !== moveDir) { p.skidding = Math.abs(p.vx) > 55; p.vx += moveDir * accel * 2.1 * dt; }
+        else p.vx += moveDir * accel * dt;
+        p.facing = moveDir;
+      } else {
+        if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * friction * dt;
+      }
+      p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
+
+      // SMB3 Raccoon P-Meter sprint build-up
+      if (p.power === 3) {
+        if (p.onGround && running && Math.abs(p.vx) >= 132) p.pMeter = Math.min(1, (p.pMeter || 0) + dt * 0.82);
+        else if (p.flyTimer > 0) p.pMeter = Math.max(0, p.flyTimer / 3.2);
+        else p.pMeter = Math.max(0, (p.pMeter || 0) - dt * 0.52);
+      } else {
+        p.pMeter = 0;
+      }
+
+      if (p.onGround) { p.coyoteTimer = 0.095; p.stompCombo = 0; p.flyTimer = 0; p.spinning = false; p.wallSlideDir = 0; }
+      else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+
+      // NSMB Wall-Slide detection when pressing into a solid vertical wall while falling!
+      p.wallSlideDir = 0;
+      if (extraMoves && !p.onGround && !p.ridingYoshi && p.vy > 10 && moveDir !== 0) {
+        const wallC = moveDir > 0 ? Math.floor((p.x + p.w + 1) / TILE) : Math.floor((p.x - 1) / TILE);
+        const midR = Math.floor((p.y + p.h * 0.5) / TILE);
+        if (isSolidTile(getTile(wallC, midR))) {
+          p.wallSlideDir = moveDir;
+          if (p.vy > 72) p.vy = 72;
+          if (Math.random() < 0.28) spawnParticles(moveDir > 0 ? p.x + p.w : p.x, p.y + p.h * 0.4, '#E2E8F0', 1, 24);
+        }
+      }
+
+      // 1. SMW Spin Jump (C key OR Down+Jump on ground!)
+      const wantsSpin = extraMoves && (inputTimers.spinBuffer > 0 || (inputTimers.jumpBuffer > 0 && keys.down));
+      if (wantsSpin && p.coyoteTimer > 0) {
+        if (p.ducking && p.power > 0 && canStandHeight(p, 24)) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+        p.vy = -(236 + Math.min(16, Math.abs(p.vx) * 0.1));
+        p.onGround = false; p.coyoteTimer = 0; p.spinning = true;
+        inputTimers.jumpBuffer = 0; inputTimers.spinBuffer = 0;
+        AudioSys.sfx.spinJump();
+        spawnParticles(p.x + 6, p.y + p.h, '#FDE047', 6, 55);
+      } else if (inputTimers.jumpBuffer > 0 && p.wallSlideDir !== 0) {
+        // 2. NSMB Wall-Jump!
+        const kickDir = -p.wallSlideDir;
+        p.vx = kickDir * 165;
+        p.vy = -252;
+        p.facing = kickDir;
+        p.wallSlideDir = 0;
+        p.spinning = false;
         inputTimers.jumpBuffer = 0;
-        AudioSys.sfx.tail();
-        spawnParticles(p.x + 6, p.y + p.h, '#FDE68A', 3, 35);
-      } else if ((keys.jump || inputTimers.jumpBuffer > 0) && p.vy > 22) {
-        p.vy = Math.min(p.vy, 38);
-        p.flutterTimer = 0.16;
-        if (inputTimers.jumpBuffer > 0) { AudioSys.sfx.tail(); inputTimers.jumpBuffer = 0; }
+        AudioSys.sfx.jump(p.power > 0);
+        spawnParticles(p.x + (kickDir > 0 ? 0 : p.w), p.y + p.h * 0.5, '#FFFFFF', 6, 65);
+      } else if (inputTimers.jumpBuffer > 0 && p.coyoteTimer > 0) {
+        const pBoost = (p.power === 3 && p.pMeter >= 0.96);
+        const frogBoost = (p.power === 6) ? 268 : 242;
+        p.vy = -(pBoost ? 270 : (frogBoost + Math.min(18, Math.abs(p.vx) * 0.11)));
+        p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0; p.spinning = false;
+        if (pBoost) {
+          p.flyTimer = 3.2;
+          p.flutterTimer = 0.25;
+          game.popups.push({ x: p.x + 6, y: p.y - 10, text: '★ P-FLY!', timer: 0.9, vy: -20, color: '#FFD54F' });
+        }
+        AudioSys.sfx.jump(p.power > 0);
+        spawnParticles(p.x + 6, p.y + p.h, 'rgba(255,255,255,0.75)', 4, 40);
+      } else if (p.power === 3 && !p.onGround) {
+        // Raccoon Mario Mid-Air Flap (P-Flight) or Slow-Fall Hover!
+        if (p.flyTimer > 0 && inputTimers.jumpBuffer > 0) {
+          p.vy = -168;
+          p.flutterTimer = 0.22;
+          inputTimers.jumpBuffer = 0;
+          AudioSys.sfx.tail();
+          spawnParticles(p.x + 6, p.y + p.h, '#FDE68A', 3, 35);
+        } else if ((keys.jump || inputTimers.jumpBuffer > 0) && p.vy > 22) {
+          p.vy = Math.min(p.vy, 38);
+          p.flutterTimer = 0.16;
+          if (inputTimers.jumpBuffer > 0) { AudioSys.sfx.tail(); inputTimers.jumpBuffer = 0; }
+        }
+      } else if (p.ridingYoshi && !p.onGround && keys.jump && p.vy > 32 && (p.yoshiFlutter || 0) < 0.36) {
+        // Classic Yoshi Mid-Air Flutter Kick!
+        p.yoshiFlutter = (p.yoshiFlutter || 0) + dt;
+        p.vy = 28;
       }
-    }
 
-    p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
-    if (p.power === 3 && p.flutterTimer > 0 && p.vy > 38) p.vy = 38;
+      // 3. NSMB Mid-Air Ground Pound (tap Down while airborne!)
+      if (extraMoves && !p.onGround && !p.ridingYoshi && inputTimers.downBuffer > 0 && p.vy > -115 && p.y < 10.5 * TILE) {
+        p.groundPound = true;
+        p.gpHang = 0.13;
+        p.spinning = false;
+        p.vx = 0; p.vy = 0;
+        inputTimers.downBuffer = 0;
+        AudioSys.sfx.spinJump();
+      }
+
+      p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
+      if (p.power === 3 && p.flutterTimer > 0 && p.vy > 38) p.vy = 38;
+    }
   }
 
   const area = activeArea();
@@ -1407,7 +1688,7 @@ export function updatePlayer(dt) {
         if (p.x + p.w > sx + 1 && p.x < sx + 15 && prevBottom <= syTop + 10 && p.y + p.h >= syTop) {
           p.y = syTop - p.h;
           p.vy = (keys.jump || inputTimers.jumpBuffer > 0) ? -365 : -255;
-          p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0;
+          p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0; p.groundPound = false;
           sp.comp = 1.0;
           AudioSys.sfx.spring();
           spawnParticles(sx + 8, syTop + 2, '#FFD54F', 6, 65);
@@ -1420,7 +1701,33 @@ export function updatePlayer(dt) {
       const footR = Math.floor((p.y + p.h - 0.01) / TILE);
       for (let c = leftC; c <= rightC; c++) {
         const ch = getTile(c, footR), tileTop = footR * TILE;
-        if (isSolidTile(ch) || (ch === '=' && prevBottom <= tileTop + 3)) { p.y = tileTop - p.h; p.vy = 0; p.onGround = true; break; }
+        if (isSolidTile(ch) || (ch === '=' && prevBottom <= tileTop + 3)) {
+          if (p.groundPound && ch === 'B') {
+            // Ground Pound smashes right through bricks!
+            setTile(c, footR, '.'); AudioSys.sfx.breakBrick(); spawnBrickDebris(c, footR); addScore(50);
+            game.shakeTimer = 0.14;
+            continue;
+          }
+          if (p.spinning && p.power > 0 && ch === 'B') {
+            // SMW Spin Jump breaks brick below and bounces Mario up!
+            setTile(c, footR, '.'); AudioSys.sfx.breakBrick(); spawnBrickDebris(c, footR); addScore(50);
+            p.y = tileTop - p.h; p.vy = -170; p.onGround = false;
+            break;
+          }
+          p.y = tileTop - p.h; p.vy = 0; p.onGround = true;
+          if (p.groundPound) {
+            p.groundPound = false;
+            AudioSys.sfx.groundPound(); game.shakeTimer = 0.15;
+            spawnParticles(p.x + 6, p.y + p.h, '#E2E8F0', 10, 85);
+            if (!game.inBonusRoom) {
+              for (const e of game.enemies) {
+                if (e.dead || e.type === 'boss' || e.type === 'thwomp' || e.type === 'boo') continue;
+                if (Math.hypot((e.x + e.w / 2) - (p.x + p.w / 2), (e.y + e.h / 2) - (p.y + p.h)) < 28) flipEnemy(e, 200);
+              }
+            }
+          }
+          break;
+        }
       }
       // Stand safely on top of frozen Ice Blocks (Ice Mario stepping stones!)
       if (!p.onGround && !game.inBonusRoom && game.iceBlocks && game.iceBlocks.length > 0) {
@@ -1644,6 +1951,14 @@ export function updateItems(dt) {
         setPlayerPowerSafe(4, true);
         AudioSys.sfx.freeze(); addScore(1000, it.x + 7, it.y, 'ICE!');
         spawnParticles(p.x + 6, p.y + p.h / 2, '#38BDF8', 14, 95);
+      } else if (it.type === 'hammer_suit') {
+        setPlayerPowerSafe(5, true);
+        AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'HAMMER SUIT!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#94A3B8', 14, 95);
+      } else if (it.type === 'frog_suit') {
+        setPlayerPowerSafe(6, true);
+        AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FROG SUIT!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#22C55E', 14, 95);
       } else if (it.type === 'star') {
         p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star');
         addScore(1000, it.x + 7, it.y, 'STAR!');
@@ -1654,6 +1969,66 @@ export function updateItems(dt) {
         spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85);
       }
       game.items.splice(i, 1);
+    }
+  }
+}
+
+export function updateYoshis(dt) {
+  const p = game.player;
+  if (!game.yoshis || game.yoshis.length === 0) return;
+  for (let i = game.yoshis.length - 1; i >= 0; i--) {
+    const y = game.yoshis[i];
+    if (y.state === 'egg') {
+      y.vy = Math.min(280, (y.vy || 0) + 560 * dt);
+      y.y += y.vy * dt;
+      const fR = Math.floor((y.y + y.h) / TILE);
+      const cM = Math.floor((y.x + y.w / 2) / TILE);
+      if (y.vy >= 0 && (isSolidTile(getTile(cM, fR)) || getTile(cM, fR) === '=')) {
+        y.y = fR * TILE - y.h; y.vy = 0; y.onGround = true;
+      }
+      y.hatchTimer -= dt;
+      if (y.hatchTimer <= 0) {
+        y.state = 'idle';
+        AudioSys.sfx.yoshiMount();
+        spawnParticles(y.x + 9, y.y + 9, '#FFFFFF', 8, 85);
+        spawnParticles(y.x + 9, y.y + 9, '#4ADE80', 8, 70);
+        game.popups.push({ x: y.x + 9, y: y.y - 6, text: 'YOSHI!', timer: 1.0, vy: -22, color: '#4ADE80' });
+      }
+      continue;
+    }
+
+    y.vy = Math.min(320, (y.vy || 0) + 640 * dt);
+    y.x += (y.vx || 0) * dt;
+    if (y.vx !== 0) {
+      y.facing = y.vx > 0 ? 1 : -1;
+      const edgeC = y.vx > 0 ? Math.floor((y.x + y.w) / TILE) : Math.floor(y.x / TILE);
+      let hitWall = false;
+      for (let r = Math.floor((y.y + 2) / TILE); r <= Math.floor((y.y + y.h - 2) / TILE); r++) {
+        if (isSolidTile(getTile(edgeC, r))) { hitWall = true; break; }
+      }
+      if (hitWall) { y.x = y.vx > 0 ? edgeC * TILE - y.w : (edgeC + 1) * TILE; y.vx = -y.vx; }
+    }
+    y.y += y.vy * dt; y.onGround = false;
+    const fR = Math.floor((y.y + y.h) / TILE);
+    const cL = Math.floor((y.x + 2) / TILE), cR = Math.floor((y.x + y.w - 2) / TILE);
+    if (y.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+      y.y = fR * TILE - y.h; y.vy = 0; y.onGround = true;
+    }
+    if (y.state === 'flee' && y.onGround) {
+      const aheadCh = getTile(y.vx > 0 ? Math.floor((y.x + y.w + 2) / TILE) : Math.floor((y.x - 2) / TILE), Math.floor((y.y + y.h + 2) / TILE));
+      if (!isSolidTile(aheadCh) && aheadCh !== '=') y.vx = -y.vx;
+    }
+    if (y.y > VIEW_H + 36) { game.yoshis.splice(i, 1); continue; }
+
+    // Mount Yoshi when Mario touches a hatched Yoshi!
+    if (!p.ridingYoshi && (p.yoshiMountGrace || 0) <= 0 && aabb(p, y)) {
+      p.ridingYoshi = true;
+      p.yoshiMouthFire = false;
+      p.yoshiFlutter = 0;
+      AudioSys.sfx.yoshiMount();
+      spawnParticles(y.x + 9, y.y + 9, '#4ADE80', 10, 75);
+      addScore(500, y.x + 9, y.y - 6, 'YOSHI!');
+      game.yoshis.splice(i, 1);
     }
   }
 }
@@ -1734,13 +2109,21 @@ export function updateIceBlocks(dt) {
 
 export function updateFireballs(dt) {
   for (let i = game.fireballs.length - 1; i >= 0; i--) {
-    const fb = game.fireballs[i]; fb.life -= dt; fb.vy = Math.min(280, fb.vy + (fb.ice ? 560 : 700) * dt); fb.x += fb.vx * dt;
-    if (isSolidTile(getTile(fb.vx > 0 ? Math.floor((fb.x + fb.w) / TILE) : Math.floor(fb.x / TILE), Math.floor((fb.y + 3) / TILE)))) {
-      spawnParticles(fb.x + 3, fb.y + 3, fb.ice ? '#7DD3FC' : '#FF7043', 5, 65); AudioSys.sfx.bump(); game.fireballs.splice(i, 1); continue;
+    const fb = game.fireballs[i]; fb.life -= dt;
+    if (fb.hammer) {
+      fb.vy = Math.min(340, fb.vy + 620 * dt);
+      fb.x += fb.vx * dt;
+      fb.y += fb.vy * dt;
+      fb.rot = (fb.rot || 0) + dt * 15 * Math.sign(fb.vx || 1);
+    } else {
+      fb.vy = Math.min(280, fb.vy + (fb.ice ? 560 : 700) * dt); fb.x += fb.vx * dt;
+      if (isSolidTile(getTile(fb.vx > 0 ? Math.floor((fb.x + fb.w) / TILE) : Math.floor(fb.x / TILE), Math.floor((fb.y + 3) / TILE)))) {
+        spawnParticles(fb.x + 3, fb.y + 3, fb.ice ? '#7DD3FC' : '#FF7043', 5, 65); AudioSys.sfx.bump(); game.fireballs.splice(i, 1); continue;
+      }
+      fb.y += fb.vy * dt;
+      const rF = Math.floor((fb.y + fb.h) / TILE), cM = Math.floor((fb.x + 3) / TILE);
+      if (fb.vy > 0 && (isSolidTile(getTile(cM, rF)) || getTile(cM, rF) === '=')) { fb.y = rF * TILE - fb.h; fb.vy = fb.ice ? -145 : -165; }
     }
-    fb.y += fb.vy * dt;
-    const rF = Math.floor((fb.y + fb.h) / TILE), cM = Math.floor((fb.x + 3) / TILE);
-    if (fb.vy > 0 && (isSolidTile(getTile(cM, rF)) || getTile(cM, rF) === '=')) { fb.y = rF * TILE - fb.h; fb.vy = fb.ice ? -145 : -165; }
     if (fb.life <= 0 || fb.y > VIEW_H + 16 || fb.x < game.camX - 32 || fb.x > game.camX + viewport.w + 32) { game.fireballs.splice(i, 1); continue; }
     if (game.inBonusRoom) continue;
     let hit = false;
@@ -1748,6 +2131,24 @@ export function updateFireballs(dt) {
       if (e.dead || (e.type === 'plant' && e.phase === 'hidden')) continue;
       if (aabb(fb, e)) {
         hit = true;
+        if (fb.hammer) {
+          // SMB3 Hammer Suit pierces armored shells, Thwomps, Boos, Dry Bones & deals 2 damage to Bowser!
+          if (e.type === 'boss') {
+            e.hp -= 2; e.hurtFlash = 0.25; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#CBD5E1', 9, 85);
+            if (e.hp <= 0) {
+              if (e.falseBossType) {
+                e.unmaskedType = e.falseBossType;
+                game.popups.push({ x: e.x + 13, y: e.y - 12, text: 'FAKE BOWSER!', timer: 1.2, vy: -22, color: '#FFD54F' });
+              }
+              flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+            }
+          } else {
+            const pts = e.type === 'thwomp' || e.type === 'angry_sun' ? 1000 : 400;
+            if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+            flipEnemy(e, pts);
+          }
+          break;
+        }
         if (fb.ice) {
           if (e.type === 'thwomp' || e.type === 'boo') {
             spawnParticles(fb.x + 3, fb.y + 3, '#BAE6FD', 6, 70);
@@ -2089,6 +2490,11 @@ export function updateEnemies(dt) {
       if (e.y > VIEW_H + 40) { game.enemies.splice(i, 1); continue; }
       if (aabbRect(p, e.x + 1, e.y + 2, e.w - 2, e.h - 2)) {
         if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if ((p.ridingYoshi || p.spinning) && p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
+          p.vy = keys.jump ? -235 : -180; p.onGround = false; AudioSys.sfx.stomp();
+          spawnParticles(e.x + 7, e.y + 2, '#FACC15', 5, 55);
+          continue;
+        }
         hurtPlayer();
       }
       continue;
@@ -2267,24 +2673,150 @@ export function updateEnemies(dt) {
       continue;
     }
 
+    // 🐛 WIGGLER (SMW Jungle Caterpillar — calm yellow until stomped, then angry red speedster!)
+    if (e.type === 'wiggler') {
+      e.vy = Math.min(320, e.vy + 600 * dt);
+      e.x += e.vx * dt;
+      const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+      if (isSolidTile(getTile(edgeC, Math.floor((e.y + 6) / TILE)))) { e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE; e.vx = -e.vx; }
+      e.y += e.vy * dt; e.onGround = false;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+      if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+        e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      }
+      if (e.onGround) {
+        const aheadCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+        if (!isSolidTile(aheadCh) && aheadCh !== '=') e.vx = -e.vx;
+      }
+      if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 10) {
+          p.vy = keys.jump ? -235 : -180; p.onGround = false; AudioSys.sfx.stomp();
+          if (!e.angry) {
+            e.angry = true; e.vy = -120; e.vx = (p.x < e.x ? 78 : -78);
+            addScore(200, e.x + 16, e.y - 6, 'ANGRY!');
+            spawnParticles(e.x + 16, e.y, '#EF4444', 8, 75);
+          } else {
+            addScore(100, e.x + 16, e.y);
+          }
+        } else hurtPlayer();
+      }
+      continue;
+    }
+
+    // 🚀 TORPEDO TED (SMW Sunken Ghost Ship underwater torpedo!)
+    if (e.type === 'torpedo') {
+      e.x += e.vx * dt;
+      if (Math.random() < 0.25) game.particles.push({ x: e.x + e.w, y: e.y + 5, vx: 12, vy: -12, size: 3, color: '#BAE6FD', life: 0.45, grav: -10, bubble: true });
+      if (e.x < game.camX - 48) { game.enemies.splice(i, 1); continue; }
+      if (aabbRect(p, e.x + 2, e.y + 1, e.w - 4, e.h - 2)) {
+        if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    // 🏈 CHARGIN' CHUCK (SMW Star Road Football Koopa — charges Mario, takes 3 stomps!)
+    if (e.type === 'chuck') {
+      if (e.hurtFlash > 0) e.hurtFlash -= dt;
+      e.vy = Math.min(320, e.vy + 620 * dt);
+      if (Math.abs(p.x - e.x) < 160) {
+        e.charging = true;
+        const dir = p.x < e.x ? -1 : 1;
+        e.vx += (dir * 86 - e.vx) * Math.min(1, 3.5 * dt);
+      }
+      e.x += e.vx * dt;
+      const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+      if (isSolidTile(getTile(edgeC, Math.floor((e.y + 8) / TILE)))) { e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE; e.vx = -e.vx; }
+      e.y += e.vy * dt; e.onGround = false;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+      if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+        e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      }
+      if (e.onGround) {
+        const aheadCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+        if (!isSolidTile(aheadCh) && aheadCh !== '=') e.vx = -e.vx;
+      }
+      if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 1000); continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 11) {
+          p.vy = keys.jump ? -245 : -190; p.onGround = false;
+          e.hp = (e.hp || 3) - 1; e.hurtFlash = 0.35; e.vy = -125;
+          AudioSys.sfx.stomp();
+          if (e.hp <= 0) {
+            flipEnemy(e, 1000);
+          } else {
+            addScore(200, e.x + 8, e.y - 6, `${e.hp} LEFT!`);
+            spawnParticles(e.x + 8, e.y + 4, '#FDE047', 6, 65);
+          }
+        } else hurtPlayer();
+      }
+      continue;
+    }
+
     if (e.type === 'boss') {
       if (e.hurtFlash > 0) e.hurtFlash -= dt;
+      if (e.shellSpinTimer > 0) e.shellSpinTimer -= dt;
       e.facing = (p.x > e.x + 12) ? 1 : -1;
-      e.vy = Math.min(300, e.vy + 520 * dt); e.x += e.vx * dt;
+      const bKind = e.bossKind || 'bowser';
+
+      if (bKind === 'kingboo') {
+        // 👑 KING BOO (Ghost House / Haunted Keep Boss): glides ethereally & casts ghostly wisps!
+        const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+        const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+        e.shy = (p.facing > 0 && dx < 0) || (p.facing < 0 && dx > 0);
+        if (!e.shy) {
+          const dist = Math.hypot(dx, dy) || 1;
+          e.x = Math.max(e.minX, Math.min(e.maxX, e.x + (dx / dist) * 44 * dt));
+          e.y = Math.max(32, Math.min(9.2 * TILE, e.y + (dy / dist) * 36 * dt));
+        } else {
+          e.y = Math.max(32, Math.min(9.2 * TILE, e.y + Math.sin(game.tick * 4) * 14 * dt));
+        }
+        e.fireTimer -= dt;
+        if (e.fireTimer <= 0 && Math.abs(p.x - e.x) < 260) {
+          e.fireTimer = 2.1 + Math.random() * 0.8; AudioSys.sfx.bowserFire();
+          const fDir = e.facing || -1;
+          game.bossFlames.push({ x: e.x + 8, y: e.y + 10, w: 14, h: 8, vx: fDir * 105, life: 3.2, magic: true });
+        }
+        if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) {
+          if (p.starTimer > 0) { flipEnemy(e, 5000); continue; }
+          if ((p.spinning || p.ridingYoshi) && p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 14 && e.hurtFlash <= 0) {
+            p.vy = -230; p.onGround = false; e.hp--; e.hurtFlash = 0.55; AudioSys.sfx.stomp();
+            spawnParticles(e.x + 12, e.y + 12, '#C4B5FD', 10, 85);
+            if (e.hp <= 0) { flipEnemy(e, 5000); AudioSys.sfx.bossCollapse(); }
+          } else hurtPlayer();
+        }
+        continue;
+      }
+
+      // Grounded bosses: Bowser, Boom Boom, Koopaling
+      e.vy = Math.min(300, e.vy + 520 * dt);
+      const spdMult = (bKind === 'boomboom' && e.shellSpinTimer > 0) ? 1.8 : ((bKind === 'koopaling' && e.shellSpinTimer > 0) ? 2.1 : 1.0);
+      e.x += e.vx * spdMult * dt;
       if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
       if (e.x >= e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
       e.y += e.vy * dt;
       const fR = Math.floor((e.y + e.h) / TILE);
       if (e.vy >= 0 && isSolidTile(getTile(Math.floor((e.x + 13) / TILE), fR))) { e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true; } else e.onGround = false;
-      e.jumpTimer -= dt; if (e.jumpTimer <= 0 && e.onGround) { e.vy = -185; e.jumpTimer = 1.8 + Math.random() * 1.4; }
-      e.fireTimer -= dt;
-      if (e.fireTimer <= 0 && Math.abs(p.x - e.x) < 280) {
-        e.fireTimer = Math.max(1.0, 2.1 - game.loopCount * 0.25) + Math.random() * 0.8; AudioSys.sfx.bowserFire();
-        const fDir = e.facing || -1;
-        const fx = fDir > 0 ? e.x + 22 : e.x - 10;
-        game.bossFlames.push({ x: fx, y: e.y + 8 + (Math.random() < 0.5 ? 0 : 8), w: 16, h: 8, vx: fDir * (110 + game.loopCount * 15), life: 3.4 });
+      e.jumpTimer -= dt;
+      if (e.jumpTimer <= 0 && e.onGround) {
+        e.vy = bKind === 'boomboom' ? -220 : -185;
+        e.jumpTimer = (bKind === 'boomboom' ? 1.35 : 1.8) + Math.random() * 1.1;
       }
-      if (e.throwsHammers) {
+      if (bKind !== 'boomboom') {
+        e.fireTimer -= dt;
+        if (e.fireTimer <= 0 && e.shellSpinTimer <= 0 && Math.abs(p.x - e.x) < 280) {
+          e.fireTimer = Math.max(1.1, 2.1 - game.loopCount * 0.25) + Math.random() * 0.8; AudioSys.sfx.bowserFire();
+          const fDir = e.facing || -1;
+          const fx = fDir > 0 ? e.x + 22 : e.x - 10;
+          game.bossFlames.push({ x: fx, y: e.y + 8 + (Math.random() < 0.5 ? 0 : 8), w: 16, h: 8, vx: fDir * (110 + game.loopCount * 15), life: 3.4, magic: bKind === 'koopaling' });
+        }
+      }
+      if (bKind === 'bowser' && e.throwsHammers) {
         e.hammerTimer -= dt;
         if (e.hammerTimer <= 0 && Math.abs(p.x - e.x) < 240) {
           e.hammerTimer = 1.8 + Math.random() * 0.9;
@@ -2292,7 +2824,22 @@ export function updateEnemies(dt) {
           game.hammers.push({ x: e.x + (hDir > 0 ? 18 : 2), y: e.y - 4, vx: hDir * (95 + Math.random() * 35), vy: -225, rot: 0 });
         }
       }
-      if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) { if (p.starTimer > 0) flipEnemy(e, 5000); else hurtPlayer(); }
+      if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) {
+        if (p.starTimer > 0) { flipEnemy(e, 5000); continue; }
+        if ((bKind === 'boomboom' || bKind === 'koopaling') && e.shellSpinTimer <= 0 && p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 14 && e.hurtFlash <= 0) {
+          p.vy = keys.jump ? -245 : -195; p.onGround = false;
+          e.hp--; e.hurtFlash = 0.55; e.shellSpinTimer = 1.1;
+          AudioSys.sfx.stomp();
+          spawnParticles(e.x + 13, e.y + 10, '#FDE047', 10, 90);
+          if (e.hp <= 0) {
+            flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+          } else {
+            addScore(500, e.x + 13, e.y - 8, `${e.hp} HP!`);
+          }
+        } else {
+          hurtPlayer();
+        }
+      }
       continue;
     }
 
@@ -2367,7 +2914,14 @@ export function updateEnemies(dt) {
         if (e.kickGrace <= 0) { e.state = 'slide'; e.vx = (p.x + 6 < e.x + 7) ? 215 : -215; e.kickGrace = 0.16; e.combo = 0; AudioSys.sfx.kick(); addScore(400, e.x + 7, e.y); }
         continue;
       }
-      if (e.type === 'spiny') { hurtPlayer(); continue; }
+      if (e.type === 'spiny') {
+        if ((p.ridingYoshi || p.spinning) && p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 11) {
+          p.vy = keys.jump ? -235 : -180; p.onGround = false; AudioSys.sfx.stomp();
+          spawnParticles(e.x + 7, e.y + 2, '#FFFFFF', 5, 55);
+          continue;
+        }
+        hurtPlayer(); continue;
+      }
       if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + e.h * 0.58 + 4) {
         p.vy = keys.jump ? -235 : -175; p.onGround = false; p.stompCombo++;
         const ss = [100, 200, 400, 800, 1000];
@@ -2445,6 +2999,49 @@ export function updateHazards(dt) {
 
 export function checkGoals() {
   const p = game.player, lvl = game.level;
+  // 1. Collect oversized Golden Star Coins (3 per stage!)
+  if (game.starCoins && game.starCoins.length) {
+    for (const sc of game.starCoins) {
+      if (!sc.collected && aabb(p, sc)) {
+        sc.collected = true;
+        const collectedNow = game.starCoins.filter((x) => x.collected).length;
+        AudioSys.sfx.starCoin(collectedNow);
+        spawnParticles(sc.x + 7, sc.y + 7, '#FFD54F', 12, 95);
+        spawnParticles(sc.x + 7, sc.y + 7, '#FFFFFF', 6, 70);
+        addScore(1000, sc.x + 7, sc.y - 4, `★ COIN ${collectedNow}/3!`);
+        if (collectedNow === 3) {
+          game.lives++;
+          AudioSys.sfx.oneUp();
+          game.popups.push({ x: sc.x + 7, y: sc.y - 16, text: 'ALL 3 ★ 1-UP!', timer: 1.4, vy: -24, color: '#69F0AE' });
+        }
+        if (!game.debugLevel && lvl) {
+          const scMap = getCampaignStarCoinsMap();
+          scMap[lvl.id] = (scMap[lvl.id] || 0) | (1 << sc.idx);
+          flushSave();
+        }
+      }
+    }
+  }
+  // 2. SMW Secret Keyhole / Red Flag Exit: awards +5000 + 1-UP, records 🔑 badge & clears stage!
+  if (game.secretGoal && !game.secretGoal.triggered && aabb(p, game.secretGoal)) {
+    game.secretGoal.triggered = true;
+    clearAllInputs();
+    AudioSys.stopMusic();
+    AudioSys.sfx.secretExit();
+    game.lives++;
+    addScore(5000, game.secretGoal.x + 8, game.secretGoal.y - 6, '🔑 SECRET EXIT! +5000');
+    spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#EF4444', 14, 110);
+    spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#FFD54F', 14, 95);
+    if (!game.debugLevel && lvl) {
+      const secMap = getCampaignSecretExitsMap();
+      secMap[lvl.id] = true;
+      // Secret Exit bonus shortcut: unlock up to 2 stages ahead on Worlds 1-8!
+      if (lvl.id <= 31) setCampaignUnlocked(Math.min(32, lvl.id + 2));
+      flushSave();
+    }
+    finishLevelSuccess();
+    return;
+  }
   if (lvl.checkpointCol > 0 && !game.checkpointReached && p.x + p.w >= lvl.checkpointCol * TILE && p.x <= lvl.checkpointCol * TILE + 16) {
     game.checkpointReached = true; AudioSys.sfx.checkpoint(); addScore(500, lvl.checkpointCol * TILE + 8, p.y - 10, 'CHECKPOINT!'); spawnParticles(lvl.checkpointCol * TILE + 8, p.y, '#69F0AE', 12, 90);
   }

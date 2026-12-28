@@ -1245,67 +1245,219 @@ export function buildClassicLevel(worldIdx) {
       { type: 'bobomb', x: 152 * 16, y: 10 * 16 - 14 },
       { type: 'paratroopa', color: 'green', x: 164 * 16, y: 8 * 16 }
     );
-    // Stern Landing Deck & Flagpole (cols 174..W-1 at standard row 12 for crisp flagpole landing!)
+    // Stern Landing Deck + Koopaling Airship Captain + Flagpole!
     ground(g, 174, W - 1);
+    enemies.push({ type: 'boss', bossKind: 'koopaling', x: 179 * 16, y: 12 * 16 - 26, minX: 174 * 16, maxX: 183 * 16, hp: 3, fireTimer: 1.7, jumpTimer: 1.9 });
     stairs(g, 184, 7, 1); rect(g, 191, 5, 1, 7, 'X'); flagCol = 198;
     return wrap({ id: 35, code: '9-3', name: 'Koopa Sky Fleet', theme: 'airship', timeLimit: 380, width: W, grid: g });
   }
 
-  // 9-4: OBSIDIAN CALDERA (Volcanic Dark Land — Thwomps, Dry Bones, Podoboos, Fire Bars & Bowser Finale!)
-  const W = 212, g = fill(W);
-  rect(g, 0, 13, W, 1, 'L');
-  bowserFireApproach = true;
+  if (worldIdx === 35) {
+    // 9-4: OBSIDIAN CALDERA (Volcanic Dark Land — Thwomps, Dry Bones, Podoboos, Fire Bars & Bowser Finale!)
+    const W = 212, g = fill(W);
+    rect(g, 0, 13, W, 1, 'L');
+    bowserFireApproach = true;
 
-  // Basalt Entry Span + Opening Thwomp & Dry Bones
-  ground(g, 0, 30, 'G');
-  set(g, 10, 8, 'M'); set(g, 12, 8, '?');
+    // Basalt Entry Span + Opening Thwomp & Dry Bones
+    ground(g, 0, 30, 'G');
+    set(g, 10, 8, 'M'); set(g, 12, 8, '?');
+    enemies.push(
+      { type: 'thwomp', x: 20 * 16, y: 3.5 * 16 },
+      { type: 'drybones', x: 26 * 16, y: 12 * 16 - 20 }
+    );
+    addPodoboo(32.5, 0.3);
+
+    // Caldera Bridge #1: Dual Thwomp Gauntlet + Podoboos
+    ground(g, 35, 62, 'G');
+    rect(g, 42, 8, 8, 1, 'B'); set(g, 45, 8, 'C');
+    enemies.push(
+      { type: 'thwomp', x: 40 * 16, y: 3.2 * 16 },
+      { type: 'drybones', x: 48 * 16, y: 12 * 16 - 20 },
+      { type: 'thwomp', x: 55 * 16, y: 3.5 * 16 }
+    );
+    addPodoboo(65.5, 0.7);
+    // Moving volcanic lift across magma chasm
+    platforms.push({ x: 68 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 66 * 16, max: 80 * 16, speed: 46, dir: 1, kind: 'std' });
+    for (let c = 68; c <= 81; c += 2) set(g, c, 7, 'o');
+    addPodoboo(75.5, 1.1);
+
+    // Checkpoint Bastion (cols 86..120)
+    ground(g, 86, 120, 'G');
+    checkpointCol = 92;
+    set(g, 96, 8, 'M'); set(g, 98, 5, '1');
+    addFireBar(g, 104, 8, 2.0, 5, 0, true);
+    enemies.push(
+      { type: 'drybones', x: 111 * 16, y: 12 * 16 - 20 },
+      { type: 'thwomp', x: 116 * 16, y: 3.2 * 16 }
+    );
+    addPodoboo(123, 0.5);
+
+    // Obsidian Keep Approach (cols 126..170)
+    ground(g, 126, 146, 'G');
+    rect(g, 132, 8, 9, 1, 'B'); set(g, 136, 8, 'S');
+    enemies.push(
+      { type: 'thwomp', x: 130 * 16, y: 3.5 * 16 },
+      { type: 'drybones', x: 138 * 16, y: 12 * 16 - 20 },
+      { type: 'hammerbro', x: 141 * 16, y: 8 * 16 - 20, minX: 132 * 16, maxX: 140 * 16, throwTimer: 1.0, jumpTimer: 2.1 }
+    );
+    addPodoboo(149, 0.4);
+    ground(g, 152, 173, 'G');
+    addFireBar(g, 159, 8, -2.1, 5, 0.7);
+    set(g, 166, 8, 'M'); set(g, 168, 8, '?');
+    enemies.push({ type: 'thwomp', x: 163 * 16, y: 3.2 * 16 });
+
+    // Grand Volcanic Bowser Bridge + Axe Finale!
+    addCastleEnd(g, W, 174, 20, { hp: 8, fireTimer: 1.15, jumpTimer: 1.85, throwsHammers: true, hammerTimer: 1.9, falseBossType: null }, 'princess');
+    return wrap({ id: 36, code: '9-4', name: 'Obsidian Caldera', theme: 'volcano', timeLimit: 400, width: W, grid: g, flagCol: 0 });
+  }
+
+  /* -------------------- WORLD 10: LOST WORLDS BONUS TOUR -------------------- */
+  if (worldIdx === 36) {
+    // 10-1: EMERALD SWAMP (SMW Forest of Illusion — Poison Swamp, Wigglers, Giant Canopies & Swamp Lifts!)
+    const W = 204, g = fill(W);
+    rect(g, 0, 13, W, 1, 'L'); // Bubbling purple poison swamp beneath the forest islands!
+    ground(g, 0, 34);
+    ground(g, 42, 78);
+    ground(g, 88, 128);
+    ground(g, 138, W - 1);
+
+    set(g, 12, 8, 'M'); set(g, 14, 8, '?'); set(g, 16, 8, 'B');
+    enemies.push({ type: 'wiggler', x: 24 * 16, y: 12 * 16 - 14 });
+    // Swamp Crossing #1 with overhanging canopy & moving lift
+    canopy(g, 35, 9, 6); for (let c = 36; c <= 40; c++) set(g, c, 7, 'o');
+    // Mossy Forest Island #2
+    pipe(g, 48, 9, true, plants);
+    rect(g, 56, 8, 8, 1, 'B'); set(g, 60, 8, 'C');
+    enemies.push(
+      { type: 'wiggler', x: 62 * 16, y: 12 * 16 - 14 },
+      { type: 'spiny', x: 72 * 16, y: 11 * 16 }
+    );
+    // Swamp Crossing #2 with horizontal wooden ferry
+    platforms.push({ x: 80 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 79 * 16, max: 85 * 16, speed: 42, dir: 1, kind: 'std' });
+    for (let c = 80; c <= 86; c++) set(g, c, 7, 'o');
+    // Checkpoint Clearing
+    checkpointCol = 95;
+    set(g, 99, 8, 'M'); set(g, 101, 5, '1');
+    canopy(g, 104, 8, 10);
+    enemies.push(
+      { type: 'wiggler', x: 107 * 16, y: 8 * 16 - 14 },
+      { type: 'wiggler', x: 118 * 16, y: 12 * 16 - 14 }
+    );
+    // Swamp Crossing #3
+    canopy(g, 130, 9, 7); for (let c = 131; c <= 135; c++) set(g, c, 6, 'o');
+    // Final Jungle Glade & Flagpole
+    pipe(g, 146, 9, true, plants);
+    rect(g, 154, 8, 7, 1, 'B'); set(g, 157, 8, 'S');
+    enemies.push({ type: 'wiggler', x: 162 * 16, y: 12 * 16 - 14 });
+    stairs(g, 174, 8, 1); rect(g, 182, 4, 1, 8, 'X'); flagCol = 190;
+    return wrap({ id: 37, code: '10-1', name: 'Emerald Swamp', theme: 'jungle', timeLimit: 360, width: W, grid: g });
+  }
+
+  if (worldIdx === 37) {
+    // 10-2: COLOSSUS VALLEY (SMB3 World 4 Giant Land — 2× Giant Goombas, 2× Giant Koopas & Oversized Arches!)
+    const W = 204, g = fill(W);
+    ground(g, 0, 56); ground(g, 60, 118); ground(g, 122, 162); ground(g, 166, W - 1);
+    set(g, 11, 8, 'M'); set(g, 13, 8, '?');
+    // Giant 2×2 Block Pillars & Giant Enemies!
+    rect(g, 20, 7, 6, 2, 'B'); set(g, 22, 7, '?'); set(g, 23, 7, 'M');
+    enemies.push(
+      { type: 'goomba', giant: true, x: 28 * 16, y: 12 * 16 - 28 },
+      { type: 'koopa', color: 'green', giant: true, x: 42 * 16, y: 12 * 16 - 40 }
+    );
+    pipe(g, 48, 8, true, plants);
+    for (let c = 57; c <= 59; c++) set(g, c, 7, 'o');
+    // Giant Plaza #2
+    rect(g, 66, 7, 8, 2, 'B'); set(g, 69, 7, 'C'); set(g, 70, 7, 'S');
+    enemies.push(
+      { type: 'goomba', giant: true, x: 75 * 16, y: 12 * 16 - 28 },
+      { type: 'koopa', color: 'red', giant: true, x: 86 * 16, y: 12 * 16 - 40 }
+    );
+    checkpointCol = 96;
+    set(g, 100, 8, 'M'); set(g, 102, 4, '1');
+    enemies.push({ type: 'goomba', giant: true, x: 108 * 16, y: 12 * 16 - 28 });
+    for (let c = 119; c <= 121; c++) set(g, c, 7, 'o');
+    // Colossus Approach
+    pipe(g, 130, 8, true, plants);
+    rect(g, 138, 7, 6, 2, 'B');
+    enemies.push(
+      { type: 'koopa', color: 'green', giant: true, x: 145 * 16, y: 12 * 16 - 40 },
+      { type: 'goomba', giant: true, x: 155 * 16, y: 12 * 16 - 28 }
+    );
+    for (let c = 163; c <= 165; c++) set(g, c, 7, 'o');
+    stairs(g, 174, 8, 1); rect(g, 182, 4, 1, 8, 'X'); flagCol = 190;
+    return wrap({ id: 38, code: '10-2', name: 'Colossus Valley', theme: 'giant', timeLimit: 360, width: W, grid: g });
+  }
+
+  if (worldIdx === 38) {
+    // 10-3: SUNKEN GHOST SHIP (SMW Underwater Haunted Galleon — Frog Suit, Sunken Boos & Torpedo Teds!)
+    const W = 196, g = fill(W);
+    spawn = { x: 40, y: 7 * 16 };
+    ground(g, 0, 58); ground(g, 63, 126); ground(g, 131, W - 1);
+    whirlpools.push({ c0: 59, c1: 62 }, { c0: 127, c1: 130 });
+    set(g, 11, 8, 'M'); set(g, 13, 8, '?'); // M block gives Frog Suit in underwater/shipwreck!
+    rect(g, 24, 9, 3, 3, 'X'); rect(g, 38, 2, 4, 3, 'B');
+    for (let c = 28; c <= 35; c++) set(g, c, 6, 'o');
+    enemies.push(
+      { type: 'boo', x: 34 * 16, y: 6 * 16 },
+      { type: 'torpedo', x: 52 * 16, y: 7 * 16 },
+      { type: 'cheep', color: 'red', mode: 'swim', x: 68 * 16, y: 5 * 16 }
+    );
+    checkpointCol = 88;
+    set(g, 92, 8, 'M'); set(g, 94, 5, '1');
+    rect(g, 76, 8, 3, 4, 'X'); rect(g, 102, 2, 5, 3, 'B');
+    for (let c = 96; c <= 104; c++) set(g, c, 7, 'o');
+    enemies.push(
+      { type: 'boo', x: 108 * 16, y: 6 * 16 },
+      { type: 'torpedo', x: 120 * 16, y: 8 * 16 },
+      { type: 'blooper', x: 142 * 16, y: 5 * 16 },
+      { type: 'torpedo', x: 158 * 16, y: 6 * 16 },
+      { type: 'boo', x: 164 * 16, y: 7 * 16 }
+    );
+    const exitGoalPipe = addUnderwaterExit(g, W, W - 18);
+    return wrap({ id: 39, code: '10-3', name: 'Sunken Ghost Ship', theme: 'shipwreck', timeLimit: 400, width: W, grid: g, exitGoalPipe, exitYardTheme: 'night' });
+  }
+
+  // 10-4: STAR ROAD SUMMIT (SMW Star World — Cosmic Nebula, Rainbow Bridges, Chargin' Chucks & Boom Boom Summit!)
+  const W = 210, g = fill(W);
+  ground(g, 0, 32);
+  ground(g, 38, 72);
+  ground(g, 82, 122);
+  ground(g, 132, 168);
+  ground(g, 174, W - 1);
+
+  set(g, 10, 8, 'M'); set(g, 12, 8, '?'); set(g, 14, 8, 'S');
+  enemies.push({ type: 'chuck', x: 24 * 16, y: 12 * 16 - 18 });
+  // Rainbow Star Bridge #1
+  platforms.push({ x: 33 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: 32 * 16, max: 36 * 16, speed: 44, dir: 1, kind: 'std' });
+  for (let c = 33; c <= 37; c++) set(g, c, 6, 'o');
+  // Star Platform #2
+  rect(g, 48, 8, 10, 1, 'B'); set(g, 52, 8, 'M'); set(g, 54, 8, 'C');
   enemies.push(
-    { type: 'thwomp', x: 20 * 16, y: 3.5 * 16 },
-    { type: 'drybones', x: 26 * 16, y: 12 * 16 - 20 }
+    { type: 'chuck', x: 56 * 16, y: 12 * 16 - 18 },
+    { type: 'paratroopa', color: 'red', x: 66 * 16, y: 6 * 16, amp: 24, phase: 0 }
   );
-  addPodoboo(32.5, 0.3);
-
-  // Caldera Bridge #1: Dual Thwomp Gauntlet + Podoboos
-  ground(g, 35, 62, 'G');
-  rect(g, 42, 8, 8, 1, 'B'); set(g, 45, 8, 'C');
-  enemies.push(
-    { type: 'thwomp', x: 40 * 16, y: 3.2 * 16 },
-    { type: 'drybones', x: 48 * 16, y: 12 * 16 - 20 },
-    { type: 'thwomp', x: 55 * 16, y: 3.5 * 16 }
-  );
-  addPodoboo(65.5, 0.7);
-  // Moving volcanic lift across magma chasm
-  platforms.push({ x: 68 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 66 * 16, max: 80 * 16, speed: 46, dir: 1, kind: 'std' });
-  for (let c = 68; c <= 81; c += 2) set(g, c, 7, 'o');
-  addPodoboo(75.5, 1.1);
-
-  // Checkpoint Bastion (cols 86..120)
-  ground(g, 86, 120, 'G');
+  // Star Gap #2
+  platforms.push({ x: 74 * 16, y: 9 * 16, w: 48, h: 8, axis: 'x', min: 73 * 16, max: 79 * 16, speed: 48, dir: 1, kind: 'std' });
+  for (let c = 74; c <= 80; c++) set(g, c, 6, 'o');
+  // Checkpoint Observatory
   checkpointCol = 92;
   set(g, 96, 8, 'M'); set(g, 98, 5, '1');
-  addFireBar(g, 104, 8, 2.0, 5, 0, true);
+  rect(g, 104, 8, 8, 1, 'B');
   enemies.push(
-    { type: 'drybones', x: 111 * 16, y: 12 * 16 - 20 },
-    { type: 'thwomp', x: 116 * 16, y: 3.2 * 16 }
+    { type: 'chuck', x: 108 * 16, y: 12 * 16 - 18 },
+    { type: 'hammerbro', x: 107 * 16, y: 8 * 16 - 20, minX: 104 * 16, maxX: 111 * 16, throwTimer: 1.0, jumpTimer: 2.1 }
   );
-  addPodoboo(123, 0.5);
-
-  // Obsidian Keep Approach (cols 126..170)
-  ground(g, 126, 146, 'G');
-  rect(g, 132, 8, 9, 1, 'B'); set(g, 136, 8, 'S');
+  // Star Gap #3
+  platforms.push({ x: 124 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: 123 * 16, max: 129 * 16, speed: 50, dir: 1, kind: 'std' });
+  for (let c = 124; c <= 130; c++) set(g, c, 6, 'o');
+  // Summit Arena + Boom Boom Champion + Grand Star Road Flagpole!
+  set(g, 140, 8, 'M'); set(g, 142, 8, 'S');
   enemies.push(
-    { type: 'thwomp', x: 130 * 16, y: 3.5 * 16 },
-    { type: 'drybones', x: 138 * 16, y: 12 * 16 - 20 },
-    { type: 'hammerbro', x: 141 * 16, y: 8 * 16 - 20, minX: 132 * 16, maxX: 140 * 16, throwTimer: 1.0, jumpTimer: 2.1 }
+    { type: 'chuck', x: 148 * 16, y: 12 * 16 - 18 },
+    { type: 'boss', bossKind: 'boomboom', x: 160 * 16, y: 12 * 16 - 26, minX: 152 * 16, maxX: 166 * 16, hp: 3, fireTimer: 2.0, jumpTimer: 1.4 }
   );
-  addPodoboo(149, 0.4);
-  ground(g, 152, 173, 'G');
-  addFireBar(g, 159, 8, -2.1, 5, 0.7);
-  set(g, 166, 8, 'M'); set(g, 168, 8, '?');
-  enemies.push({ type: 'thwomp', x: 163 * 16, y: 3.2 * 16 });
-
-  // Grand Volcanic Bowser Bridge + Axe Finale!
-  addCastleEnd(g, W, 174, 20, { hp: 8, fireTimer: 1.15, jumpTimer: 1.85, throwsHammers: true, hammerTimer: 1.9, falseBossType: null }, 'princess');
-  return wrap({ id: 36, code: '9-4', name: 'Obsidian Caldera', theme: 'volcano', timeLimit: 400, width: W, grid: g, flagCol: 0 });
+  stairs(g, 180, 8, 1); rect(g, 188, 4, 1, 8, 'X'); flagCol = 196;
+  return wrap({ id: 40, code: '10-4', name: 'Star Road Summit', theme: 'star_road', timeLimit: 400, width: W, grid: g });
 }
+
 

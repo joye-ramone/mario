@@ -6,17 +6,21 @@ import { APP_VERSION, THEMES, DEBUG_BIOMES, WORLD_META, QUICKSAVE_KEY } from './
 import {
   game, save, selection, defaultSave, resetSaveState, flushSave,
   createPlayer, isPermStarActive, isExtraPowerupsEnabled, desiredTrack, getActiveMetaList,
-  getCampaignUnlocked, getCampaignStarsMap, markDirty, registerUIHooks,
+  getCampaignUnlocked, getCampaignStarsMap, getCampaignStarCoinsMap, getCampaignSecretExitsMap, markDirty, registerUIHooks,
 } from './state.js';
 import { AudioSys } from './audio.js';
 import { isTouchDevice, updateTouchDeckVisibility } from './input.js';
 import { buildLevel } from './levels/remix.js';
 import { startNewRun, startDebugLevel, continueRun, startLevel, dropReserveItem, restorePSwitch } from './simulation.js';
 import { readQuickSave, formatQuickSaveMeta, saveQuickState, loadQuickState } from './storage.js';
+import {
+  initWorldMap, syncWorldMapTarget, startWorldMapLoop, stopWorldMapLoop,
+  isToadHouseClaimed, claimToadHouse, moveWalkerToToadHouse,
+} from './worldmap.js';
 
 const dom = {};
 const hudCache = { score: -1, coins: -1, world: '', time: -1, lives: -1, power: '', reserve: '__init__', extraOn: null };
-const RESERVE_ICONS = { mushroom: '🍄', flower: '🔥', leaf: '🍃', ice: '❄️' };
+const RESERVE_ICONS = { mushroom: '🍄', flower: '🔥', leaf: '🍃', ice: '❄️', hammer_suit: '🔨', frog_suit: '🐸' };
 let actionToastTimer = null;
 let deferredInstall = null;
 let swReg = null;
@@ -64,7 +68,7 @@ export function updateHud() {
   }
   if (dom.hudPower && game.player) {
     const pw = game.player.power;
-    const baseLabel = pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL')));
+    const baseLabel = pw === 6 ? 'FROG' : (pw === 5 ? 'HAMMER' : (pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL')))));
     const powerStr = isPermStarActive()
       ? '★ STAR ∞'
       : (game.player.starTimer > 0 ? '★ STAR' : baseLabel);
@@ -87,6 +91,8 @@ export function updateHud() {
 }
 
 export function hideAllOverlays() {
+  stopWorldMapLoop();
+  if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
   if (dom.overlayTitle) dom.overlayTitle.classList.add('hidden');
   if (dom.overlayPause) dom.overlayPause.classList.add('hidden');
   if (dom.overlayResult) dom.overlayResult.classList.add('hidden');
@@ -150,6 +156,33 @@ function selectCampaign(nextCamp) {
   updateHud();
 }
 
+function syncToadHouseUI() {
+  const claimed = isToadHouseClaimed(selection.worldGroup);
+  if (dom.btnToadHouse) {
+    dom.btnToadHouse.classList.toggle('claimed', claimed);
+    dom.btnToadHouse.textContent = claimed ? '🍄 Toad House ✓' : '🍄 Toad House!';
+  }
+}
+
+function openToadHousePanel(worldGroup) {
+  if (!dom.toadHousePanel) return;
+  const claimed = isToadHouseClaimed(worldGroup);
+  if (claimed) {
+    showActionToast(`🍄 World ${worldGroup + 1} Toad House already claimed!`);
+    dom.toadHousePanel.classList.add('hidden');
+    return;
+  }
+  moveWalkerToToadHouse();
+  if (dom.toadHouseTitle) {
+    dom.toadHouseTitle.textContent = `🍄 WORLD ${worldGroup + 1} TOAD HOUSE · Pick 1 Chest!`;
+  }
+  dom.toadHousePanel.querySelectorAll('.toad-chest-btn').forEach((btn, idx) => {
+    btn.disabled = false;
+    btn.innerHTML = `🎁<small>Chest ${idx + 1}</small>`;
+  });
+  dom.toadHousePanel.classList.remove('hidden');
+}
+
 export function renderWorldGrid() {
   syncCampaignButtons();
   const metaList = getActiveMetaList();
@@ -163,7 +196,7 @@ export function renderWorldGrid() {
   if (dom.titleBestLine) {
     dom.titleBestLine.textContent = save.bestScore > 0
       ? `${campLabel} · Best: ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars} · World ${selection.worldGroup + 1}/${numWorlds}`
-      : `${campLabel}: ${metaList.length} Levels (1-1 to 9-4) · Desert · Ghost · Airship · Volcano`;
+      : `${campLabel}: ${metaList.length} Levels (1-1 to 10-4) · Yoshi · Star Coins · Bosses · World Map!`;
   }
 
   if (dom.worldTabs) {
@@ -174,9 +207,9 @@ export function renderWorldGrid() {
       const groupUnlocked = groupStages.some(isStageUnlocked);
       const groupStars = groupStages.reduce((acc, s) => acc + (starsMap[s.id] || 0), 0);
       const active = g === selection.worldGroup;
-      const isBonus = g === 8;
+      const isBonus = g >= 8;
       const badge = !groupUnlocked ? '🔒' : (groupStars > 0 ? `★${groupStars}` : (isBonus ? 'NEW' : '·'));
-      tabsHtml += `<button class="world-tab ${isBonus ? 'bonus-tab' : ''} ${active ? 'active' : ''}" data-group="${g}" role="tab" aria-selected="${active}" ${groupUnlocked ? '' : 'disabled'}><span>${isBonus ? '★9' : `W${g + 1}`}</span><span class="wt-dot">${badge}</span></button>`;
+      tabsHtml += `<button class="world-tab ${isBonus ? 'bonus-tab' : ''} ${active ? 'active' : ''}" data-group="${g}" role="tab" aria-selected="${active}" ${groupUnlocked ? '' : 'disabled'}><span>${isBonus ? `★${g + 1}` : `W${g + 1}`}</span><span class="wt-dot">${badge}</span></button>`;
     }
     dom.worldTabs.innerHTML = tabsHtml;
     dom.worldTabs.querySelectorAll('.world-tab').forEach((tab) => {
@@ -189,6 +222,7 @@ export function renderWorldGrid() {
         }
         selection.worldIdx = pick;
         selection.worldGroup = g;
+        if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
         game.level = buildLevel(selection.worldIdx);
         game.inBonusRoom = false;
         game.camX = 0;
@@ -202,20 +236,30 @@ export function renderWorldGrid() {
   if (dom.worldGrid) {
     const start = selection.worldGroup * 4;
     const slice = metaList.slice(start, start + 4);
+    const scMap = getCampaignStarCoinsMap();
+    const secMap = getCampaignSecretExitsMap();
+    const popCount = (mask) => ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0);
     dom.worldGrid.innerHTML = slice.map((w, offset) => {
       const idx = start + offset;
       const unlocked = isStageUnlocked(w);
       const st = starsMap[w.id] || 0;
+      const scCount = popCount(scMap[w.id] || 0);
+      const hasSec = !!secMap[w.id];
+      const scBadge = unlocked && (scCount > 0 || hasSec)
+        ? `<span style="font-size:8.5px; color:#FDE68A;">${scCount > 0 ? `🪙${scCount}/3` : ''}${hasSec ? ' 🔑' : ''}</span>`
+        : '';
       return `
         <button class="world-btn ${idx === selection.worldIdx ? 'selected' : ''}" data-idx="${idx}" ${unlocked ? '' : 'disabled'}>
           <span class="world-num">${w.code}</span>
           <span style="font-size:10px; opacity:0.78;">${w.short}</span>
           <span class="world-stars">${unlocked ? '★'.repeat(st) + '☆'.repeat(3 - st) : '🔒'}</span>
+          ${scBadge}
         </button>`;
     }).join('');
     dom.worldGrid.querySelectorAll('.world-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         selection.worldIdx = Number(btn.dataset.idx);
+        if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
         game.level = buildLevel(selection.worldIdx);
         game.inBonusRoom = false;
         game.camX = 0;
@@ -225,6 +269,8 @@ export function renderWorldGrid() {
       });
     });
   }
+  syncToadHouseUI();
+  syncWorldMapTarget();
 }
 
 export function syncQuickSaveUI() {
@@ -265,7 +311,7 @@ export function syncContinuesUI() {
 export function syncUnlockAllUI() {
   if (!dom.togUnlockAll) return;
   const on = !!save.unlockAll;
-  dom.togUnlockAll.textContent = on ? 'On (All 36)' : 'Off';
+  dom.togUnlockAll.textContent = on ? 'On (All 40)' : 'Off';
   dom.togUnlockAll.classList.toggle('on', on);
 }
 
@@ -319,6 +365,7 @@ export function showTitleScreen() {
   hideAllOverlays();
   renderWorldGrid();
   if (dom.overlayTitle) dom.overlayTitle.classList.remove('hidden');
+  startWorldMapLoop();
   syncQuickSaveUI();
   markDirty();
   updateHud();
@@ -365,12 +412,12 @@ export function showResultScreen(won, stars = 0) {
       btnPrim.onclick = () => startDebugLevel(dl.biomeKey, game.permStar);
     } else if (game.worldIdx === 31 && metaList.length > 32) {
       dom.resTitle.textContent = 'QUEST COMPLETE!';
-      dom.resSub.textContent = `THANK YOU MARIO! Rescued the Princess across Worlds 1–8 (${save.campaign === 'remix' ? 'Remix B' : 'Classic'})! Ready for World 9 Bonus Realms?`;
+      dom.resSub.textContent = `THANK YOU MARIO! Rescued the Princess across Worlds 1–8 (${save.campaign === 'remix' ? 'Remix B' : 'Classic'})! Ready for World 9 & 10 Bonus Realms?`;
       btnPrim.textContent = '★ World 9 Bonus →';
       btnPrim.onclick = () => startLevel(32, false, game.player.power);
     } else if (game.worldIdx === metaList.length - 1) {
-      dom.resTitle.textContent = 'BONUS REALMS COMPLETE!';
-      dom.resSub.textContent = 'Conquered Desert, Ghost House, Sky Airship & Obsidian Caldera! Play Loop+?';
+      dom.resTitle.textContent = 'ALL 10 WORLDS COMPLETE!';
+      dom.resSub.textContent = 'Conquered Star Road Summit & every Bonus Realm! Play Loop+?';
       btnPrim.textContent = 'Play Loop + →';
       btnPrim.onclick = () => { game.loopCount++; startLevel(0, false, game.player.power); };
     } else {
@@ -624,6 +671,8 @@ export function initUI() {
     overlayTitle: $('overlay-title'), overlayPause: $('overlay-pause'), overlayResult: $('overlay-result'),
     btnCampClassic: $('btn-camp-classic'), btnCampRemix: $('btn-camp-remix'), btnCampReroll: $('btn-camp-reroll'),
     titleBestLine: $('title-best-line'), worldTabs: $('world-tabs'), worldGrid: $('world-grid'),
+    btnToadHouse: $('btn-toad-house'), toadHousePanel: $('toad-house-panel'),
+    toadHouseTitle: $('toad-house-title'), btnCloseToadHouse: $('btn-close-toad-house'),
     btnTitleLoad: $('btn-title-load'), btnPauseSave: $('btn-pause-save'), btnPauseLoad: $('btn-pause-load'),
     pauseSaveMeta: $('pause-save-meta'), btnSettingsSave: $('btn-settings-save'), btnSettingsLoad: $('btn-settings-load'),
     settingsSaveMeta: $('settings-save-meta'), btnDeckSave: $('btn-deck-save'), btnDeckLoad: $('btn-deck-load'),
@@ -647,6 +696,65 @@ export function initUI() {
 
   initPwaAndInstallUI();
 
+  initWorldMap({
+    onSelectStage: (idx) => {
+      selection.worldIdx = idx;
+      if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
+      game.level = buildLevel(selection.worldIdx);
+      game.inBonusRoom = false;
+      game.camX = 0;
+      markDirty();
+      renderWorldGrid();
+      updateHud();
+    },
+    onLaunchStage: (idx) => {
+      AudioSys.ensureCtx();
+      if (isTouchDevice()) enterLandscapeFullscreen();
+      startNewRun(idx);
+      syncQuickSaveUI();
+    },
+    onOpenToadHouse: (worldGroup) => {
+      AudioSys.ensureCtx();
+      openToadHousePanel(worldGroup);
+    },
+  });
+
+  if (dom.btnToadHouse) dom.btnToadHouse.addEventListener('click', () => {
+    AudioSys.ensureCtx();
+    openToadHousePanel(selection.worldGroup);
+  });
+  if (dom.btnCloseToadHouse) dom.btnCloseToadHouse.addEventListener('click', () => {
+    if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
+    syncWorldMapTarget();
+  });
+  if (dom.toadHousePanel) {
+    dom.toadHousePanel.querySelectorAll('.toad-chest-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AudioSys.ensureCtx();
+        const chestIdx = Number(btn.dataset.chest) || 0;
+        const res = claimToadHouse(selection.worldGroup, chestIdx);
+        if (res.alreadyClaimed) {
+          showActionToast(`🍄 World ${selection.worldGroup + 1} Toad House already claimed!`);
+          dom.toadHousePanel.classList.add('hidden');
+          return;
+        }
+        const { prize } = res;
+        btn.innerHTML = `${prize.icon}<small>${prize.label}</small>`;
+        dom.toadHousePanel.querySelectorAll('.toad-chest-btn').forEach((b) => { b.disabled = true; });
+        if (dom.toadHouseTitle) {
+          dom.toadHouseTitle.textContent = `🎉 Got ${prize.icon} ${prize.label} → Reserve Box!`;
+        }
+        syncToadHouseUI();
+        syncWorldMapTarget();
+        updateHud();
+        showActionToast(`🍄 Toad House! ${prize.icon} ${prize.label} added to Reserve Box!`);
+        setTimeout(() => {
+          if (dom.toadHousePanel) dom.toadHousePanel.classList.add('hidden');
+        }, 1250);
+      });
+    });
+  }
+
   if (dom.hudReserve) dom.hudReserve.addEventListener('click', () => {
     AudioSys.ensureCtx();
     if (!dropReserveItem() && isExtraPowerupsEnabled()) {
@@ -665,7 +773,7 @@ export function initUI() {
     markDirty();
     renderWorldGrid();
     updateHud();
-    showActionToast(`🎲 Regenerated 36 Remix B Levels (Seed #${save.remixSeed})`);
+    showActionToast(`🎲 Regenerated 40 Remix B Levels (Seed #${save.remixSeed})`);
   });
 
   $('btn-start').addEventListener('click', () => {
