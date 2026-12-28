@@ -202,18 +202,18 @@ canvas#game-canvas {
 
 .world-tabs {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
   margin: 6px 0 6px;
 }
 
 .world-tab {
-  padding: 5px 2px;
+  padding: 5px 1px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.06);
   color: #D7E0F6;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -221,6 +221,11 @@ canvas#game-canvas {
   align-items: center;
   line-height: 1.1;
   transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.world-tab.bonus-tab {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+  color: #FDE68A;
 }
 .world-tab:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); }
 .world-tab.active {

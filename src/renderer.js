@@ -13,6 +13,9 @@ const {
   PAL_TREE_CANOPY, PAL_SNOW_CANOPY, COIN_SEQ, COIN_PALS,
   MARIO_SMALL, MARIO_BIG,
   SPR_MUSHROOM, SPR_FLOWER, SPR_STAR, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT, SPR_COIN,
+  SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
+  SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
+  SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
   SPR_GOOMBA_1, SPR_GOOMBA_2, SPR_GOOMBA_FLAT,
   SPR_KOOPA_1, SPR_KOOPA_2, SPR_SHELL, SPR_SHELL_PEEK, SPR_WING_UP, SPR_WING_DN,
   SPR_BUZZY_1, SPR_BUZZY_2, SPR_BUZZY_SHELL,
@@ -69,6 +72,10 @@ function getSkyGradient(theme, isWC, pal) {
     water_castle: [[0, '#0B1E4E'], [0.55, '#071538'], [1, '#040B22']],
     underwater:   [[0, '#1E64EE'], [0.52, '#1238B4'], [1, '#071A64']],
     underground:  [[0, '#040A12'], [0.55, '#081826'], [1, '#040C14']],
+    desert:       [[0, '#EA580C'], [0.42, '#F59E0B'], [0.78, '#FCD34D'], [1, '#FEF3C7']],
+    ghost:        [[0, '#0D061A'], [0.55, '#1D1135'], [1, '#2D1B4E']],
+    airship:      [[0, '#1E1B3A'], [0.45, '#5B2A52'], [0.78, '#C2593F'], [1, '#F59E0B']],
+    volcano:      [[0, '#0B0408'], [0.52, '#2B0A10'], [0.82, '#6E1414'], [1, '#B91C1C']],
   };
   const stops = stopsMap[isWC ? 'water_castle' : theme] || [[0, pal.sky], [1, pal.sky]];
   return getCachedVGradient(ctx, key, 0, VIEW_H, stops);
@@ -605,6 +612,23 @@ export function render() {
     if (game.level.checkpointCol > 0) drawCheckpoint(game.level.checkpointCol * TILE - camX, theme);
     if (game.level.flagCol > 0) drawFlagpoleAndCastle(game.level.flagCol * TILE - camX);
     if (game.level.axePos) drawAxe(game.level.axePos.x - camX, game.level.axePos.y);
+    if (game.level.doors && game.level.doors.length > 0) {
+      for (const dr of game.level.doors) {
+        const dx = Math.floor(dr.col * TILE - camX), dy = Math.floor((dr.bottomRow - 2) * TILE);
+        if (dx < -24 || dx > viewport.w + 24) continue;
+        // Arched SMW haunted wooden door
+        ctx.fillStyle = '#0D0718'; ctx.fillRect(dx - 1, dy + 2, 18, 30); ctx.fillRect(dx + 1, dy, 14, 32);
+        ctx.fillStyle = '#6D3B1E'; ctx.fillRect(dx + 1, dy + 2, 14, 29); ctx.fillRect(dx + 2, dy + 1, 12, 30);
+        ctx.fillStyle = '#8C4D27'; ctx.fillRect(dx + 2, dy + 3, 12, 2); ctx.fillRect(dx + 3, dy + 7, 4, 9); ctx.fillRect(dx + 9, dy + 7, 4, 9);
+        ctx.fillRect(dx + 3, dy + 19, 4, 9); ctx.fillRect(dx + 9, dy + 19, 4, 9);
+        ctx.fillStyle = '#3E1F0D'; ctx.fillRect(dx + 7, dy + 2, 2, 29);
+        ctx.fillStyle = '#FCD34D'; ctx.fillRect(dx + 11, dy + 16, 2, 2);
+        if (game.player && Math.abs((game.player.x + 6) - (dr.col * TILE + 8)) <= 14 && Math.abs((game.player.y + game.player.h) - dr.bottomRow * TILE) < 6) {
+          ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('▼', dx + 8, dy - 3 - (Math.floor(game.tick * 6) % 2));
+        }
+      }
+    }
   }
 
   // Draw emerging power-up items BEHIND tiles so they slide smoothly out of ? blocks!
@@ -1018,6 +1042,201 @@ export function render() {
 }
 
 function drawScenery(theme, area, camX) {
+  // 🏜 DESERT BIOME: Golden sunset sky, two-tone sunlit pyramids, desert dunes, cacti & drifting sand motes!
+  if (theme === 'desert') {
+    // Distant golden sun halo
+    const sunHalo = getCachedGlow('des_sun', 46, [
+      [0, 'rgba(255, 251, 235, 0.55)'], [0.45, 'rgba(253, 224, 71, 0.25)'], [1, 'rgba(245, 158, 11, 0)'],
+    ]);
+    ctx.drawImage(sunHalo, Math.floor(viewport.w * 0.72) - 46, 10);
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(Math.floor(viewport.w * 0.72) - 10, 46, 20, 20);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(Math.floor(viewport.w * 0.72) - 7, 49, 14, 14);
+    // Layered distant pyramids (0.22x parallax)
+    const pCam = Math.floor(camX * 0.22);
+    const span = 148;
+    const fP = Math.floor((pCam - 120) / span), lP = Math.ceil((pCam + viewport.w + 120) / span);
+    for (let i = fP; i <= lP; i++) {
+      const px = i * span - pCam;
+      const h = (Math.abs(i) % 2 === 0) ? 74 : 52;
+      const baseY = 192;
+      for (let row = 0; row < h; row += 2) {
+        const hw = Math.floor((row / h) * (h * 0.92));
+        // Sunlit left face + shaded amber right face
+        ctx.fillStyle = '#D97706';
+        ctx.fillRect(px - hw, baseY - h + row, Math.max(1, hw), 2);
+        ctx.fillStyle = '#92400E';
+        ctx.fillRect(px, baseY - h + row, Math.max(1, hw), 2);
+        if (row % 8 === 0 && hw > 4) {
+          ctx.fillStyle = '#FCD34D';
+          ctx.fillRect(px - hw, baseY - h + row, Math.max(1, hw - 1), 1);
+        }
+      }
+    }
+    // Midground desert mesa dunes & saguaro cacti (0.45x parallax)
+    const mCam = Math.floor(camX * 0.45);
+    const mSpan = 128;
+    for (let i = Math.floor((mCam - 80) / mSpan); i <= Math.ceil((mCam + viewport.w + 80) / mSpan); i++) {
+      const mx = i * mSpan - mCam;
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(mx, 174, 68, 18); ctx.fillRect(mx + 8, 166, 52, 8);
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(mx + 8, 166, 52, 2);
+      // Pixel saguaro cactus
+      const cx = mx + 92;
+      ctx.fillStyle = '#065F46';
+      ctx.fillRect(cx, 160, 6, 32);
+      ctx.fillRect(cx - 6, 168, 6, 4); ctx.fillRect(cx - 6, 162, 4, 8);
+      ctx.fillRect(cx + 6, 172, 6, 4); ctx.fillRect(cx + 8, 165, 4, 9);
+      ctx.fillStyle = '#10B981';
+      ctx.fillRect(cx + 1, 161, 2, 30);
+    }
+    // Drifting desert sand dust motes
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
+    for (let k = 0; k < 14; k++) {
+      const sx = (((k * 43) - Math.floor(game.tick * (24 + (k % 3) * 10) + camX * 0.6)) % viewport.w + viewport.w) % viewport.w;
+      const sy = 44 + ((k * 31) % 140);
+      ctx.fillRect(sx, sy, 3, 1);
+    }
+    return;
+  }
+
+  // 👻 GHOST HOUSE BIOME: Haunted purple-indigo wainscot halls, arched moonlit windows, curtains & flickering candelabra!
+  if (theme === 'ghost') {
+    const bgOff = Math.floor(camX * 0.32);
+    // Vertical haunted wood plank paneling
+    ctx.fillStyle = '#1E1333';
+    ctx.fillRect(0, 16, viewport.w, 192);
+    ctx.fillStyle = '#120A22';
+    for (let x = -(bgOff % 16); x < viewport.w; x += 16) ctx.fillRect(x, 16, 1, 192);
+    // Horizontal chair rail molding
+    ctx.fillStyle = '#3B285E'; ctx.fillRect(0, 140, viewport.w, 4);
+    ctx.fillStyle = '#0D0718'; ctx.fillRect(0, 144, viewport.w, 2);
+    // Arched gothic windows with moonbeams & tattered crimson drapes (0.45x parallax)
+    const wCam = Math.floor(camX * 0.45);
+    const bayW = 118;
+    for (let b = Math.floor((wCam - 60) / bayW); b <= Math.ceil((wCam + viewport.w + 60) / bayW); b++) {
+      const wx = b * bayW - wCam;
+      // Arched window pane
+      ctx.fillStyle = '#0B0616'; ctx.fillRect(wx + 24, 42, 36, 62); ctx.fillRect(wx + 28, 36, 28, 6);
+      ctx.fillStyle = '#312E81'; ctx.fillRect(wx + 26, 44, 32, 56); ctx.fillRect(wx + 30, 38, 24, 6);
+      ctx.fillStyle = '#6366F1'; ctx.fillRect(wx + 30, 42, 12, 12); // Distant moon glow in pane
+      ctx.fillStyle = '#E0E7FF'; ctx.fillRect(wx + 32, 44, 6, 6);
+      // Window mullions
+      ctx.fillStyle = '#0D0718';
+      ctx.fillRect(wx + 41, 38, 2, 62); ctx.fillRect(wx + 26, 68, 32, 2);
+      // Tattered crimson curtains
+      ctx.fillStyle = '#7F1D1D';
+      ctx.fillRect(wx + 20, 40, 8, 56); ctx.fillRect(wx + 56, 40, 8, 56);
+      ctx.fillStyle = '#991B1B';
+      ctx.fillRect(wx + 22, 42, 3, 48); ctx.fillRect(wx + 58, 42, 3, 48);
+      // Flickering haunted wall sconce candelabra with cached violet/amber halo
+      const cx = wx + 90, cy = 84;
+      const fl = Math.floor(game.tick * 8 + b) % 2;
+      const glow = getCachedGlow(fl ? 'gh_gl_1' : 'gh_gl_0', 22, [
+        [0, fl ? 'rgba(251, 191, 36, 0.34)' : 'rgba(167, 139, 250, 0.28)'],
+        [1, 'rgba(139, 92, 246, 0)'],
+      ]);
+      ctx.drawImage(glow, cx - 22, cy - 22);
+      ctx.fillStyle = '#94A3B8'; ctx.fillRect(cx - 5, cy + 4, 10, 2); ctx.fillRect(cx - 1, cy + 4, 2, 8);
+      ctx.fillStyle = '#FEF3C7'; ctx.fillRect(cx - 5, cy, 2, 4); ctx.fillRect(cx + 3, cy, 2, 4);
+      ctx.fillStyle = fl ? '#FDE047' : '#FB923C';
+      ctx.fillRect(cx - 5, cy - 3, 2, 3); ctx.fillRect(cx + 3, cy - 3, 2, 3);
+    }
+    return;
+  }
+
+  // ⚓ SKY AIRSHIP BIOME: Stormy sunset cloud sea, distant Koopa fleet ships, wooden masts & spinning propellers!
+  if (theme === 'airship') {
+    // Distant silhouetted Koopa airships cruising in the sunset clouds (0.18x parallax)
+    const sCam = Math.floor(camX * 0.18);
+    const span = 180;
+    for (let i = Math.floor((sCam - 90) / span); i <= Math.ceil((sCam + viewport.w + 90) / span); i++) {
+      const sx = i * span - sCam;
+      const sy = 56 + ((Math.abs(i) * 19) % 30) + Math.round(Math.sin(game.tick * 1.8 + i) * 2);
+      ctx.fillStyle = '#2E1A36';
+      ctx.fillRect(sx, sy + 12, 46, 12); ctx.fillRect(sx + 6, sy + 24, 34, 5);
+      ctx.fillRect(sx + 20, sy - 6, 3, 18); // Mast
+      ctx.fillStyle = '#7C2D12';
+      ctx.fillRect(sx + 23, sy - 4, 14, 7); // Sail pennant
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(sx + 8, sy + 16, 4, 3); ctx.fillRect(sx + 20, sy + 16, 4, 3); ctx.fillRect(sx + 32, sy + 16, 4, 3);
+    }
+    // Lower billowing amber-lit storm cloud deck (0.35x parallax)
+    const cCam = Math.floor(camX * 0.35);
+    for (let x = -((cCam) % 64) - 64; x < viewport.w + 64; x += 64) {
+      ctx.fillStyle = '#FDBA74'; ctx.fillRect(x + 8, 174, 48, 8); ctx.fillRect(x + 16, 168, 32, 6);
+      ctx.fillStyle = '#C2410C'; ctx.fillRect(x, 182, 64, 42);
+      ctx.fillStyle = '#7C2D12'; ctx.fillRect(x, 196, 64, 28);
+    }
+    // Tall timber airship masts, rigging ropes & spinning rear propeller accents (0.55x parallax)
+    const mCam = Math.floor(camX * 0.55);
+    const mSpan = 144;
+    for (let i = Math.floor((mCam - 60) / mSpan); i <= Math.ceil((mCam + viewport.w + 60) / mSpan); i++) {
+      const mx = i * mSpan - mCam;
+      ctx.fillStyle = '#271204'; ctx.fillRect(mx + 40, 22, 10, 170);
+      ctx.fillStyle = '#78350F'; ctx.fillRect(mx + 41, 22, 8, 170);
+      ctx.fillStyle = '#B45309'; ctx.fillRect(mx + 42, 22, 2, 170);
+      // Crossbeam yardarm & Koopa red pennant
+      ctx.fillStyle = '#451A03'; ctx.fillRect(mx + 14, 48, 62, 5);
+      const flap = Math.floor(game.tick * 8 + i) % 2;
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(mx + 50, 24, 22, 9);
+      ctx.fillRect(mx + 72, 25 + flap, 10, 6);
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(mx + 56, 26, 5, 5);
+      // Spinning ship propeller
+      const spinH = (Math.floor(game.tick * 24 + i) % 2 === 0) ? 18 : 6;
+      ctx.fillStyle = '#D97706';
+      ctx.fillRect(mx + 96, 152 - Math.floor(spinH / 2), 4, spinH);
+      ctx.fillStyle = '#1C1917'; ctx.fillRect(mx + 92, 150, 5, 4);
+    }
+    return;
+  }
+
+  // 🌋 VOLCANIC DARK LAND BIOME: Jagged obsidian volcanoes with glowing magma veins & rising embers!
+  if (theme === 'volcano') {
+    const vCam = Math.floor(camX * 0.25);
+    const span = 156;
+    for (let i = Math.floor((vCam - 100) / span); i <= Math.ceil((vCam + viewport.w + 100) / span); i++) {
+      const vx = i * span - vCam;
+      const vh = (Math.abs(i) % 2 === 0) ? 92 : 68;
+      const baseY = 196;
+      // Volcanic crater glow behind peak
+      const cGlow = getCachedGlow('volc_pk', 34, [
+        [0, 'rgba(251, 146, 60, 0.45)'], [0.5, 'rgba(220, 38, 38, 0.2)'], [1, 'rgba(185, 28, 28, 0)'],
+      ]);
+      ctx.drawImage(cGlow, vx - 34, baseY - vh - 24);
+      for (let row = 0; row < vh; row += 3) {
+        const hw = 10 + Math.floor((row / vh) * (vh * 0.85));
+        ctx.fillStyle = '#1F0C10';
+        ctx.fillRect(vx - hw, baseY - vh + row, hw * 2, 3);
+        ctx.fillStyle = '#381318';
+        ctx.fillRect(vx - hw, baseY - vh + row, Math.max(2, Math.floor(hw * 0.3)), 3);
+      }
+      // Glowing molten lava river trickling down volcano flank
+      const pulse = Math.floor(game.tick * 6 + i) % 2;
+      ctx.fillStyle = pulse ? '#F97316' : '#EF4444';
+      ctx.fillRect(vx - 4, baseY - vh, 8, 5);
+      for (let s = 5; s < vh; s += 8) {
+        const sx = vx + Math.round(Math.sin(s * 0.14 + i) * 6);
+        ctx.fillRect(sx - 1, baseY - vh + s, 3, 8);
+      }
+    }
+    // Lower molten magma haze
+    ctx.fillStyle = 'rgba(234, 88, 12, 0.18)';
+    ctx.fillRect(0, 172, viewport.w, 52);
+    // Rising glowing ash embers
+    for (let k = 0; k < 18; k++) {
+      const ex = (((k * 37) - Math.floor(camX * 0.55) + Math.round(Math.sin(game.tick * 2 + k) * 6)) % viewport.w + viewport.w) % viewport.w;
+      const ey = (VIEW_H - ((Math.floor(game.tick * (22 + (k % 4) * 8) + k * 29)) % VIEW_H));
+      ctx.fillStyle = (k % 3 === 0) ? '#FEF08A' : '#FB923C';
+      ctx.fillRect(ex, ey, 2, 2);
+    }
+    return;
+  }
+
   // Underground & Coin Bonus Rooms: atmospheric dark-teal subterranean cavern with rock walls, stalactites, distant arches & crystal glints!
   if (theme === 'underground') {
     // 1. Subtle recessed dark-teal cavern stone courses (0.3x parallax)
@@ -1572,9 +1791,25 @@ function drawScenery(theme, area, camX) {
 
 function drawTile(ch, x, y, pal, r, c, area, theme) {
   x = Math.floor(x); y = Math.floor(y);
+  if (ch === 'q') {
+    // Animated swirling SMB3 Desert Quicksand tile (non-solid: sinks Mario slowly, hop to escape!)
+    const sw = Math.floor(game.tick * 12) % 16;
+    ctx.fillStyle = '#D97706'; ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(x, y, TILE, 3);
+    ctx.fillStyle = '#FEF3C7';
+    ctx.fillRect(x + (sw % 8), y + 1, 5, 1);
+    ctx.fillRect(x + ((sw + 6) % 12), y + 6, 4, 1);
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(x + ((15 - sw) % 10), y + 4, 6, 2);
+    ctx.fillRect(x + ((sw + 3) % 10), y + 10, 6, 2);
+    ctx.fillRect(x + ((11 - sw) % 11), y + 14, 5, 1);
+    return;
+  }
   if (ch === 'G') {
     const snowTop = theme === 'snow' && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
-    const spr = getCachedTile('tG_' + theme + (snowTop ? '_top' : ''), (g) => {
+    const desertTop = theme === 'desert' && (!area || r === 0 || area.grid[r - 1][c] !== 'G');
+    const spr = getCachedTile('tG_' + theme + (snowTop ? '_top' : (desertTop ? '_dtop' : '')), (g) => {
       if (theme === 'underwater') {
         // Classic 1985 NES bumpy green coral seabed stone blocks!
         g.fillStyle = '#002810'; g.fillRect(0, 0, TILE, TILE);
@@ -1586,6 +1821,32 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
         g.fillStyle = '#80E860';
         g.fillRect(2, 2, 3, 1); g.fillRect(9, 2, 4, 1);
         g.fillRect(2, 9, 4, 1); g.fillRect(11, 9, 2, 1);
+        return;
+      }
+      if (theme === 'airship') {
+        // SMB3 riveted wooden airship deck hull planks!
+        g.fillStyle = '#271204'; g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#92400E'; g.fillRect(1, 1, 14, 6); g.fillRect(1, 9, 14, 6);
+        g.fillStyle = '#D97706'; g.fillRect(1, 1, 14, 2); g.fillRect(1, 9, 14, 2);
+        g.fillStyle = '#FDE68A'; g.fillRect(2, 2, 2, 2); g.fillRect(12, 2, 2, 2); g.fillRect(2, 10, 2, 2); g.fillRect(12, 10, 2, 2);
+        g.fillStyle = '#451A03'; g.fillRect(7, 1, 1, 6); g.fillRect(11, 9, 1, 6);
+        return;
+      }
+      if (theme === 'ghost') {
+        // SMW haunted wood-plank floorboards!
+        g.fillStyle = '#0D0718'; g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#4C3B63'; g.fillRect(1, 1, 14, 4); g.fillRect(1, 6, 14, 4); g.fillRect(1, 11, 14, 4);
+        g.fillStyle = '#7C659C'; g.fillRect(1, 1, 14, 1); g.fillRect(1, 6, 14, 1); g.fillRect(1, 11, 14, 1);
+        g.fillStyle = '#1E1333'; g.fillRect(9, 1, 1, 4); g.fillRect(4, 6, 1, 4); g.fillRect(11, 11, 1, 4);
+        return;
+      }
+      if (theme === 'volcano') {
+        // Charred obsidian volcanic basalt with subtle glowing magma cracks!
+        g.fillStyle = '#0C0304'; g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#3F272B'; g.fillRect(1, 1, 8, 6); g.fillRect(10, 1, 5, 6); g.fillRect(1, 9, 5, 6); g.fillRect(7, 9, 8, 6);
+        g.fillStyle = '#6B4248'; g.fillRect(1, 1, 7, 1); g.fillRect(10, 1, 4, 1); g.fillRect(7, 9, 7, 1);
+        g.fillStyle = '#EA580C'; g.fillRect(9, 4, 1, 4); g.fillRect(4, 8, 4, 1);
+        g.fillStyle = '#FDBA74'; g.fillRect(9, 5, 1, 2);
         return;
       }
       g.fillStyle = pal.groundLine; g.fillRect(0, 0, TILE, TILE);
@@ -1603,6 +1864,12 @@ function drawTile(ch, x, y, pal, r, c, area, theme) {
         g.fillRect(2, 4, 4, 1); g.fillRect(10, 4, 5, 1);
         g.fillStyle = '#93C5FD';
         g.fillRect(0, 4, 2, 1); g.fillRect(6, 4, 4, 1); g.fillRect(15, 4, 1, 1);
+      } else if (desertTop) {
+        // Sunbaked golden sand crust along desert floor top!
+        g.fillStyle = '#FEF08A';
+        g.fillRect(0, 0, TILE, 3);
+        g.fillStyle = '#F59E0B';
+        g.fillRect(0, 3, TILE, 1);
       }
     });
     ctx.drawImage(spr, x, y);
@@ -2197,6 +2464,48 @@ function drawEnemy(e, camX) {
   } else if (e.type === 'hammerbro') {
     const st = (e.throwTimer < 0.35 || Math.floor(game.tick * 5) % 2 === 1) ? 1 : 0;
     dm('hbro_' + st, st ? SPR_HAMMER_BRO_2 : SPR_HAMMER_BRO_1, { G: '#00A800', D: '#006800', W: '#FFFFFF', Y: '#FCBC3C', K: '#000000' }, x - 1, y - 4, game.player.x > e.x, e.flipped);
+  } else if (e.type === 'angry_sun') {
+    const fl = Math.floor(game.tick * 12) % 2;
+    const sGlow = getCachedGlow('asun_gl', 16, [
+      [0, 'rgba(253, 224, 71, 0.52)'], [0.6, 'rgba(249, 115, 22, 0.25)'], [1, 'rgba(234, 88, 12, 0)'],
+    ]);
+    ctx.drawImage(sGlow, x - 8, y - 8);
+    dm('asun_' + fl, SPR_ANGRY_SUN, {
+      O: fl ? '#EA580C' : '#F97316', Y: fl ? '#FDE047' : '#FEF08A', R: '#DC2626', K: '#000000'
+    }, x, y, fl === 1, e.flipped);
+  } else if (e.type === 'pokey') {
+    const segs = Math.max(1, e.segments || 3);
+    const palPk = { K: '#000000', Y: '#FACC15', O: '#EA580C', G: '#16A34A' };
+    for (let s = 0; s < segs; s++) {
+      const sy = Math.floor(y + e.h - (s + 1) * 11);
+      const sway = Math.round(Math.sin(game.tick * 5 + s * 1.1) * 1.5);
+      const isHead = s === segs - 1;
+      dm(isHead ? 'pok_h' : 'pok_b', isHead ? SPR_POKEY_HEAD : SPR_POKEY_BODY, palPk, x + sway - 1, sy, e.vx > 0, e.flipped);
+    }
+  } else if (e.type === 'boo') {
+    const shy = !!e.shy;
+    const palBoo = { K: '#1E1B4B', W: '#FFFFFF', R: '#DC2626', P: '#F9A8D4' };
+    dm(shy ? 'boo_shy' : 'boo_ch', shy ? SPR_BOO_SHY : SPR_BOO_CHASE, palBoo, x - 1, y - 1, e.facing > 0, e.flipped);
+  } else if (e.type === 'bobomb') {
+    const st = Math.floor(game.tick * (e.state === 'lit' ? 18 : 7)) % 2;
+    const flash = e.state === 'lit' && Math.floor(game.tick * 20) % 2 === 0;
+    const palBo = flash
+      ? { K: '#000000', B: '#EF4444', W: '#FFFFFF', Y: '#FEF08A', O: '#F97316', F: '#FFFFFF' }
+      : { K: '#000000', B: '#1E293B', W: '#FFFFFF', Y: '#FACC15', O: '#F97316', F: '#EF4444' };
+    dm((flash ? 'bob_f_' : 'bob_') + st, st ? SPR_BOBOMB_2 : SPR_BOBOMB_1, palBo, x - 1, y - 2, e.vx > 0, e.flipped);
+  } else if (e.type === 'thwomp') {
+    const mad = e.state === 'slam' || e.state === 'rest';
+    const palTw = { K: '#0F172A', S: '#64748B', L: '#CBD5E1', G: '#475569', D: '#334155', W: '#FFFFFF', R: '#EF4444' };
+    dm(mad ? 'thw_mad' : 'thw_id', mad ? SPR_THWOMP_MAD : SPR_THWOMP_IDLE, palTw, x - 1, y - 1);
+  } else if (e.type === 'drybones') {
+    const palDb = { K: '#0F172A', W: '#F8FAFC', G: '#64748B' };
+    if (e.state === 'crumbled') {
+      const jit = (e.crumbleTimer < 1.0 && Math.floor(game.tick * 28) % 2 === 0) ? 1 : 0;
+      dm('db_pile', SPR_DRYBONES_PILE, palDb, x - 1 + jit, y + e.h - 9);
+    } else {
+      const st = Math.floor(game.tick * 6) % 2;
+      dm('db_' + st, st ? SPR_DRYBONES_2 : SPR_DRYBONES_1, palDb, x - 1, y - 2, e.vx > 0, e.flipped);
+    }
   } else if (e.type === 'boss') {
     if (e.unmaskedType) {
       // Classic 1985 NES False Bowsers (Worlds 1-4..7-4) unmasked as their true disguised minion on fireball kill!

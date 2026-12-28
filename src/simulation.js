@@ -72,7 +72,7 @@ export function ensurePlayerNotStuck(p, area) {
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
         const ch = tileAt(c, r);
-        if (isSolidTile(ch) || ch === 'L') return false;
+        if (isSolidTile(ch) || ch === 'L' || ch === 'q') return false;
       }
     }
     // Also reject hovering right at the lava surface (row 13) with no solid floor beneath
@@ -478,6 +478,44 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
       return {
         type: 'spiny', x: e.x, y: e.y, w: 14, h: 14,
         vx: -34 * sm, vy: 0, onGround: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'angry_sun') {
+      return {
+        type: 'angry_sun', x: e.x, y: 26, w: 16, h: 16, vx: 0, vy: 0,
+        state: 'hover', timer: 3.4, side: 1, swoopT: 0, startX: e.x, targetX: e.x,
+        dead: false, flipped: false, active: true
+      };
+    }
+    if (e.type === 'pokey') {
+      const segs = Math.max(2, e.segments || 3);
+      return {
+        type: 'pokey', segments: segs, x: e.x, y: e.y, w: 14, h: segs * 11,
+        vx: -20 * sm, vy: 0, onGround: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'boo') {
+      return {
+        type: 'boo', x: e.x, y: e.y, w: 14, h: 14, vx: 0, vy: 0,
+        facing: -1, shy: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'bobomb') {
+      return {
+        type: 'bobomb', x: e.x, y: e.y, w: 14, h: 14, vx: -36 * sm, vy: 0, onGround: false,
+        state: 'walk', fuseTimer: 2.2, kickGrace: 0, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'thwomp') {
+      return {
+        type: 'thwomp', x: e.x, y: e.y, homeY: e.y, w: 22, h: 24, vx: 0, vy: 0,
+        state: 'idle', timer: 0, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'drybones') {
+      return {
+        type: 'drybones', x: e.x, y: e.y, w: 14, h: 20, vx: -34 * sm, vy: 0, onGround: false,
+        state: 'walk', crumbleTimer: 0, dead: false, flipped: false, active: false
       };
     }
     if (e.type === 'koopa') {
@@ -1110,9 +1148,26 @@ export function updatePlayer(dt) {
     }
   }
 
-  // Check Enterable Warp Pipe / Secret 1-2 & 4-2 Warp Zone Pipe when standing on top and pressing Down!
+  // Check Enterable Warp Pipe / Secret 1-2 & 4-2 Warp Zone Pipe / Ghost House Doors when standing on top and pressing Down!
   if (p.onGround && keys.down) {
     if (!game.inBonusRoom) {
+      if (game.level.doors && game.level.doors.length > 0) {
+        for (const dr of game.level.doors) {
+          if (Math.abs((p.x + 6) - (dr.col * TILE + 8)) <= 14 && Math.abs((p.y + p.h) - dr.bottomRow * TILE) < 6) {
+            if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+            p.x = dr.destCol * TILE + 2;
+            p.y = dr.destRow * TILE - p.h;
+            p.vx = 0; p.vy = 0; p.onGround = true;
+            ensurePlayerNotStuck(p, game.level);
+            game.camX = Math.max(0, Math.min(Math.max(0, game.level.width * TILE - viewport.w), p.x - viewport.w * 0.36));
+            clearAllInputs();
+            AudioSys.sfx.door();
+            spawnParticles(p.x + 6, p.y + 10, '#C4B5FD', 10, 70);
+            game.popups.push({ x: p.x + 8, y: p.y - 10, text: dr.msg || 'DOOR!', timer: 1.25, vy: -20, color: dr.isExit ? '#69F0AE' : '#FDE68A' });
+            return;
+          }
+        }
+      }
       if (game.level.warpZonePipes) {
         for (const wz of game.level.warpZonePipes) {
           const px = wz.col * TILE;
@@ -1177,10 +1232,15 @@ export function updatePlayer(dt) {
     const tx = p.x - 11, ty = p.y + 5, tw = p.w + 22, th = p.h - 5;
     if (!game.inBonusRoom) {
       for (const e of game.enemies) {
-        if (e.dead || e.type === 'boss' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+        if (e.dead || e.type === 'boss' || e.type === 'thwomp' || e.type === 'boo' || (e.type === 'plant' && e.phase === 'hidden')) continue;
         if (aabbRect(e, tx, ty, tw, th)) {
           if ((e.type === 'koopa' || e.type === 'buzzy') && e.state === 'shell') {
-            e.state = 'spin'; e.vx = p.facing * 200; e.kickGrace = 0.2; AudioSys.sfx.kick(); addScore(200, e.x + 7, e.y);
+            e.state = 'slide'; e.vx = p.facing * 200; e.kickGrace = 0.2; AudioSys.sfx.kick(); addScore(200, e.x + 7, e.y);
+          } else if (e.type === 'drybones' && e.state === 'walk') {
+            e.state = 'crumbled'; e.vx = 0; e.crumbleTimer = 3.6; AudioSys.sfx.boneCrumble(); addScore(200, e.x + 7, e.y);
+            spawnParticles(e.x + 7, e.y + 12, '#F8FAFC', 6, 65);
+          } else if (e.type === 'bobomb') {
+            e.state = 'lit'; e.vx = p.facing * 180; e.fuseTimer = Math.min(e.fuseTimer || 2.0, 1.6); e.kickGrace = 0.2; AudioSys.sfx.kick(); addScore(200, e.x + 7, e.y);
           } else {
             const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
             if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
@@ -1431,11 +1491,27 @@ export function updatePlayer(dt) {
     }
   }
 
+  let inQuicksand = false;
   const pL = Math.floor(p.x / TILE), pR = Math.floor((p.x + p.w - 0.01) / TILE), pT = Math.floor(p.y / TILE), pB = Math.floor((p.y + p.h - 0.01) / TILE);
   for (let r = pT; r <= pB; r++) for (let c = pL; c <= pR; c++) {
     const ch = getTile(c, r);
     if (ch === 'o') { setTile(c, r, '.'); addCoin(c * TILE + 8, r * TILE + 4); spawnParticles(c * TILE + 8, r * TILE + 8, '#FFD54F', 5, 60); }
     else if (ch === 'L') { killPlayer(); return; }
+    else if (ch === 'q') { inQuicksand = true; }
+  }
+  if (inQuicksand) {
+    // Classic SMB3 Desert Quicksand: drags Mario gently down & slows walking, tap Jump to hop out!
+    p.vx *= 0.72;
+    if (p.vy > 24) p.vy = 24;
+    p.coyoteTimer = 0.1;
+    if (inputTimers.jumpBuffer > 0) {
+      p.vy = -195;
+      p.onGround = false;
+      p.coyoteTimer = 0;
+      inputTimers.jumpBuffer = 0;
+      AudioSys.sfx.jump(p.power > 0);
+      spawnParticles(p.x + 6, p.y + p.h, '#FDE68A', 5, 50);
+    }
   }
 
   if (p.y > VIEW_H + 24) {
@@ -1642,7 +1718,7 @@ export function updateIceBlocks(dt) {
     // Sliding Ice Block bowls through enemies with combo score!
     if (ib.sliding) {
       for (const e of game.enemies) {
-        if (e.dead || e.type === 'boss' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+        if (e.dead || e.type === 'boss' || e.type === 'thwomp' || (e.type === 'plant' && e.phase === 'hidden')) continue;
         if (aabb(ib, e)) {
           ib.combo = Math.min(4, (ib.combo || 0) + 1);
           const pts = [200, 400, 800, 1000, 2000][ib.combo];
@@ -1672,7 +1748,10 @@ export function updateFireballs(dt) {
       if (aabb(fb, e)) {
         hit = true;
         if (fb.ice) {
-          if (e.type === 'boss') {
+          if (e.type === 'thwomp' || e.type === 'boo') {
+            spawnParticles(fb.x + 3, fb.y + 3, '#BAE6FD', 6, 70);
+            AudioSys.sfx.bump();
+          } else if (e.type === 'boss') {
             e.hp--; e.hurtFlash = 0.24; AudioSys.sfx.freeze(); spawnParticles(fb.x, fb.y, '#7DD3FC', 9, 85);
             if (e.hp <= 0) {
               if (e.falseBossType) {
@@ -1681,8 +1760,10 @@ export function updateFireballs(dt) {
               }
               flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
             }
+          } else if (e.type === 'angry_sun') {
+            flipEnemy(e, 1000); AudioSys.sfx.freeze();
           } else {
-            // Freeze enemy into a solid kickable/standable Ice Block! (Even freezes Buzzy Beetles!)
+            // Freeze enemy into a solid kickable/standable Ice Block! (Even freezes Buzzy Beetles & Dry Bones!)
             e.dead = true; e.flipped = false;
             if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
             game.iceBlocks.push({
@@ -1694,8 +1775,8 @@ export function updateFireballs(dt) {
             addScore(200, e.x + 8, e.y, 'FREEZE!');
             spawnParticles(e.x + 8, e.y + 8, '#7DD3FC', 10, 85);
           }
-        } else if (e.type === 'buzzy') {
-          // Classic NES rule: Buzzy Beetle's armored shell deflects fireballs harmlessly!
+        } else if (e.type === 'buzzy' || e.type === 'boo' || e.type === 'thwomp' || e.type === 'drybones' || e.type === 'angry_sun') {
+          // Classic rule: Buzzy Beetles, Boos, Thwomps, Dry Bones & Angry Sun deflect fireballs!
           spawnParticles(fb.x + 3, fb.y + 3, '#93C5FD', 6, 70);
           AudioSys.sfx.bump();
         } else if (e.type === 'boss') {
@@ -1706,6 +1787,17 @@ export function updateFireballs(dt) {
               game.popups.push({ x: e.x + 13, y: e.y - 12, text: 'FAKE BOWSER!', timer: 1.2, vy: -22, color: '#FFD54F' });
             }
             flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+          }
+        } else if (e.type === 'pokey') {
+          if ((e.segments || 1) > 1) {
+            e.segments--;
+            e.y += 11;
+            e.h = e.segments * 11;
+            AudioSys.sfx.kick();
+            addScore(100, e.x + 7, e.y);
+            spawnParticles(e.x + 7, e.y, '#FACC15', 7, 75);
+          } else {
+            flipEnemy(e, 400);
           }
         } else {
           const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
@@ -1933,6 +2025,247 @@ export function updateEnemies(dt) {
       continue;
     }
 
+    // 🏜 ANGRY SUN (SMB3 Desert stalker with dramatic swoop dive!)
+    if (e.type === 'angry_sun') {
+      const stopCol = game.level && game.level.flagCol > 0 ? (game.level.flagCol - 10) * TILE : (game.level ? (game.level.width - 14) * TILE : 99999);
+      if (p.x > stopCol) {
+        e.y -= 72 * dt;
+        if (e.y < -36) game.enemies.splice(i, 1);
+        continue;
+      }
+      if (e.state === 'hover') {
+        const targetHoverX = game.camX + (e.side > 0 ? viewport.w - 42 : 26);
+        e.x += (targetHoverX - e.x) * Math.min(1, 5.5 * dt);
+        e.y = 26 + Math.sin(game.tick * 5.2) * 4;
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          e.state = 'swoop';
+          e.swoopT = 0;
+          e.startX = e.x;
+          e.targetX = game.camX + (e.side > 0 ? 26 : viewport.w - 42);
+          e.diveY = Math.min(10.6 * TILE, Math.max(88, p.y + 8));
+        }
+      } else {
+        e.swoopT += dt * 0.78;
+        const t = Math.min(1, e.swoopT);
+        e.x = e.startX + (e.targetX - e.startX) * t;
+        e.y = 26 + Math.sin(t * Math.PI) * (e.diveY - 26);
+        if (Math.random() < 0.35) spawnParticles(e.x + 8, e.y + 8, '#FDE047', 1, 28);
+        if (t >= 1) {
+          e.state = 'hover';
+          e.side = -e.side;
+          e.timer = 2.6 + Math.random() * 1.1;
+        }
+      }
+      if (aabbRect(p, e.x + 2, e.y + 2, e.w - 4, e.h - 4)) {
+        if (p.starTimer > 0) { flipEnemy(e, 1000); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    // 🌵 POKEY (SMB2/SMW stacked desert cactus walker, non-stompable)
+    if (e.type === 'pokey') {
+      e.h = Math.max(1, e.segments || 3) * 11;
+      e.vy = Math.min(300, e.vy + 580 * dt);
+      e.x += e.vx * dt;
+      const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+      let hitWall = false;
+      for (let r = Math.floor((e.y + 2) / TILE); r <= Math.floor((e.y + e.h - 2) / TILE); r++) {
+        if (isSolidTile(getTile(edgeC, r))) { hitWall = true; break; }
+      }
+      if (hitWall) { e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE; e.vx = -e.vx; }
+      e.y += e.vy * dt; e.onGround = false;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+      if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+        e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      }
+      if (e.onGround) {
+        const aheadCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+        if (!isSolidTile(aheadCh) && aheadCh !== '=') e.vx = -e.vx;
+      }
+      if (e.y > VIEW_H + 40) { game.enemies.splice(i, 1); continue; }
+      if (aabbRect(p, e.x + 1, e.y + 2, e.w - 2, e.h - 2)) {
+        if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    // 👻 BOO (SMB3/SMW Look-Away Ghost — freezes & blushes when Mario faces it!)
+    if (e.type === 'boo') {
+      const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+      const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+      const marioLookingAtBoo = (p.facing > 0 && dx < 0) || (p.facing < 0 && dx > 0);
+      e.shy = marioLookingAtBoo;
+      if (e.shy) {
+        e.vx = 0; e.vy = 0;
+      } else {
+        const dist = Math.hypot(dx, dy) || 1;
+        const spd = 38 + game.loopCount * 6;
+        e.vx = (dx / dist) * spd;
+        e.vy = (dy / dist) * spd;
+        e.x += e.vx * dt;
+        e.y = Math.max(16, Math.min(VIEW_H - 20, e.y + e.vy * dt));
+        e.facing = dx >= 0 ? 1 : -1;
+      }
+      if (aabbRect(p, e.x + 2, e.y + 2, e.w - 4, e.h - 4)) {
+        if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    // 💣 BOB-OMB (SMB3 Airship bomb — stomp to light fuse, kick into bricks/foes, explodes!)
+    if (e.type === 'bobomb') {
+      if (e.kickGrace > 0) e.kickGrace -= dt;
+      e.vy = Math.min(340, e.vy + 640 * dt);
+      e.x += e.vx * dt;
+      if (e.vx !== 0) {
+        const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+        let hitWall = false;
+        for (let r = Math.floor((e.y + 2) / TILE); r <= Math.floor((e.y + e.h - 2) / TILE); r++) {
+          if (isSolidTile(getTile(edgeC, r))) { hitWall = true; break; }
+        }
+        if (hitWall) { e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE; e.vx = -e.vx; }
+      }
+      e.y += e.vy * dt; e.onGround = false;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+      if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+        e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      }
+      if (e.state === 'walk' && e.onGround) {
+        const aheadCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+        if (!isSolidTile(aheadCh) && aheadCh !== '=') e.vx = -e.vx;
+      }
+      if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
+      if (e.state === 'lit') {
+        e.fuseTimer -= dt;
+        if (Math.random() < 0.45) spawnParticles(e.x + 7, e.y - 1, '#F97316', 1, 45);
+        if (e.fuseTimer <= 0) {
+          const bx = e.x + e.w / 2, by = e.y + e.h / 2;
+          AudioSys.sfx.explosion();
+          game.shakeTimer = 0.24;
+          spawnParticles(bx, by, '#F97316', 14, 130);
+          spawnParticles(bx, by, '#FEF08A', 10, 95);
+          spawnParticles(bx, by, '#FFFFFF', 6, 70);
+          const bc0 = Math.floor((bx - 22) / TILE), bc1 = Math.floor((bx + 22) / TILE);
+          const br0 = Math.floor((by - 22) / TILE), br1 = Math.floor((by + 22) / TILE);
+          for (let r = br0; r <= br1; r++) {
+            for (let c = bc0; c <= bc1; c++) {
+              if (getTile(c, r) === 'B') { setTile(c, r, '.'); spawnBrickDebris(c, r); addScore(50); }
+            }
+          }
+          for (const other of game.enemies) {
+            if (other === e || other.dead || other.type === 'boss' || other.type === 'thwomp') continue;
+            if (Math.hypot((other.x + other.w / 2) - bx, (other.y + other.h / 2) - by) < 34) flipEnemy(other, 200);
+          }
+          if (Math.hypot((p.x + p.w / 2) - bx, (p.y + p.h / 2) - by) < 24 && p.starTimer <= 0) hurtPlayer();
+          game.enemies.splice(i, 1);
+          continue;
+        }
+      }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+        if (e.state === 'lit') {
+          if (e.kickGrace <= 0) {
+            e.vx = (p.x + p.w / 2 < e.x + e.w / 2) ? 185 : -185;
+            e.kickGrace = 0.22;
+            AudioSys.sfx.kick();
+            addScore(200, e.x + 7, e.y);
+          }
+        } else if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 10) {
+          p.vy = keys.jump ? -235 : -175; p.onGround = false;
+          e.state = 'lit'; e.vx = 0; e.fuseTimer = 2.0; e.kickGrace = 0.20;
+          AudioSys.sfx.stomp(); addScore(200, e.x + 7, e.y, 'LIT!');
+        } else {
+          hurtPlayer();
+        }
+      }
+      continue;
+    }
+
+    // 🪨 THWOMP (SMB3/SMW Volcanic Fortress stone crusher)
+    if (e.type === 'thwomp') {
+      if (e.state === 'idle') {
+        e.y = e.homeY; e.vy = 0;
+        if (Math.abs((p.x + p.w / 2) - (e.x + e.w / 2)) < 44 && (p.y + p.h) > e.y) {
+          e.state = 'slam'; e.vy = 40;
+        }
+      } else if (e.state === 'slam') {
+        e.vy = Math.min(315, e.vy + 980 * dt);
+        e.y += e.vy * dt;
+        const fR = Math.floor((e.y + e.h) / TILE);
+        const cL = Math.floor((e.x + 3) / TILE), cR = Math.floor((e.x + e.w - 3) / TILE);
+        if (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || e.y >= 11.5 * TILE - e.h) {
+          if (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR))) e.y = fR * TILE - e.h;
+          else e.y = 11.5 * TILE - e.h;
+          e.vy = 0; e.state = 'rest'; e.timer = 0.72;
+          AudioSys.sfx.thwomp(); game.shakeTimer = 0.16;
+          spawnParticles(e.x + e.w / 2, e.y + e.h, '#CBD5E1', 8, 70);
+        }
+      } else if (e.state === 'rest') {
+        e.timer -= dt;
+        if (e.timer <= 0) e.state = 'rise';
+      } else if (e.state === 'rise') {
+        e.y -= 48 * dt;
+        if (e.y <= e.homeY) { e.y = e.homeY; e.state = 'idle'; }
+      }
+      if (aabbRect(p, e.x + 1, e.y + 1, e.w - 2, e.h - 2)) {
+        if (p.starTimer > 0) { flipEnemy(e, 500); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    // 💀 DRY BONES (SMB3/SMW Skeleton Koopa — crumbles on stomp & reassembles!)
+    if (e.type === 'drybones') {
+      if (e.state === 'crumbled') {
+        e.crumbleTimer -= dt;
+        if (e.crumbleTimer <= 0) {
+          e.state = 'walk';
+          e.vx = (p.x < e.x ? -34 : 34) * (1 + game.loopCount * 0.12);
+          spawnParticles(e.x + 7, e.y + 12, '#F8FAFC', 5, 50);
+        }
+        continue;
+      }
+      e.vy = Math.min(340, e.vy + 640 * dt);
+      e.x += e.vx * dt;
+      if (e.vx !== 0) {
+        const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+        let hitWall = false;
+        for (let r = Math.floor((e.y + 2) / TILE); r <= Math.floor((e.y + e.h - 2) / TILE); r++) {
+          if (isSolidTile(getTile(edgeC, r))) { hitWall = true; break; }
+        }
+        if (hitWall) { e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE; e.vx = -e.vx; }
+      }
+      e.y += e.vy * dt; e.onGround = false;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+      if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+        e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      }
+      if (e.onGround) {
+        const aheadCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+        if (!isSolidTile(aheadCh) && aheadCh !== '=') e.vx = -e.vx;
+      }
+      if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
+          p.vy = keys.jump ? -235 : -175; p.onGround = false;
+          e.state = 'crumbled'; e.vx = 0; e.crumbleTimer = 3.6;
+          AudioSys.sfx.boneCrumble(); addScore(200, e.x + 7, e.y, 'CRUMBLE!');
+          spawnParticles(e.x + 7, e.y + 12, '#F8FAFC', 7, 70);
+        } else {
+          hurtPlayer();
+        }
+      }
+      continue;
+    }
+
     if (e.type === 'boss') {
       if (e.hurtFlash > 0) e.hurtFlash -= dt;
       e.facing = (p.x > e.x + 12) ? 1 : -1;
@@ -2018,7 +2351,7 @@ export function updateEnemies(dt) {
 
     if (isShellMob && e.state === 'slide') {
       for (const other of game.enemies) {
-        if (other === e || other.dead || other.type === 'boss' || (other.type === 'plant' && other.phase === 'hidden')) continue;
+        if (other === e || other.dead || other.type === 'boss' || other.type === 'thwomp' || (other.type === 'plant' && other.phase === 'hidden')) continue;
         if (aabb(e, other)) {
           e.combo++; const pts = [200, 400, 800, 1000];
           if (e.combo > pts.length) { game.lives++; AudioSys.sfx.oneUp(); flipEnemy(other, 0); game.popups.push({ x: other.x, y: other.y, text: '1-UP!', timer: 1.0, vy: -24, color: '#69F0AE' }); }
@@ -2352,8 +2685,8 @@ export function finishLevelSuccess() {
     const bestMap = getCampaignBestMap();
     if (stars > (starsMap[id] || 0)) starsMap[id] = stars;
     if (ls > (bestMap[id] || 0)) bestMap[id] = ls;
-    if (id + 1 <= totalLevels) setCampaignUnlocked(id + 1);
-    if (id === totalLevels) save.worldsCleared++;
+    if (id <= 32 && id + 1 <= totalLevels) setCampaignUnlocked(id + 1);
+    if (id === 32 || id === totalLevels) save.worldsCleared++;
     if (game.score > save.bestScore) save.bestScore = game.score;
     flushSave();
   }

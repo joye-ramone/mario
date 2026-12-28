@@ -87,15 +87,15 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v48</span>
+          <span class="ver-pill" id="title-version">v49</span>
         </div>
-        <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
+        <p class="title-sub" id="title-best-line">36 Levels (1-1 to 9-4) · Classic NES + Desert, Ghost, Airship &amp; Volcano!</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
-          <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 32</button>
-          <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B (32)</button>
-          <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 32 Remix B levels with a new seed">🎲 #1985</button>
+          <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 36</button>
+          <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B (36)</button>
+          <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 36 Remix B levels with a new seed">🎲 #1985</button>
         </div>
-        <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 8"></div>
+        <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 9"></div>
         <div class="world-grid" id="world-grid"></div>
         <div class="btn-row">
           <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
@@ -191,7 +191,7 @@
       <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
-      <div class="setting-row"><span>Unlock All 32 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
+      <div class="setting-row"><span>Unlock All 36 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
       <div class="setting-row"><span>Extra Power-Ups <small style="opacity:0.65;">(Leaf·Ice·P)</small></span><button id="tog-extra-powerups" class="toggle-btn on" type="button">On</button></div>
       <div class="debug-box">
         <div class="debug-head">
@@ -212,6 +212,10 @@
             <option value="snow_treetop">🏔 Frosted Treetops</option>
             <option value="castle">🏰 Castle Maze &amp; Boss</option>
             <option value="castle_84">👑 8-4 Water Castle</option>
+            <option value="desert">🏜 Desert &amp; Angry Sun</option>
+            <option value="ghost">👻 Ghost House &amp; Boos</option>
+            <option value="airship">⚓ Sky Airship &amp; Bob-ombs</option>
+            <option value="volcano">🌋 Volcano &amp; Thwomps</option>
           </select>
           <button id="btn-debug-play" class="btn btn-primary" type="button" style="padding:7px 11px; font-size:12px;">▶ Play ★</button>
         </div>
@@ -225,7 +229,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v48</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v49</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>

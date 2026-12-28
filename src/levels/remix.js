@@ -8,21 +8,21 @@ import { createLevelContext } from './builder.js';
 import { buildClassicLevel } from './classic.js';
 
 export function buildRemixLevel(worldIdx, seed = 1985) {
-  // Deterministic seeded 32-level Remix B campaign — exact same 8 Worlds, biomes & NES mechanics, completely fresh layouts!
+  // Deterministic seeded 36-level Remix B campaign — 9 Worlds including Desert, Ghost House, Sky Airship & Volcano!
   const REMIX_SPECS = [
     // World 1
     { arch: 'ground',      theme: 'overworld',   W: 214, time: 400, bonus: { variant: 'classic' } },
     { arch: 'underground', theme: 'underground', W: 214, time: 400, bonus: { variant: 'classic' }, warpType: '1-2' },
     { arch: 'treetop',     theme: 'sky',         W: 196, time: 360 },
     { arch: 'castle',      theme: 'castle',      W: 184, time: 360, bossType: 'goomba', bossHp: 5 },
-    // World 2
-    { arch: 'ground',      theme: 'overworld',   W: 210, time: 400, bonus: { variant: 'stepped' }, hasVine: true, springs: true },
+    // World 2 (2-1 Remix -> Desert!)
+    { arch: 'desert',      theme: 'desert',      W: 206, time: 380, quicksand: true, angrySun: true },
     { arch: 'underwater',  theme: 'underwater',  W: 192, time: 400, whirlpools: 2 },
     { arch: 'bridge',      theme: 'overworld',   W: 218, time: 360, cheepSpawner: true },
     { arch: 'castle',      theme: 'castle',      W: 190, time: 360, bossType: 'koopa', bossHp: 5, wrapLifts: true },
-    // World 3
+    // World 3 (3-2 Remix -> Ghost House!)
     { arch: 'ground',      theme: 'night',       W: 212, time: 400, bonus: { variant: 'vault' }, hasVine: true, hammerBros: true },
-    { arch: 'ground',      theme: 'night',       W: 208, time: 360, flatSprint: true },
+    { arch: 'ghost',       theme: 'ghost',       W: 196, time: 380 },
     { arch: 'treetop',     theme: 'sky',         W: 204, time: 360, pulleys: 2 },
     { arch: 'castle',      theme: 'castle',      W: 188, time: 360, bossType: 'buzzy', bossHp: 6 },
     // World 4
@@ -40,22 +40,27 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
     { arch: 'ground',      theme: 'night',       W: 216, time: 400, bonus: { kind: 'water' }, hasVine: true, pipeHeavy: true },
     { arch: 'treetop',     theme: 'snow',        W: 204, time: 360, bulletStorm: true, springs: true, wrapLifts: true },
     { arch: 'castle',      theme: 'castle',      W: 192, time: 380, bossType: 'blooper', bossHp: 7, throwsHammers: true },
-    // World 7
-    { arch: 'ground',      theme: 'overworld',   W: 212, time: 400, bonus: { variant: 'vault' }, blasters: true, hammerBros: true, springs: true },
+    // World 7 (7-1 Remix -> Sky Airship!)
+    { arch: 'airship',     theme: 'airship',     W: 210, time: 380, bulletStorm: true },
     { arch: 'underwater',  theme: 'underwater',  W: 198, time: 400, whirlpools: 3, exitYardTheme: 'night' },
     { arch: 'bridge',      theme: 'overworld',   W: 222, time: 360, cheepSpawner: true, hardBridge: true },
     { arch: 'castle',      theme: 'castle',      W: 210, time: 400, mazeGates: 2, bossType: 'hammerbro', bossHp: 7, throwsHammers: true },
-    // World 8
+    // World 8 (8-2 Remix -> Volcanic Dark Land!)
     { arch: 'ground',      theme: 'overworld',   W: 304, time: 300, bonus: { variant: 'vault' }, springs: true, marathon: true },
-    { arch: 'ground',      theme: 'overworld',   W: 230, time: 360, lakitu: true, blasters: true, hasVine: true, springs: true },
+    { arch: 'volcano',     theme: 'volcano',     W: 212, time: 380, hasBoss: false },
     { arch: 'ground',      theme: 'overworld',   W: 230, time: 360, hammerBros: true, bulletStorm: true, ramparts: true },
     { arch: 'castle',      theme: 'castle',      W: 220, time: 400, mazeGates: 1, waterCastle84: true, bossType: null, bossHp: 8, throwsHammers: true },
+    // World 9: Classic Realms Bonus Tour (Always Unlocked!)
+    { arch: 'desert',      theme: 'desert',      W: 208, time: 360, quicksand: true, angrySun: true },
+    { arch: 'ghost',       theme: 'ghost',       W: 198, time: 380 },
+    { arch: 'airship',     theme: 'airship',     W: 212, time: 380, bulletStorm: true },
+    { arch: 'volcano',     theme: 'volcano',     W: 214, time: 400, hasBoss: true, bossHp: 8, throwsHammers: true },
   ];
 
-  const idx = Math.max(0, Math.min(31, worldIdx | 0));
+  const idx = Math.max(0, Math.min(35, worldIdx | 0));
   const spec = REMIX_SPECS[idx];
   const meta = REMIX_META[idx];
-  const worldNum = Math.floor(idx / 4); // 0..7 difficulty tier
+  const worldNum = Math.floor(idx / 4); // 0..8 difficulty tier
 
   // Mulberry32 deterministic PRNG seeded per (seed, worldIdx)
   let st = (((seed | 0) * 2654435761) ^ ((idx + 1) * 2246822519) ^ 0x9E3779B9) >>> 0;
@@ -76,7 +81,7 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
   const g = fill(W);
   const {
     enemies, platforms, pulleys, fireBars, podoboos, plants, blasters,
-    warpPipes, warpZonePipes, trunks, springs, whirlpools, mazeSections,
+    warpPipes, warpZonePipes, trunks, springs, whirlpools, mazeSections, doors,
   } = ctx;
 
   const set = (c, r, ch) => setG(g, c, r, ch);
@@ -488,6 +493,226 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
     exitGoalPipe = { col: exitCol, topRow: 10 };
   }
 
+  /* ---------- 5b. DESERT ARCHETYPE (2-1 Remix, 9-1 Remix, Debug Desert) ---------- */
+  else if (spec.arch === 'desert') {
+    const endStart = W - 26;
+    ground(0, 22);
+    set(10, 8, 'M'); set(12, 8, '?'); set(14, 8, 'B'); set(16, 8, '?');
+    enemies.push({ type: 'pokey', segments: ri(3, 4), x: 19 * 16, y: 12 * 16 - 44 });
+    let cur = 23, placedCp = false, placedSun = false;
+    const cpTarget = Math.floor(W * 0.46);
+    while (cur < endStart - 16) {
+      if (!placedCp && cur >= cpTarget) {
+        ground(cur, cur + 12);
+        checkpointCol = cur + 5;
+        set(cur + 8, 8, 'M'); set(cur + 10, 8, 'P');
+        cur += 13; placedCp = true;
+        continue;
+      }
+      const wantQs = cur > 26 && cur < endStart - 22 && Math.abs(cur - cpTarget) > 8 && rnd() < 0.42;
+      if (wantQs) {
+        const qw = ri(6, 9);
+        rect(cur, 12, qw, 2, 'q');
+        if (rnd() < 0.5) {
+          rect(cur + 2, 8, Math.max(2, qw - 4), 1, 'B');
+        } else {
+          platforms.push({ x: (cur + 1) * 16, y: 9 * 16, w: 48, h: 8, axis: 'x', min: cur * 16, max: (cur + qw - 3) * 16, speed: 42, dir: 1, kind: 'std' });
+        }
+        for (let c = cur + 1; c < cur + qw - 1; c++) set(c, 6, 'o');
+        cur += qw;
+        continue;
+      }
+      const chunkW = Math.min(endStart - cur, ri(16, 22));
+      ground(cur, cur + chunkW - 1);
+      const roll = rnd();
+      if (roll < 0.38) {
+        const sh = ri(3, 5);
+        stairs(cur + 2, sh, 1);
+        if (cur + 2 + sh * 2 < cur + chunkW) stairs(cur + 2 + sh, sh, -1);
+        set(cur + 2 + sh - 1, Math.max(3, 10 - sh), rnd() < 0.4 ? 'S' : 'C');
+        enemies.push({ type: 'pokey', segments: ri(3, 4), x: (cur + chunkW - 4) * 16, y: 12 * 16 - 44 });
+      } else if (roll < 0.7) {
+        pipe(cur + 4, ri(8, 10), true);
+        if (cur + 13 < cur + chunkW) pipe(cur + 12, ri(8, 10), rnd() < 0.7);
+        enemies.push({ type: 'pokey', segments: 3, x: (cur + 8) * 16, y: 12 * 16 - 33 });
+      } else {
+        const tw = Math.min(9, chunkW - 5);
+        rect(cur + 3, 8, tw, 1, 'B');
+        set(cur + 3 + Math.floor(tw / 2), 8, rnd() < 0.45 ? 'M' : '?');
+        for (let c = cur + 4; c < cur + 3 + tw; c += 2) set(c, 6, 'o');
+        enemies.push({ type: 'koopa', color: 'red', x: (cur + 6) * 16, y: 10 * 16 });
+      }
+      if (spec.angrySun && !placedSun && cur >= 54) {
+        enemies.push({ type: 'angry_sun', x: (cur + 8) * 16, y: 26 });
+        placedSun = true;
+      }
+      cur += chunkW;
+    }
+    ground(cur, W - 1);
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.46);
+    stairs(W - 22, 8, 1); rect(W - 14, 4, 1, 8, 'X'); flagCol = W - 11;
+  }
+
+  /* ---------- 5c. GHOST HOUSE ARCHETYPE (3-2 Remix, 9-2 Remix, Debug Ghost) ---------- */
+  else if (spec.arch === 'ghost') {
+    rect(0, 0, W, 2, 'X');
+    const wall1 = Math.floor(W * 0.34);
+    const wall2 = Math.floor(W * 0.76);
+    ground(0, wall1 - 1);
+    rect(wall1, 2, 3, 12, 'X');
+    ground(wall1 + 3, wall2 - 1);
+    rect(wall2, 2, 3, 12, 'X');
+    ground(wall2 + 3, W - 1);
+
+    // Chamber 1: haunted hall with Boos, Dry Bones & balcony door puzzle!
+    set(10, 8, 'M'); set(12, 8, '?');
+    rect(18, 9, 8, 1, 'B'); for (let c = 19; c <= 24; c++) set(c, 8, 'o');
+    enemies.push(
+      { type: 'boo', x: 24 * 16, y: 6 * 16 },
+      { type: 'drybones', x: 32 * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: (wall1 - 16) * 16, y: 5.5 * 16 }
+    );
+    const bal1 = wall1 - 14;
+    rect(bal1 - 12, 10, 4, 1, 'X');
+    rect(bal1 - 6, 8, 4, 1, 'X');
+    rect(bal1, 7, 11, 1, 'X');
+    set(bal1 - 4, 5, 'P');
+    for (let c = bal1 + 1; c <= bal1 + 4; c++) set(c, 5, 'o');
+    const c1UpperWins = rnd() < 0.7;
+    doors.push(
+      { col: wall1 - 6, bottomRow: 12, destCol: c1UpperWins ? 12 : wall1 + 7, destRow: 12, msg: c1UpperWins ? 'HAUNTED LOOP!' : 'SECRET HALL!', isExit: false },
+      { col: bal1 + 6, bottomRow: 7, destCol: c1UpperWins ? wall1 + 7 : 12, destRow: 12, msg: c1UpperWins ? 'SECRET HALL!' : 'HAUNTED LOOP!', isExit: false }
+    );
+
+    // Chamber 2: Checkpoint + Boos + Dry Bones + Haunted Lift + Exit Door!
+    checkpointCol = wall1 + 8;
+    set(wall1 + 13, 8, 'M'); set(wall1 + 15, 8, 'C');
+    const mid2 = Math.floor((wall1 + wall2) / 2);
+    rect(mid2 - 6, 9, 10, 1, 'B');
+    enemies.push(
+      { type: 'boo', x: (wall1 + 22) * 16, y: 5.5 * 16 },
+      { type: 'drybones', x: mid2 * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: (mid2 + 12) * 16, y: 7 * 16 },
+      { type: 'drybones', x: (wall2 - 22) * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: (wall2 - 14) * 16, y: 5 * 16 }
+    );
+    const bal2 = wall2 - 20;
+    platforms.push({ x: (bal2 - 7) * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 36, dir: -1, kind: 'std' });
+    rect(bal2, 7, 17, 1, 'X');
+    set(bal2 + 3, 4, 'S'); set(bal2 + 5, 4, '1');
+    for (let c = bal2 + 8; c <= bal2 + 12; c++) set(c, 5, 'o');
+    doors.push(
+      { col: wall2 - 6, bottomRow: 12, destCol: wall1 + 14, destRow: 12, msg: 'SPOOKY TRICK!', isExit: false },
+      { col: bal2 + 13, bottomRow: 7, destCol: wall2 + 7, destRow: 12, msg: 'MANSION EXIT!', isExit: true }
+    );
+
+    // Moonlit Veranda + Flagpole!
+    for (let c = wall2 + 10; c <= wall2 + 16; c++) set(c, 9, 'o');
+    stairs(W - 22, 7, 1); rect(W - 15, 5, 1, 7, 'X'); flagCol = W - 11;
+  }
+
+  /* ---------- 5d. SKY AIRSHIP ARCHETYPE (7-1 Remix, 9-3 Remix, Debug Airship) ---------- */
+  else if (spec.arch === 'airship') {
+    spawn = { x: 40, y: 128 };
+    const endStart = W - 34;
+    rect(0, 10, 34, 4, 'G');
+    set(10, 6, 'M'); set(12, 6, '?');
+    addBlaster(24, 8);
+    enemies.push({ type: 'bobomb', x: 18 * 16, y: 10 * 16 - 14 });
+    let cur = 34, placedCp = false;
+    const cpTarget = Math.floor(W * 0.45);
+    while (cur < endStart - 16) {
+      // Sky gap with moving lift
+      const gapW = ri(6, 8);
+      if (rnd() < 0.6) {
+        platforms.push({ x: (cur + 1) * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: cur * 16, max: (cur + gapW - 3) * 16, speed: 44, dir: 1, kind: 'std' });
+      } else {
+        platforms.push({ x: (cur + 2) * 16, y: 9 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 38, dir: -1, kind: 'std' });
+      }
+      for (let c = cur + 1; c < cur + gapW - 1; c++) set(c, 6, 'o');
+      cur += gapW;
+      const shipW = Math.min(endStart - cur, ri(22, 32));
+      if (shipW < 14) break;
+      rect(cur, 10, shipW, 4, 'G');
+      if (!placedCp && cur >= cpTarget) {
+        checkpointCol = cur + 5;
+        set(cur + 9, 6, 'M'); set(cur + 11, 6, 'P');
+        placedCp = true;
+      } else {
+        if (rnd() < 0.5) rect(cur + 8, 7, 2, 3, 'B');
+        set(cur + 12, 6, rnd() < 0.4 ? 'M' : '?');
+      }
+      addBlaster(cur + shipW - 6, ri(7, 8));
+      if (shipW >= 24 && rnd() < 0.6) addFireBar(cur + Math.floor(shipW / 2), 8, (rnd() < 0.5 ? 1 : -1) * 2.1, 4, rnd() * Math.PI);
+      enemies.push({ type: 'bobomb', x: (cur + 5) * 16, y: 10 * 16 - 14 });
+      if (shipW >= 24) enemies.push({ type: 'bobomb', x: (cur + shipW - 10) * 16, y: 10 * 16 - 14 });
+      if (rnd() < 0.45) {
+        rect(cur + 6, 7, 8, 1, 'B');
+        enemies.push({ type: 'hammerbro', x: (cur + 9) * 16, y: 7 * 16 - 20, minX: (cur + 6) * 16, maxX: (cur + 13) * 16, throwTimer: 1.0, jumpTimer: 2.1 });
+      }
+      cur += shipW;
+    }
+    ground(endStart, W - 1);
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.45);
+    stairs(endStart + 8, 7, 1); rect(endStart + 15, 5, 1, 7, 'X'); flagCol = endStart + 22;
+  }
+
+  /* ---------- 5e. VOLCANIC DARK LAND ARCHETYPE (8-2 Remix, 9-4 Remix, Debug Volcano) ---------- */
+  else if (spec.arch === 'volcano') {
+    rect(0, 13, W, 1, 'L');
+    bowserFireApproach = !!spec.hasBoss;
+    ground(0, 26, 'G');
+    set(10, 8, 'M'); set(12, 8, '?');
+    enemies.push(
+      { type: 'thwomp', x: 18 * 16, y: 3.4 * 16 },
+      { type: 'drybones', x: 23 * 16, y: 12 * 16 - 20 }
+    );
+    addPodoboo(28.5, 0.35);
+    const endZone = spec.hasBoss ? (W - 38) : (W - 28);
+    let cur = 31, placedCp = false;
+    const cpTarget = Math.floor(W * 0.45);
+    while (cur < endZone - 16) {
+      if (!placedCp && cur >= cpTarget) {
+        ground(cur, cur + 16, 'G');
+        checkpointCol = cur + 4;
+        set(cur + 8, 8, 'M'); set(cur + 10, 5, '1');
+        addFireBar(cur + 14, 8, 2.0, 5, 0, true);
+        cur += 19; addPodoboo(cur - 1.5, 0.5); placedCp = true;
+        continue;
+      }
+      const roll = rnd();
+      if (cur + 18 < endZone && roll < 0.34) {
+        platforms.push({ x: (cur + 1) * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: cur * 16, max: (cur + 10) * 16, speed: 46, dir: 1, kind: 'std' });
+        for (let c = cur + 1; c <= cur + 11; c += 2) set(c, 7, 'o');
+        addPodoboo(cur + 6, 0.7);
+        cur += 15;
+      } else {
+        const segW = Math.min(endZone - cur - 2, ri(18, 26));
+        if (segW < 10) break;
+        ground(cur, cur + segW - 1, 'G');
+        enemies.push({ type: 'thwomp', x: (cur + 5) * 16, y: 3.2 * 16 });
+        enemies.push({ type: 'drybones', x: (cur + Math.floor(segW / 2)) * 16, y: 12 * 16 - 20 });
+        if (segW >= 18) enemies.push({ type: 'thwomp', x: (cur + segW - 6) * 16, y: 3.4 * 16 });
+        if (rnd() < 0.5) addFireBar(cur + Math.floor(segW / 2), 8, (rnd() < 0.5 ? 1 : -1) * 2.1, 4, rnd() * Math.PI);
+        set(cur + Math.floor(segW / 2) - 2, 8, rnd() < 0.4 ? 'M' : 'C');
+        cur += segW + 3;
+        addPodoboo(cur - 1.5, 0.45);
+      }
+    }
+    if (!checkpointCol) checkpointCol = Math.floor(W * 0.45);
+    if (spec.hasBoss) {
+      ground(Math.min(cur, endZone - 12), endZone - 1, 'G');
+      set(endZone - 6, 8, 'M'); set(endZone - 4, 8, '?');
+      addCastleEnd(endZone, 18, {
+        hp: spec.bossHp || 8, fireTimer: 1.15, jumpTimer: 1.85,
+        throwsHammers: !!spec.throwsHammers, hammerTimer: 1.9, falseBossType: null,
+      }, 'princess');
+    } else {
+      ground(endZone, W - 1, 'G');
+      stairs(endZone + 4, 8, 1); rect(endZone + 12, 4, 1, 8, 'X'); flagCol = endZone + 17;
+    }
+  }
+
   /* ---------- 6. CASTLE ARCHETYPE (1-4..8-4) ---------- */
   else {
     rect(0, 0, W, 2, 'X'); rect(0, 13, W, 1, 'L');
@@ -608,7 +833,7 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
     rescueNpc: ctx.rescueNpc, cheepSpawner, bulletStorm, bowserFireApproach,
     vineReturnCol, vineWarpZone: cloudWarpConfig,
     enemies, plants, platforms, pulleys, fireBars, podoboos, blasters,
-    warpPipes, warpZonePipes, warpZoneBanner, trunks, springs, whirlpools, mazeSections,
+    warpPipes, warpZonePipes, warpZoneBanner, trunks, springs, whirlpools, mazeSections, doors,
   };
 }
 

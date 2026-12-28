@@ -33,7 +33,7 @@ export function createLevelContext(defaultSpawnY = 160) {
   const ctx = {
     H: LEVEL_H,
     enemies: [], platforms: [], pulleys: [], fireBars: [], podoboos: [], plants: [], blasters: [],
-    warpPipes: [], warpZonePipes: [], trunks: [], springs: [], whirlpools: [], mazeSections: [],
+    warpPipes: [], warpZonePipes: [], trunks: [], springs: [], whirlpools: [], mazeSections: [], doors: [],
     flagCol: 0, checkpointCol: 0, axePos: null, spawn: { x: 40, y: defaultSpawnY },
     rescueNpc: null, cheepSpawner: false, bulletStorm: false, bowserFireApproach: false,
     warpZoneBanner: null, mazeSection: null, vineReturnCol: 140, vineWarpZone: null,
@@ -135,6 +135,7 @@ export function createLevelContext(defaultSpawnY = 160) {
     bowserFireApproach: ctx.bowserFireApproach,
     mazeSection: ctx.mazeSection,
     mazeSections: ctx.mazeSections,
+    doors: ctx.doors,
     vineReturnCol: ctx.vineReturnCol,
     vineWarpZone: ctx.vineWarpZone,
     exitGoalPipe: ctx.exitGoalPipe,

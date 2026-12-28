@@ -3,7 +3,7 @@
  * Zero DOM dependencies — safe to import in both browser and Node.js test suites.
  */
 
-export const APP_VERSION = 'v48';
+export const APP_VERSION = 'v49';
 export const STORAGE_KEY = 'mario_pwa_state_v1';
 export const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
 
@@ -33,22 +33,30 @@ export const PALETTES = {
   underwater:  { sky: '#2038EC', ground: '#009040', groundHi: '#80E860', groundLine: '#002810', brick: '#D87830', brickLine: '#381400', brickHi: '#FCBC74', stone: '#008858' },
   night:       { sky: '#000000', ground: '#006880', groundHi: '#88D8E8', groundLine: '#001824', brick: '#8C4418', brickLine: '#000000', brickHi: '#F0B880', stone: '#007898' },
   castle:      { sky: '#090A10', ground: '#8C92A0', groundHi: '#E2E6F0', groundLine: '#080A10', brick: '#727886', brickLine: '#080A10', brickHi: '#C8CEDC', stone: '#8C92A0' },
+  desert:      { sky: '#F59E0B', ground: '#D97706', groundHi: '#FDE68A', groundLine: '#451A03', brick: '#B45309', brickLine: '#451A03', brickHi: '#FCD34D', stone: '#C26D1F' },
+  ghost:       { sky: '#1A102B', ground: '#4C3B63', groundHi: '#A78BFA', groundLine: '#0D0718', brick: '#5B4573', brickLine: '#0D0718', brickHi: '#C4B5FD', stone: '#64527E' },
+  airship:     { sky: '#3B2542', ground: '#92400E', groundHi: '#FBBF24', groundLine: '#271204', brick: '#78350F', brickLine: '#271204', brickHi: '#F59E0B', stone: '#57534E' },
+  volcano:     { sky: '#180608', ground: '#4A3336', groundHi: '#F97316', groundLine: '#0C0304', brick: '#572D2B', brickLine: '#0C0304', brickHi: '#FB923C', stone: '#524348' },
 };
 
 export const SPAWN_IMMORTAL_SEC = 2.8;
 export const DEBUG_BIOMES = {
-  overworld:    { label: 'Overworld Plains',   templateIdx: 0  },
-  underground:  { label: 'Underground Cavern', templateIdx: 1  },
-  sky:          { label: 'Sky Treetops',       templateIdx: 2  },
-  cloud_vine:   { label: 'Cloud Heaven & Vine',templateIdx: 4  },
-  mushroom:     { label: 'Mushroom Canopy',    templateIdx: 14 },
-  underwater:   { label: 'Underwater Reef',    templateIdx: 5  },
-  bridge:       { label: 'Cheep-Cheep Bridge', templateIdx: 26 },
-  night:        { label: 'Starlight Night',    templateIdx: 8  },
-  snow:         { label: 'Winter Snow',        templateIdx: 17 },
-  snow_treetop: { label: 'Frosted Treetops',   templateIdx: 22 },
-  castle:       { label: 'Castle Maze & Boss', templateIdx: 15 },
-  castle_84:    { label: '8-4 Water Castle',   templateIdx: 31 },
+  overworld:    { label: 'Overworld Plains',    templateIdx: 0  },
+  underground:  { label: 'Underground Cavern',  templateIdx: 1  },
+  sky:          { label: 'Sky Treetops',        templateIdx: 2  },
+  cloud_vine:   { label: 'Cloud Heaven & Vine', templateIdx: 4  },
+  mushroom:     { label: 'Mushroom Canopy',     templateIdx: 14 },
+  underwater:   { label: 'Underwater Reef',     templateIdx: 5  },
+  bridge:       { label: 'Cheep-Cheep Bridge',  templateIdx: 26 },
+  night:        { label: 'Starlight Night',     templateIdx: 8  },
+  snow:         { label: 'Winter Snow',         templateIdx: 17 },
+  snow_treetop: { label: 'Frosted Treetops',    templateIdx: 22 },
+  castle:       { label: 'Castle Maze & Boss',  templateIdx: 15 },
+  castle_84:    { label: '8-4 Water Castle',    templateIdx: 31 },
+  desert:       { label: 'Desert & Angry Sun',  templateIdx: 32 },
+  ghost:        { label: 'Ghost House & Boos',  templateIdx: 33 },
+  airship:      { label: 'Sky Airship Fleet',   templateIdx: 34 },
+  volcano:      { label: 'Volcanic Dark Land',  templateIdx: 35 },
 };
 
 export const WORLD_META = [
@@ -92,6 +100,11 @@ export const WORLD_META = [
   { id: 30, code: '8-2', name: 'Blaster Canyon',       short: 'Canyon'   },
   { id: 31, code: '8-3', name: 'Hammer Bro Ramparts',  short: 'Ramparts' },
   { id: 32, code: '8-4', name: 'Bowser Royal Keep',    short: 'Final'    },
+  // World 9 — Classic Realms Bonus Tour (SMB3 / SMW Biomes, always unlocked!)
+  { id: 33, code: '9-1', name: 'Sunbaked Pyramids',    short: 'Desert'   },
+  { id: 34, code: '9-2', name: 'Boo Mansion',          short: 'Ghost'    },
+  { id: 35, code: '9-3', name: 'Koopa Sky Fleet',      short: 'Airship'  },
+  { id: 36, code: '9-4', name: 'Obsidian Caldera',     short: 'Volcano'  },
 ];
 
 export const REMIX_META = [
@@ -99,12 +112,12 @@ export const REMIX_META = [
   { id: 2,  code: '1-2', name: 'Crystal Tunnels',      short: 'Tunnels'  },
   { id: 3,  code: '1-3', name: 'Breeze Treetops',      short: 'Canopy'   },
   { id: 4,  code: '1-4', name: 'Cinder Bastion',       short: 'Keep 1'   },
-  { id: 5,  code: '2-1', name: 'Bouncing Ridge',       short: 'Ridge'    },
+  { id: 5,  code: '2-1', name: 'Mirage Dunes',         short: 'Desert'   },
   { id: 6,  code: '2-2', name: 'Sapphire Lagoon',      short: 'Lagoon'   },
   { id: 7,  code: '2-3', name: 'Sunlit Causeway',      short: 'Causeway' },
   { id: 8,  code: '2-4', name: 'Magma Foundry',        short: 'Keep 2'   },
   { id: 9,  code: '3-1', name: 'Moonlit Terrace',      short: 'Terrace'  },
-  { id: 10, code: '3-2', name: 'Midnight Dash',        short: 'Dash'     },
+  { id: 10, code: '3-2', name: 'Haunted Hallway',      short: 'Ghost'    },
   { id: 11, code: '3-3', name: 'Skyline Pulleys',      short: 'Pulleys'  },
   { id: 12, code: '3-4', name: 'Blaze Citadel',        short: 'Keep 3'   },
   { id: 13, code: '4-1', name: 'Cloudburst Plains',    short: 'Clouds'   },
@@ -119,12 +132,17 @@ export const REMIX_META = [
   { id: 22, code: '6-2', name: 'Emerald Pipeworks',    short: 'Pipes B'  },
   { id: 23, code: '6-3', name: 'Icicle Heights',       short: 'Icicle'   },
   { id: 24, code: '6-4', name: 'Anvil Fortress',       short: 'Keep 6'   },
-  { id: 25, code: '7-1', name: 'Artillery Mile',       short: 'Cannons'  },
+  { id: 25, code: '7-1', name: 'Storm Airship',        short: 'Airship'  },
   { id: 26, code: '7-2', name: 'Mariana Reef',         short: 'Deep'     },
   { id: 27, code: '7-3', name: 'Flying Fin Span',      short: 'Span 7'   },
   { id: 28, code: '7-4', name: 'Paradox Keep',         short: 'Maze 7'   },
   { id: 29, code: '8-1', name: 'Shadow Marathon',      short: 'Marathon' },
-  { id: 30, code: '8-2', name: 'Storm Barrage',        short: 'Barrage'  },
+  { id: 30, code: '8-2', name: 'Magma Caldera',        short: 'Volcano'  },
   { id: 31, code: '8-3', name: 'Warhammer Wall',       short: 'Wall 8'   },
   { id: 32, code: '8-4', name: 'Obsidian Throne',      short: 'Final B'  },
+  // World 9 — Classic Realms Remix Tour
+  { id: 33, code: '9-1', name: 'Pharaoh Sands',        short: 'Desert B' },
+  { id: 34, code: '9-2', name: 'Phantom Manor',        short: 'Ghost B'  },
+  { id: 35, code: '9-3', name: 'Dreadnought Deck',     short: 'Fleet B'  },
+  { id: 36, code: '9-4', name: 'Volcanic Throne',      short: 'Magma B'  },
 ];

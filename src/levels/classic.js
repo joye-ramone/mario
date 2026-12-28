@@ -12,7 +12,7 @@ export function buildClassicLevel(worldIdx) {
 
   const {
     enemies, platforms, pulleys, fireBars, podoboos, plants, blasters,
-    warpPipes, warpZonePipes, trunks, springs, whirlpools, mazeSections,
+    warpPipes, warpZonePipes, trunks, springs, whirlpools, mazeSections, doors,
   } = ctx;
 
   let flagCol = 0, checkpointCol = 0, spawn = ctx.spawn;
@@ -1033,49 +1033,279 @@ export function buildClassicLevel(worldIdx) {
     return wrap({ id: 31, code: '8-3', name: 'Hammer Bro Ramparts', theme: 'overworld', timeLimit: 360, width: W, grid: g });
   }
 
-  // 8-4: BOWSER'S ROYAL KEEP (Grand Finale: 2 Maze Gates + Double/Long Fire Bars + Hammer Bro + TRUE KING KOOPA & PRINCESS PEACH!)
-  const W = 216, g = fill(W);
-  rect(g, 0, 0, W, 2, 'X'); rect(g, 0, 13, W, 1, 'L');
+  if (worldIdx === 31) {
+    // 8-4: BOWSER'S ROYAL KEEP (Grand Finale: 2 Maze Gates + Double/Long Fire Bars + Hammer Bro + TRUE KING KOOPA & PRINCESS PEACH!)
+    const W = 216, g = fill(W);
+    rect(g, 0, 0, W, 2, 'X'); rect(g, 0, 13, W, 1, 'L');
+    bowserFireApproach = true;
+    ground(g, 0, 22, 'X'); set(g, 11, 8, 'M'); set(g, 13, 8, '?');
+    addPodoboo(24.5, 0.3);
+    // Opening Double-Arm Fire Bar Corridor
+    ground(g, 27, 42, 'X');
+    addFireBar(g, 35, 8, 2.2, 5, 0, true);
+    // Maze Gate 1 (cols 44..82): UPPER coin deck!
+    ground(g, 44, 84, 'X');
+    rect(g, 46, 10, 2, 2, 'X'); rect(g, 50, 7, 30, 1, 'X');
+    for (let c = 54; c <= 66; c += 2) set(g, c, 5, 'o');
+    addFireBar(g, 62, 7, 2.2, 4, 0);
+    enemies.push({ type: 'buzzy', x: 69 * 16, y: 6 * 16 }, { type: 'buzzy', x: 72 * 16, y: 11 * 16 });
+    mazeSections.push({ checkCol: 80, loopBackX: 46 * 16, correctMinY: 0, correctMaxY: 7.5 * 16, hint: 'TRY UPPER PATH!', cleared: false });
+    // Checkpoint + Long 9-Orb Fire Bar + Hammer Bro
+    checkpointCol = 86;
+    ground(g, 85, 116, 'X'); set(g, 89, 8, 'M'); set(g, 91, 5, '1');
+    addFireBar(g, 98, 8, 1.8, 9, 0.5);
+    rect(g, 106, 8, 8, 1, 'B');
+    enemies.push({ type: 'hammerbro', x: 110 * 16, y: 8 * 16 - 20, minX: 106 * 16, maxX: 113 * 16, throwTimer: 0.9, jumpTimer: 2.1 });
+    // Iconic 1985 NES 8-4 Pipe Maze Chamber (cols 120..162): pick the right pipe -> Underwater Castle Sub-Section!
+    ground(g, 120, 165, 'X');
+    pipe(g, 127, 9, false, plants);
+    pipe(g, 139, 9, false, plants);
+    pipe(g, 151, 9, false, plants);
+    // Subtle gold-coin arch hinting the middle pipe!
+    set(g, 138, 6, 'o'); set(g, 139, 5, 'o'); set(g, 140, 5, 'o'); set(g, 141, 6, 'o');
+    addFireBar(g, 134, 8, 2.2, 4, 0.4);
+    addFireBar(g, 146, 8, -2.2, 4, 1.2);
+    enemies.push({ type: 'buzzy', x: 145 * 16, y: 11 * 16 });
+    // Stone divider wall blocking passage unless Mario takes the correct Underwater Castle pipe!
+    rect(g, 163, 2, 3, 10, 'X');
+    warpPipes.push(
+      { col: 127, topRow: 9, loopBackCol: 121, loopBackRow: 10 },
+      { col: 139, topRow: 9, exitCol: 168, exitRow: 10, kind: 'water_castle' },
+      { col: 151, topRow: 9, loopBackCol: 121, loopBackRow: 10 }
+    );
+    // Pre-Boss Final Deck + Exit Pipe from Underwater Castle + TRUE KING KOOPA + PRINCESS PEACH!
+    ground(g, 166, 179, 'X');
+    pipe(g, 168, 10, false, plants);
+    set(g, 174, 8, 'M'); set(g, 176, 8, '?');
+    addCastleEnd(g, W, 180, 20, { hp: 8, fireTimer: 1.1, jumpTimer: 1.85, throwsHammers: true, hammerTimer: 1.85, falseBossType: null }, 'princess');
+    return wrap({ id: 32, code: '8-4', name: 'Bowser Royal Keep', theme: 'castle', timeLimit: 400, width: W, grid: g, flagCol: 0 });
+  }
+
+  /* -------------------- WORLD 9: CLASSIC REALMS BONUS TOUR -------------------- */
+  if (worldIdx === 32) {
+    // 9-1: SUNBAKED PYRAMIDS (SMB3 World 2 Desert — Quicksand Traps, Stacked Pokeys & Swooping Angry Sun!)
+    const W = 204, g = fill(W);
+    ground(g, 0, 32);
+    rect(g, 33, 12, 8, 2, 'q'); // Quicksand basin #1
+    ground(g, 41, 78);
+    rect(g, 79, 12, 9, 2, 'q'); // Quicksand basin #2
+    ground(g, 88, 128);
+    rect(g, 129, 12, 10, 2, 'q'); // Quicksand basin #3
+    ground(g, 139, W - 1);
+
+    // Opening sandstone oasis & power-up
+    set(g, 12, 8, 'M'); set(g, 14, 8, '?'); set(g, 16, 8, 'B'); set(g, 18, 8, '?');
+    enemies.push({ type: 'pokey', segments: 3, x: 24 * 16, y: 12 * 16 - 33 });
+    // Brick bridge + coins over Quicksand #1
+    rect(g, 35, 8, 4, 1, 'B'); for (let c = 34; c <= 39; c++) set(g, c, 6, 'o');
+    // Pyramid #1 + Pokey patrol
+    stairs(g, 45, 5, 1); stairs(g, 50, 5, -1);
+    set(g, 49, 4, 'C'); set(g, 50, 4, 'S');
+    enemies.push(
+      { type: 'pokey', segments: 4, x: 60 * 16, y: 12 * 16 - 44 },
+      { type: 'koopa', color: 'red', x: 68 * 16, y: 10 * 16 },
+      { type: 'angry_sun', x: 74 * 16, y: 26 }
+    );
+    pipe(g, 72, 9, true, plants);
+    // Quicksand #2 with floating stone stepping blocks & coins
+    rect(g, 81, 9, 2, 1, 'X'); rect(g, 85, 8, 2, 1, 'X');
+    for (let c = 80; c <= 87; c++) set(g, c, 6, 'o');
+    // Checkpoint oasis + P-Switch brick treasure room!
+    checkpointCol = 96;
+    set(g, 92, 8, 'M'); set(g, 94, 8, 'P');
+    rect(g, 102, 8, 8, 1, 'B');
+    for (let c = 102; c <= 109; c++) set(g, c, 5, 'o');
+    enemies.push(
+      { type: 'pokey', segments: 3, x: 112 * 16, y: 12 * 16 - 33 },
+      { type: 'paratroopa', color: 'green', x: 120 * 16, y: 9 * 16 }
+    );
+    // Quicksand #3 with moving sandstone lift!
+    platforms.push({ x: 131 * 16, y: 9 * 16, w: 48, h: 8, axis: 'x', min: 130 * 16, max: 137 * 16, speed: 44, dir: 1, kind: 'std' });
+    for (let c = 131; c <= 137; c++) set(g, c, 6, 'o');
+    // Pyramid #2 + Piranha Pipes + Final Sandstone Stairs
+    pipe(g, 146, 9, true, plants);
+    stairs(g, 152, 4, 1); stairs(g, 156, 4, -1);
+    set(g, 155, 5, 'M'); set(g, 156, 5, '1');
+    enemies.push(
+      { type: 'pokey', segments: 4, x: 165 * 16, y: 12 * 16 - 44 },
+      { type: 'goomba', x: 171 * 16, y: 11 * 16 }
+    );
+    stairs(g, 176, 8, 1); rect(g, 184, 4, 1, 8, 'X'); flagCol = 191;
+    return wrap({ id: 33, code: '9-1', name: 'Sunbaked Pyramids', theme: 'desert', timeLimit: 360, width: W, grid: g });
+  }
+
+  if (worldIdx === 33) {
+    // 9-2: BOO MANSION (SMW Ghost House — Look-Away Boos, Dry Bones, Haunted Puzzle Doors & Moonlit Exit!)
+    const W = 196, g = fill(W);
+    rect(g, 0, 0, W, 2, 'X'); // Haunted mansion rafters roof
+    ground(g, 0, 64);
+    rect(g, 65, 2, 3, 12, 'X'); // Sealed timber wall separating Chamber 1 & Chamber 2
+    ground(g, 68, 146);
+    rect(g, 147, 2, 3, 12, 'X'); // Sealed wall separating Chamber 2 & Moonlit Veranda
+    ground(g, 150, W - 1);
+
+    // Chamber 1 (cols 0..64): Haunted foyer with Boos, Dry Bones & upper secret door!
+    set(g, 12, 8, 'M'); set(g, 14, 8, '?');
+    rect(g, 20, 9, 8, 1, 'B'); for (let c = 21; c <= 26; c++) set(g, c, 8, 'o');
+    enemies.push(
+      { type: 'boo', x: 26 * 16, y: 6.5 * 16 },
+      { type: 'drybones', x: 34 * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: 44 * 16, y: 5.5 * 16 }
+    );
+    // Stepping ledges leading up to the upper secret balcony (row 7)
+    rect(g, 38, 10, 4, 1, 'X');
+    rect(g, 44, 8, 5, 1, 'X');
+    rect(g, 51, 7, 10, 1, 'X');
+    for (let c = 52; c <= 55; c++) set(g, c, 5, 'o'); // Coin hint toward Secret Upper Door!
+    set(g, 46, 5, 'P');
+    // Decoy ground door loops back; upper balcony door enters Chamber 2!
+    doors.push(
+      { col: 58, bottomRow: 12, destCol: 14, destRow: 12, msg: 'HAUNTED LOOP!', isExit: false },
+      { col: 56, bottomRow: 7, destCol: 72, destRow: 12, msg: 'SECRET HALL!', isExit: false }
+    );
+
+    // Chamber 2 (cols 68..146): Grand Haunted Gallery + Checkpoint + Moving Lift + Secret Rafters Exit Door!
+    checkpointCol = 74;
+    set(g, 79, 8, 'M'); set(g, 81, 8, '?'); set(g, 83, 8, 'C');
+    rect(g, 88, 9, 10, 1, 'B');
+    enemies.push(
+      { type: 'boo', x: 92 * 16, y: 5.5 * 16 },
+      { type: 'drybones', x: 96 * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: 108 * 16, y: 7.5 * 16 },
+      { type: 'drybones', x: 118 * 16, y: 12 * 16 - 20 },
+      { type: 'boo', x: 126 * 16, y: 5.0 * 16 }
+    );
+    // Haunted lift carrying Mario up to the high balcony rafters!
+    platforms.push({ x: 112 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 36, dir: -1, kind: 'std' });
+    rect(g, 120, 7, 20, 1, 'X');
+    set(g, 125, 4, 'S'); set(g, 127, 4, '1');
+    for (let c = 131; c <= 135; c++) set(g, c, 5, 'o');
+    doors.push(
+      { col: 139, bottomRow: 12, destCol: 82, destRow: 12, msg: 'SPOOKY TRICK!', isExit: false },
+      { col: 136, bottomRow: 7, destCol: 155, destRow: 12, msg: 'MANSION EXIT!', isExit: true }
+    );
+
+    // Moonlit Veranda (cols 150..195): Safe open finish gallery + Flagpole!
+    for (let c = 158; c <= 165; c++) set(g, c, 9, 'o');
+    stairs(g, 168, 7, 1); rect(g, 175, 5, 1, 7, 'X'); flagCol = 182;
+    return wrap({ id: 34, code: '9-2', name: 'Boo Mansion', theme: 'ghost', timeLimit: 380, width: W, grid: g });
+  }
+
+  if (worldIdx === 34) {
+    // 9-3: KOOPA SKY FLEET (SMB3 World 8 Airship — Riveted Hull Decks, Bob-ombs, Cannons & Fire Bars!)
+    const W = 212, g = fill(W);
+    spawn = { x: 40, y: 128 };
+    bulletStorm = true;
+
+    // Airship #1 (cols 0..42): Launching Frigate
+    rect(g, 0, 10, 42, 4, 'G');
+    rect(g, 18, 7, 10, 1, 'B'); set(g, 11, 6, 'M'); set(g, 13, 6, '?');
+    addBlaster(g, 28, 8);
+    enemies.push(
+      { type: 'bobomb', x: 20 * 16, y: 10 * 16 - 14 },
+      { type: 'bobomb', x: 35 * 16, y: 10 * 16 - 14 }
+    );
+    // Sky gap #1 + Moving Lift
+    platforms.push({ x: 44 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: 43 * 16, max: 49 * 16, speed: 44, dir: 1, kind: 'std' });
+    for (let c = 44; c <= 50; c++) set(g, c, 6, 'o');
+
+    // Airship #2 (cols 52..86): Gunship Cruiser with Brick Bulkhead & Bob-ombs!
+    rect(g, 52, 10, 34, 4, 'G');
+    rect(g, 62, 7, 2, 3, 'B'); // Blastable brick bulkhead concealing secret 1-Up!
+    set(g, 65, 8, '1'); set(g, 67, 8, 'M');
+    addBlaster(g, 74, 7);
+    addFireBar(g, 80, 8, 2.0, 4, 0);
+    enemies.push(
+      { type: 'bobomb', x: 58 * 16, y: 10 * 16 - 14 },
+      { type: 'paratroopa', color: 'red', x: 70 * 16, y: 5.5 * 16, amp: 24, phase: 0 }
+    );
+    // Sky gap #2
+    platforms.push({ x: 87 * 16, y: 9 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 38, dir: -1, kind: 'std' });
+
+    // Airship #3 (cols 92..132): Mid-Fleet Carrier + Checkpoint!
+    rect(g, 92, 10, 40, 4, 'G');
+    checkpointCol = 97;
+    set(g, 101, 6, 'M'); set(g, 103, 6, 'P');
+    rect(g, 108, 7, 12, 1, 'B'); for (let c = 109; c <= 118; c++) set(g, c, 6, 'o');
+    addBlaster(g, 124, 8);
+    enemies.push(
+      { type: 'bobomb', x: 112 * 16, y: 10 * 16 - 14 },
+      { type: 'hammerbro', x: 115 * 16, y: 7 * 16 - 20, minX: 108 * 16, maxX: 119 * 16, throwTimer: 1.0, jumpTimer: 2.2 },
+      { type: 'bobomb', x: 128 * 16, y: 10 * 16 - 14 }
+    );
+    // Sky gap #3
+    platforms.push({ x: 134 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'x', min: 133 * 16, max: 139 * 16, speed: 46, dir: 1, kind: 'std' });
+
+    // Airship #4 (cols 142..170): Dreadnought Battery
+    rect(g, 142, 10, 28, 4, 'G');
+    addBlaster(g, 148, 8);
+    addFireBar(g, 155, 8, -2.2, 4, 0.8);
+    set(g, 160, 6, 'S'); set(g, 162, 6, 'M');
+    enemies.push(
+      { type: 'bobomb', x: 152 * 16, y: 10 * 16 - 14 },
+      { type: 'paratroopa', color: 'green', x: 164 * 16, y: 8 * 16 }
+    );
+    // Stern Landing Deck & Flagpole (cols 174..W-1 at standard row 12 for crisp flagpole landing!)
+    ground(g, 174, W - 1);
+    stairs(g, 184, 7, 1); rect(g, 191, 5, 1, 7, 'X'); flagCol = 198;
+    return wrap({ id: 35, code: '9-3', name: 'Koopa Sky Fleet', theme: 'airship', timeLimit: 380, width: W, grid: g });
+  }
+
+  // 9-4: OBSIDIAN CALDERA (Volcanic Dark Land — Thwomps, Dry Bones, Podoboos, Fire Bars & Bowser Finale!)
+  const W = 212, g = fill(W);
+  rect(g, 0, 13, W, 1, 'L');
   bowserFireApproach = true;
-  ground(g, 0, 22, 'X'); set(g, 11, 8, 'M'); set(g, 13, 8, '?');
-  addPodoboo(24.5, 0.3);
-  // Opening Double-Arm Fire Bar Corridor
-  ground(g, 27, 42, 'X');
-  addFireBar(g, 35, 8, 2.2, 5, 0, true);
-  // Maze Gate 1 (cols 44..82): UPPER coin deck!
-  ground(g, 44, 84, 'X');
-  rect(g, 46, 10, 2, 2, 'X'); rect(g, 50, 7, 30, 1, 'X');
-  for (let c = 54; c <= 66; c += 2) set(g, c, 5, 'o');
-  addFireBar(g, 62, 7, 2.2, 4, 0);
-  enemies.push({ type: 'buzzy', x: 69 * 16, y: 6 * 16 }, { type: 'buzzy', x: 72 * 16, y: 11 * 16 });
-  mazeSections.push({ checkCol: 80, loopBackX: 46 * 16, correctMinY: 0, correctMaxY: 7.5 * 16, hint: 'TRY UPPER PATH!', cleared: false });
-  // Checkpoint + Long 9-Orb Fire Bar + Hammer Bro
-  checkpointCol = 86;
-  ground(g, 85, 116, 'X'); set(g, 89, 8, 'M'); set(g, 91, 5, '1');
-  addFireBar(g, 98, 8, 1.8, 9, 0.5);
-  rect(g, 106, 8, 8, 1, 'B');
-  enemies.push({ type: 'hammerbro', x: 110 * 16, y: 8 * 16 - 20, minX: 106 * 16, maxX: 113 * 16, throwTimer: 0.9, jumpTimer: 2.1 });
-  // Iconic 1985 NES 8-4 Pipe Maze Chamber (cols 120..162): pick the right pipe -> Underwater Castle Sub-Section!
-  ground(g, 120, 165, 'X');
-  pipe(g, 127, 9, false, plants);
-  pipe(g, 139, 9, false, plants);
-  pipe(g, 151, 9, false, plants);
-  // Subtle gold-coin arch hinting the middle pipe!
-  set(g, 138, 6, 'o'); set(g, 139, 5, 'o'); set(g, 140, 5, 'o'); set(g, 141, 6, 'o');
-  addFireBar(g, 134, 8, 2.2, 4, 0.4);
-  addFireBar(g, 146, 8, -2.2, 4, 1.2);
-  enemies.push({ type: 'buzzy', x: 145 * 16, y: 11 * 16 });
-  // Stone divider wall blocking passage unless Mario takes the correct Underwater Castle pipe!
-  rect(g, 163, 2, 3, 10, 'X');
-  warpPipes.push(
-    { col: 127, topRow: 9, loopBackCol: 121, loopBackRow: 10 },
-    { col: 139, topRow: 9, exitCol: 168, exitRow: 10, kind: 'water_castle' },
-    { col: 151, topRow: 9, loopBackCol: 121, loopBackRow: 10 }
+
+  // Basalt Entry Span + Opening Thwomp & Dry Bones
+  ground(g, 0, 30, 'G');
+  set(g, 10, 8, 'M'); set(g, 12, 8, '?');
+  enemies.push(
+    { type: 'thwomp', x: 20 * 16, y: 3.5 * 16 },
+    { type: 'drybones', x: 26 * 16, y: 12 * 16 - 20 }
   );
-  // Pre-Boss Final Deck + Exit Pipe from Underwater Castle + TRUE KING KOOPA + PRINCESS PEACH!
-  ground(g, 166, 179, 'X');
-  pipe(g, 168, 10, false, plants);
-  set(g, 174, 8, 'M'); set(g, 176, 8, '?');
-  addCastleEnd(g, W, 180, 20, { hp: 8, fireTimer: 1.1, jumpTimer: 1.85, throwsHammers: true, hammerTimer: 1.85, falseBossType: null }, 'princess');
-  return wrap({ id: 32, code: '8-4', name: 'Bowser Royal Keep', theme: 'castle', timeLimit: 400, width: W, grid: g, flagCol: 0 });
+  addPodoboo(32.5, 0.3);
+
+  // Caldera Bridge #1: Dual Thwomp Gauntlet + Podoboos
+  ground(g, 35, 62, 'G');
+  rect(g, 42, 8, 8, 1, 'B'); set(g, 45, 8, 'C');
+  enemies.push(
+    { type: 'thwomp', x: 40 * 16, y: 3.2 * 16 },
+    { type: 'drybones', x: 48 * 16, y: 12 * 16 - 20 },
+    { type: 'thwomp', x: 55 * 16, y: 3.5 * 16 }
+  );
+  addPodoboo(65.5, 0.7);
+  // Moving volcanic lift across magma chasm
+  platforms.push({ x: 68 * 16, y: 10 * 16, w: 48, h: 8, axis: 'x', min: 66 * 16, max: 80 * 16, speed: 46, dir: 1, kind: 'std' });
+  for (let c = 68; c <= 81; c += 2) set(g, c, 7, 'o');
+  addPodoboo(75.5, 1.1);
+
+  // Checkpoint Bastion (cols 86..120)
+  ground(g, 86, 120, 'G');
+  checkpointCol = 92;
+  set(g, 96, 8, 'M'); set(g, 98, 5, '1');
+  addFireBar(g, 104, 8, 2.0, 5, 0, true);
+  enemies.push(
+    { type: 'drybones', x: 111 * 16, y: 12 * 16 - 20 },
+    { type: 'thwomp', x: 116 * 16, y: 3.2 * 16 }
+  );
+  addPodoboo(123, 0.5);
+
+  // Obsidian Keep Approach (cols 126..170)
+  ground(g, 126, 146, 'G');
+  rect(g, 132, 8, 9, 1, 'B'); set(g, 136, 8, 'S');
+  enemies.push(
+    { type: 'thwomp', x: 130 * 16, y: 3.5 * 16 },
+    { type: 'drybones', x: 138 * 16, y: 12 * 16 - 20 },
+    { type: 'hammerbro', x: 141 * 16, y: 8 * 16 - 20, minX: 132 * 16, maxX: 140 * 16, throwTimer: 1.0, jumpTimer: 2.1 }
+  );
+  addPodoboo(149, 0.4);
+  ground(g, 152, 173, 'G');
+  addFireBar(g, 159, 8, -2.1, 5, 0.7);
+  set(g, 166, 8, 'M'); set(g, 168, 8, '?');
+  enemies.push({ type: 'thwomp', x: 163 * 16, y: 3.2 * 16 });
+
+  // Grand Volcanic Bowser Bridge + Axe Finale!
+  addCastleEnd(g, W, 174, 20, { hp: 8, fireTimer: 1.15, jumpTimer: 1.85, throwsHammers: true, hammerTimer: 1.9, falseBossType: null }, 'princess');
+  return wrap({ id: 36, code: '9-4', name: 'Obsidian Caldera', theme: 'volcano', timeLimit: 400, width: W, grid: g, flagCol: 0 });
 }
+

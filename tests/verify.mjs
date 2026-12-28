@@ -26,7 +26,12 @@ import { buildClassicLevel } from '../src/levels/classic.js';
 import { buildRemixLevel } from '../src/levels/remix.js';
 import { startNewRun, startLevel, startDebugLevel, update, hitBlockFromBelow, hurtPlayer, dropReserveItem } from '../src/simulation.js';
 import { saveQuickState, loadQuickState } from '../src/storage.js';
-import { MARIO_SMALL, MARIO_BIG, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT } from '../src/sprites.js';
+import {
+  MARIO_SMALL, MARIO_BIG, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT,
+  SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
+  SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
+  SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
+} from '../src/sprites.js';
 import '../src/renderer.js';
 import '../src/ui.js';
 
@@ -34,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error('ASSERTION FAILED: ' + msg);
 }
 
-// 0. Validate all Mario sprite poses (strictly 16px wide, valid tokens, required animation frames)
+// 0. Validate all Mario sprite poses (strictly 16px wide, valid tokens, required animation frames) + 12 new biome enemy sprites
 for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'climb', 'die', 'swim1', 'swim2', 'swim3']) {
   assert(Array.isArray(MARIO_SMALL[pose]) && MARIO_SMALL[pose].length >= 13, `MARIO_SMALL.${pose} missing/short`);
   for (const r of MARIO_SMALL[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_SMALL.${pose} bad row: ${r}`);
@@ -43,7 +48,16 @@ for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'duc
   assert(Array.isArray(MARIO_BIG[pose]) && MARIO_BIG[pose].length >= 18, `MARIO_BIG.${pose} missing/short`);
   for (const r of MARIO_BIG[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_BIG.${pose} bad row: ${r}`);
 }
-console.log('✓ Validated all 25 Mario sprite poses (12 Small + 13 Big, 16px wide, valid tokens)');
+for (const [name, spr] of Object.entries({
+  SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
+  SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
+  SPR_DRYBONES_1, SPR_DRYBONES_2, SPR_DRYBONES_PILE,
+})) {
+  assert(Array.isArray(spr) && spr.length >= 8, `${name} missing/short`);
+  const w0 = spr[0].length;
+  for (const row of spr) assert(row.length === w0, `${name} inconsistent row width`);
+}
+console.log('✓ Validated all 25 Mario sprite poses + 12 new biome enemy sprites');
 
 // 1. Version markers & sw.js offline precache completeness
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -74,9 +88,9 @@ const renderHot = rendererSrc.slice(rendererSrc.indexOf('export function render(
 assert(!/createLinearGradient|createRadialGradient/.test(renderHot), 'renderer.js must not allocate gradients inside render()/drawScenery()');
 console.log('✓ Zero per-frame Canvas gradient allocations verified in src/renderer.js');
 
-// 3. Build all 64 stages (32 Classic + 32 Remix B) & verify shared entity schemas
+// 3. Build all 72 stages (36 Classic + 36 Remix B) & verify shared entity schemas
 let remixBlasters = 0;
-for (let i = 0; i < 32; i++) {
+for (let i = 0; i < 36; i++) {
   const c = buildClassicLevel(i);
   const r = buildRemixLevel(i, 1985);
   assert(c && c.grid && c.grid.length === 14, `Classic stage ${i} invalid`);
@@ -86,16 +100,16 @@ for (let i = 0; i < 32; i++) {
     remixBlasters++;
   }
 }
-console.log(`✓ Built all 64 stages (32 Classic + 32 Remix B; ${remixBlasters} Remix Bill Blasters verified)`);
+console.log(`✓ Built all 72 stages (36 Classic + 36 Remix B; ${remixBlasters} Remix Bill Blasters verified)`);
 
-// 4. Verify all 128 checkpoint restores (Classic + Remix B × Small & Super)
+// 4. Verify all 144 checkpoint restores (Classic + Remix B × Small & Super)
 function checkNoOverlap(p, area) {
   const c0 = Math.floor(p.x / TILE), c1 = Math.floor((p.x + p.w - 0.01) / TILE);
   const r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 0.01) / TILE);
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const ch = (r >= 0 && r < area.height && c >= 0 && c < area.width) ? area.grid[r][c] : '.';
-      if (isSolidTile(ch) || ch === 'L') return { ok: false, ch, c, r };
+      if (isSolidTile(ch) || ch === 'L' || ch === 'q') return { ok: false, ch, c, r };
     }
   }
   if (p.x < 2 || p.x + p.w > area.width * TILE - 2 || p.y < 2 || p.y + p.h > 13 * TILE + 2) {
@@ -107,7 +121,7 @@ function checkNoOverlap(p, area) {
 let cpChecked = 0;
 for (const camp of ['classic', 'remix']) {
   save.campaign = camp;
-  for (let w = 0; w < 32; w++) {
+  for (let w = 0; w < 36; w++) {
     for (const pow of [0, 1]) {
       startLevel(w, true, pow);
       const res = checkNoOverlap(game.player, activeArea());
@@ -483,5 +497,112 @@ console.log('✓ Verified Extra Power-Ups toggle (Super Leaf, Ice Flower, P-Swit
   assert(game.mode === 'flag_anim', 'Walking back left into Outdoor Flag Yard pedestal must cleanly grab flagpole');
 }
 console.log('✓ Verified flagpole over-jump recovery & Outdoor Flag Yard right-side grab');
+
+// 13. World 9 Classic Biomes & 6 New Enemies (Desert, Ghost House, Sky Airship, Volcano) + Debug Biomes
+{
+  // 13a. 9-1 Desert: Quicksand hop-out, Angry Sun swoop, Pokey fireball shrink, & clearing 9-1 doesn't unlock 2-1
+  save.campaign = 'classic';
+  save.highestUnlocked = 1;
+  startNewRun(32);
+  game.mode = 'playing';
+  assert(game.level.theme === 'desert' && game.level.code === '9-1', '9-1 must be Desert theme');
+  // Quicksand slow-sink & jump escape at col 35
+  game.player.x = 35 * TILE; game.player.y = 12 * TILE - 10; game.player.vy = 20; game.player.onGround = false;
+  update(1 / 60);
+  assert(game.player.vy <= 30, 'Quicksand must slow downward sink velocity');
+  inputTimers.jumpBuffer = 0.1;
+  update(1 / 60);
+  assert(game.player.vy < -150, 'Jumping in quicksand must launch Mario upward to escape');
+  // Angry Sun swoop check
+  const sun = game.enemies.find((e) => e.type === 'angry_sun');
+  assert(sun, '9-1 must contain Angry Sun');
+  sun.timer = 0.01;
+  for (let f = 0; f < 10; f++) update(1 / 60);
+  assert(sun.state === 'swoop', 'Angry Sun must enter swoop state when timer expires');
+  // Pokey fireball segment shrink
+  const pokey = game.enemies.find((e) => e.type === 'pokey');
+  assert(pokey && pokey.segments >= 3, '9-1 must contain multi-segment Pokey');
+  const prevSegs = pokey.segments;
+  game.camX = Math.max(0, pokey.x - 80);
+  game.fireballs.push({ x: pokey.x + 4, y: pokey.y + 8, w: 6, h: 6, vx: 60, vy: 0, life: 2.0, ice: false });
+  update(1 / 60);
+  assert(pokey.segments === prevSegs - 1, 'Fireball must shrink Pokey by 1 segment');
+  // Clearing 9-1 must NOT unlock 2-1 on a fresh save
+  game.player.x = game.level.flagCol * TILE + 4; game.player.y = 5 * TILE;
+  update(1 / 60);
+  for (let f = 0; f < 600 && game.mode !== 'result'; f++) update(1 / 60);
+  assert(game.mode === 'result' && save.highestUnlocked === 1, 'Clearing always-unlocked 9-1 must not unlock Worlds 2-8');
+
+  // 13b. 9-2 Ghost House: Boo look-away shy vs chase + Haunted Puzzle Door teleport
+  startNewRun(33);
+  game.mode = 'playing';
+  assert(game.level.theme === 'ghost' && game.level.doors.length >= 4, '9-2 must be Ghost House with doors');
+  const boo = game.enemies.find((e) => e.type === 'boo');
+  assert(boo, '9-2 must contain Boo');
+  boo.active = true;
+  game.player.x = boo.x - 48; game.player.y = boo.y; game.player.facing = 1; // Facing toward Boo
+  update(1 / 60);
+  assert(boo.shy === true && boo.vx === 0 && boo.vy === 0, 'Boo must freeze & turn shy when Mario looks at it');
+  game.player.facing = -1; // Turn back on Boo
+  const oldBooX = boo.x;
+  for (let f = 0; f < 12; f++) update(1 / 60);
+  assert(boo.shy === false && boo.x < oldBooX, 'Boo must chase Mario when Mario turns away');
+  // Enter secret upper Door B (doors[1]) pressing Down
+  const doorB = game.level.doors[1];
+  game.player.x = doorB.col * TILE + 2;
+  game.player.y = doorB.bottomRow * TILE - game.player.h;
+  game.player.onGround = true;
+  keys.down = true;
+  update(1 / 60);
+  keys.down = false;
+  assert(Math.abs(game.player.x - (doorB.destCol * TILE + 2)) < 24, 'Ghost House door must teleport Mario to destination');
+
+  // 13c. 9-3 Sky Airship: Bob-omb stomp -> lit -> explosion destroys adjacent brick!
+  startNewRun(34);
+  game.mode = 'playing';
+  assert(game.level.theme === 'airship', '9-3 must be Airship theme');
+  const bomb = game.enemies.find((e) => e.type === 'bobomb');
+  assert(bomb, '9-3 must contain Bob-omb');
+  bomb.active = true; bomb.x = 20 * TILE; bomb.y = 10 * TILE - 14; bomb.vx = 0; bomb.onGround = true;
+  game.level.grid[9][21] = 'B'; // Place brick next to Bob-omb
+  game.player.x = bomb.x; game.player.y = bomb.y - game.player.h + 4; game.player.vy = 60;
+  update(1 / 60);
+  assert(bomb.state === 'lit', 'Stomping Bob-omb must light its fuse');
+  game.player.x = 12 * TILE; // Move Mario away from blast
+  bomb.fuseTimer = 0.01;
+  update(1 / 60);
+  assert(!game.enemies.includes(bomb) && game.level.grid[9][21] === '.', 'Bob-omb explosion must remove Bob-omb and break nearby brick');
+
+  // 13d. 9-4 Volcanic Dark Land: Thwomp slam + Dry Bones crumble & reassemble
+  startNewRun(35);
+  game.mode = 'playing';
+  assert(game.level.theme === 'volcano' && game.level.axePos, '9-4 must be Volcano theme with Bowser Axe');
+  const thw = game.enemies.find((e) => e.type === 'thwomp');
+  const db = game.enemies.find((e) => e.type === 'drybones');
+  assert(thw && db, '9-4 must contain Thwomp and Dry Bones');
+  thw.active = true;
+  game.player.x = thw.x + 4; game.player.y = 12 * TILE - game.player.h;
+  update(1 / 60);
+  assert(thw.state === 'slam', 'Thwomp must slam when Mario approaches underneath');
+  game.player.x = thw.x - 64; // Step clear before impact
+  for (let f = 0; f < 60 && thw.state === 'slam'; f++) update(1 / 60);
+  assert(thw.state === 'rest', 'Thwomp must land in rest state on solid ground');
+  // Dry Bones stomp -> crumbled -> reassembles
+  db.active = true; db.x = 26 * TILE; db.y = 12 * TILE - 20; db.vx = 0;
+  game.player.x = db.x; game.player.y = db.y - game.player.h + 4; game.player.vy = 60;
+  update(1 / 60);
+  assert(db.state === 'crumbled', 'Stomping Dry Bones must crumble it');
+  db.crumbleTimer = 0.01;
+  update(1 / 60);
+  assert(db.state === 'walk', 'Crumbled Dry Bones must reassemble back into walk state');
+
+  // 13e. All 4 new Debug biomes build & start cleanly
+  for (const bk of ['desert', 'ghost', 'airship', 'volcano']) {
+    startDebugLevel(bk, true);
+    assert(game.level.theme === bk && checkNoOverlap(game.player, activeArea()).ok, `Debug biome ${bk} spawn failed`);
+  }
+  game.debugLevel = null; game.permStar = false;
+}
+console.log('✓ Verified World 9 biomes (Desert, Ghost, Airship, Volcano), 6 new enemies & Debug biomes');
 
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

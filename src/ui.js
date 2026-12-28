@@ -121,7 +121,7 @@ function renderThemeChips() {
   );
 }
 
-const isStageUnlocked = (w) => !!save.unlockAll || w.id <= getCampaignUnlocked();
+const isStageUnlocked = (w) => !!save.unlockAll || w.id >= 33 || w.id <= getCampaignUnlocked();
 
 function syncCampaignButtons() {
   const isRemix = save.campaign === 'remix';
@@ -135,8 +135,12 @@ function syncCampaignButtons() {
 
 function selectCampaign(nextCamp) {
   save.campaign = nextCamp === 'remix' ? 'remix' : 'classic';
-  const maxId = save.unlockAll ? 32 : getCampaignUnlocked();
-  if (selection.worldIdx + 1 > maxId) selection.worldIdx = Math.max(0, maxId - 1);
+  const metaList = getActiveMetaList();
+  const curStage = metaList[selection.worldIdx];
+  if (!curStage || !isStageUnlocked(curStage)) {
+    const maxId = save.unlockAll ? metaList.length : getCampaignUnlocked();
+    selection.worldIdx = Math.max(0, Math.min(metaList.length - 1, maxId - 1));
+  }
   flushSave();
   game.level = buildLevel(selection.worldIdx);
   game.inBonusRoom = false;
@@ -152,25 +156,27 @@ export function renderWorldGrid() {
   const starsMap = getCampaignStarsMap();
   const totalStars = Object.values(starsMap || {}).reduce((a, b) => a + b, 0);
   const maxStars = metaList.length * 3;
+  const numWorlds = Math.ceil(metaList.length / 4);
   selection.worldGroup = Math.floor(Math.max(0, Math.min(metaList.length - 1, selection.worldIdx)) / 4);
 
   const campLabel = save.campaign === 'remix' ? `Remix B #${save.remixSeed}` : 'Classic NES';
   if (dom.titleBestLine) {
     dom.titleBestLine.textContent = save.bestScore > 0
-      ? `${campLabel} · Best: ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars} · World ${selection.worldGroup + 1}/8`
-      : `${campLabel}: 32 Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles`;
+      ? `${campLabel} · Best: ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars} · World ${selection.worldGroup + 1}/${numWorlds}`
+      : `${campLabel}: ${metaList.length} Levels (1-1 to 9-4) · Desert · Ghost · Airship · Volcano`;
   }
 
   if (dom.worldTabs) {
     let tabsHtml = '';
-    for (let g = 0; g < 8; g++) {
+    for (let g = 0; g < numWorlds; g++) {
       const base = g * 4;
       const groupStages = metaList.slice(base, base + 4);
       const groupUnlocked = groupStages.some(isStageUnlocked);
       const groupStars = groupStages.reduce((acc, s) => acc + (starsMap[s.id] || 0), 0);
       const active = g === selection.worldGroup;
-      const badge = !groupUnlocked ? '🔒' : (groupStars > 0 ? `★${groupStars}` : '·');
-      tabsHtml += `<button class="world-tab ${active ? 'active' : ''}" data-group="${g}" role="tab" aria-selected="${active}" ${groupUnlocked ? '' : 'disabled'}><span>W${g + 1}</span><span class="wt-dot">${badge}</span></button>`;
+      const isBonus = g === 8;
+      const badge = !groupUnlocked ? '🔒' : (groupStars > 0 ? `★${groupStars}` : (isBonus ? 'NEW' : '·'));
+      tabsHtml += `<button class="world-tab ${isBonus ? 'bonus-tab' : ''} ${active ? 'active' : ''}" data-group="${g}" role="tab" aria-selected="${active}" ${groupUnlocked ? '' : 'disabled'}><span>${isBonus ? '★9' : `W${g + 1}`}</span><span class="wt-dot">${badge}</span></button>`;
     }
     dom.worldTabs.innerHTML = tabsHtml;
     dom.worldTabs.querySelectorAll('.world-tab').forEach((tab) => {
@@ -259,7 +265,7 @@ export function syncContinuesUI() {
 export function syncUnlockAllUI() {
   if (!dom.togUnlockAll) return;
   const on = !!save.unlockAll;
-  dom.togUnlockAll.textContent = on ? 'On (All 32)' : 'Off';
+  dom.togUnlockAll.textContent = on ? 'On (All 36)' : 'Off';
   dom.togUnlockAll.classList.toggle('on', on);
 }
 
@@ -340,7 +346,7 @@ export function setPaused(paused) {
 export function showResultScreen(won, stars = 0) {
   const metaList = getActiveMetaList();
   const isDebug = !!game.debugLevel;
-  const isFinalVictory = !!won && !isDebug && game.worldIdx === metaList.length - 1;
+  const isFinalVictory = !!won && !isDebug && (game.worldIdx === 31 || game.worldIdx === metaList.length - 1);
   game.mode = 'result';
   game.lastResultWon = !!won;
   AudioSys.setHurry(false);
@@ -357,9 +363,14 @@ export function showResultScreen(won, stars = 0) {
       dom.resSub.textContent = `${dl.label} #${dl.seed} complete! Generate another ${dl.label} stage?`;
       btnPrim.textContent = `🎲 Next ${dl.label}`;
       btnPrim.onclick = () => startDebugLevel(dl.biomeKey, game.permStar);
-    } else if (game.worldIdx === metaList.length - 1) {
+    } else if (game.worldIdx === 31 && metaList.length > 32) {
       dom.resTitle.textContent = 'QUEST COMPLETE!';
-      dom.resSub.textContent = `THANK YOU MARIO! Rescued the Princess across all 8 worlds (${save.campaign === 'remix' ? 'Remix B' : 'Classic'} 32 levels)! Play Loop+?`;
+      dom.resSub.textContent = `THANK YOU MARIO! Rescued the Princess across Worlds 1–8 (${save.campaign === 'remix' ? 'Remix B' : 'Classic'})! Ready for World 9 Bonus Realms?`;
+      btnPrim.textContent = '★ World 9 Bonus →';
+      btnPrim.onclick = () => startLevel(32, false, game.player.power);
+    } else if (game.worldIdx === metaList.length - 1) {
+      dom.resTitle.textContent = 'BONUS REALMS COMPLETE!';
+      dom.resSub.textContent = 'Conquered Desert, Ghost House, Sky Airship & Obsidian Caldera! Play Loop+?';
       btnPrim.textContent = 'Play Loop + →';
       btnPrim.onclick = () => { game.loopCount++; startLevel(0, false, game.player.power); };
     } else {
@@ -654,7 +665,7 @@ export function initUI() {
     markDirty();
     renderWorldGrid();
     updateHud();
-    showActionToast(`🎲 Regenerated 32 Remix B Levels (Seed #${save.remixSeed})`);
+    showActionToast(`🎲 Regenerated 36 Remix B Levels (Seed #${save.remixSeed})`);
   });
 
   $('btn-start').addEventListener('click', () => {
