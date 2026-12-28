@@ -34,15 +34,15 @@ function assert(cond, msg) {
 }
 
 // 0. Validate all Mario sprite poses (strictly 16px wide, valid tokens, required animation frames)
-for (const pose of ['idle', 'run1', 'run2', 'run3', 'jump', 'skid', 'climb', 'die', 'swim1', 'swim2', 'swim3']) {
+for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'climb', 'die', 'swim1', 'swim2', 'swim3']) {
   assert(Array.isArray(MARIO_SMALL[pose]) && MARIO_SMALL[pose].length >= 13, `MARIO_SMALL.${pose} missing/short`);
   for (const r of MARIO_SMALL[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_SMALL.${pose} bad row: ${r}`);
 }
-for (const pose of ['idle', 'run1', 'run2', 'run3', 'jump', 'skid', 'duck', 'climb', 'fire', 'swim1', 'swim2', 'swim3']) {
+for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'duck', 'climb', 'fire', 'swim1', 'swim2', 'swim3']) {
   assert(Array.isArray(MARIO_BIG[pose]) && MARIO_BIG[pose].length >= 18, `MARIO_BIG.${pose} missing/short`);
   for (const r of MARIO_BIG[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_BIG.${pose} bad row: ${r}`);
 }
-console.log('✓ Validated all 23 Mario sprite poses (11 Small + 12 Big, 16px wide, valid tokens)');
+console.log('✓ Validated all 25 Mario sprite poses (12 Small + 13 Big, 16px wide, valid tokens)');
 
 // 1. Version markers & sw.js offline precache completeness
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

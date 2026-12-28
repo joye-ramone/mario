@@ -1212,7 +1212,7 @@ export function updatePlayer(dt) {
     killPlayer();
     return;
   }
-  if (p.onGround && Math.abs(p.vx) > 8) p.animTimer += dt * (4.5 + Math.abs(p.vx) * 0.08);
+  if (p.onGround && Math.abs(p.vx) > 8) p.animTimer += dt * (3.2 + Math.abs(p.vx) * 0.068);
   else if (underwater && !p.onGround) p.animTimer += dt * (p.swimAnimTimer > 0 ? 11 : 4.5);
   else p.animTimer = 0;
 }

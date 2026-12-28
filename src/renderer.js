@@ -2189,7 +2189,7 @@ const MARIO_PAL_STARS = [
   { R: '#F472B6', B: '#2563EB', D: '#1842B0', S: '#FFEDD5', H: '#831843', Y: '#FFD54F', W: '#FFFFFF', K: '#000000' },
 ];
 
-const RUN_CYCLE = ['run1', 'run2', 'run3', 'run2'];
+const RUN_CYCLE = ['run1', 'run2', 'run3', 'run4'];
 
 function drawMario(p, camX) {
   if (p.invulnTimer > 0 && Math.floor(game.tick * 22) % 2 === 0) return;
