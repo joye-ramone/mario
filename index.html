@@ -354,6 +354,42 @@
     .camp-seed-btn:active { transform: scale(0.94); }
     .camp-seed-btn.hidden { display: none; }
 
+    .debug-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .debug-head {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7DD3FC;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .debug-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .debug-select {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 214, 0.32);
+      background: rgba(15, 23, 42, 0.85);
+      color: #F1F5F9;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
     .controls-hint {
       margin-top: 12px;
       font-size: 11.5px;
@@ -1031,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v34</span>
+          <span class="ver-pill" id="title-version">v35</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1136,6 +1172,28 @@
       <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
       <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
       <div class="setting-row"><span>Unlock All 32 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
+      <div class="debug-box">
+        <div class="debug-head">
+          <span>🧪 Debug Level Generator</span>
+          <button id="tog-perm-star" class="toggle-btn" type="button" style="padding:4px 9px; font-size:11px;">★ Perm Star: Off</button>
+        </div>
+        <div class="debug-row">
+          <select id="debug-biome-select" class="debug-select" aria-label="Debug biome">
+            <option value="overworld">🌿 Overworld Plains</option>
+            <option value="underground">⛏ Underground Cavern</option>
+            <option value="sky">🌳 Sky Treetops</option>
+            <option value="mushroom">🍄 Mushroom Canopy</option>
+            <option value="underwater">🌊 Underwater Reef</option>
+            <option value="bridge">🐟 Cheep-Cheep Bridge</option>
+            <option value="night">🌙 Starlight Night</option>
+            <option value="snow">❄️ Winter Snow</option>
+            <option value="snow_treetop">🏔 Frosted Treetops</option>
+            <option value="castle">🏰 Castle Maze &amp; Boss</option>
+            <option value="castle_84">👑 8-4 Water Castle</option>
+          </select>
+          <button id="btn-debug-play" class="btn btn-primary" type="button" style="padding:7px 11px; font-size:12px;">▶ Play ★</button>
+        </div>
+      </div>
       <div class="setting-row">
         <span>Quick Save / Load</span>
         <div class="inline-actions">
@@ -1145,7 +1203,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v34</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v35</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1216,7 +1274,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v34';
+    const APP_VERSION = 'v35';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -1455,6 +1513,7 @@
       starsByLevel: {}, bestByLevel: {}, worldsCleared: 0,
       campaign: 'classic', remixSeed: 1985,
       highestUnlockedRemix: 1, starsByLevelRemix: {}, bestByLevelRemix: {},
+      debugPermStar: false, debugBiome: 'overworld',
       theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true, unlockAll: false,
     });
 
@@ -1487,7 +1546,7 @@
         if (game.mode === 'playing') setPaused(true);
         else AudioSys.stopMusic();
       } else if (game.mode === 'pipe_anim' && save.music) {
-        AudioSys.startMusic(game.player && game.player.starTimer > 0 ? 'star' : activeTheme());
+        AudioSys.startMusic(desiredTrack());
       }
     });
 
@@ -5676,7 +5735,23 @@
       vines: [], particles: [], popups: [], bumps: [], coinBlocks: new Map(),
       flagY: 0, flagAnimPhase: 0, flagTimer: 0, fireworksLeft: 0,
       axeTimer: 0, bridgeCollapseCol: 0, bridgeStartCol: 132, dyingTimer: 0,
+      permStar: false, debugLevel: null,
       pipeAnim: null, // { dir: 'down'|'up'|'right'|'tally'|'wait', timer, duration, onComplete }
+    };
+
+    const SPAWN_IMMORTAL_SEC = 2.8;
+    const DEBUG_BIOMES = {
+      overworld:    { label: 'Overworld Plains',   templateIdx: 0  },
+      underground:  { label: 'Underground Cavern', templateIdx: 1  },
+      sky:          { label: 'Sky Treetops',       templateIdx: 2  },
+      mushroom:     { label: 'Mushroom Canopy',    templateIdx: 14 },
+      underwater:   { label: 'Underwater Reef',    templateIdx: 5  },
+      bridge:       { label: 'Cheep-Cheep Bridge', templateIdx: 26 },
+      night:        { label: 'Starlight Night',    templateIdx: 8  },
+      snow:         { label: 'Winter Snow',        templateIdx: 17 },
+      snow_treetop: { label: 'Frosted Treetops',   templateIdx: 22 },
+      castle:       { label: 'Castle Maze & Boss', templateIdx: 15 },
+      castle_84:    { label: '8-4 Water Castle',   templateIdx: 31 },
     };
 
     const createPlayer = (x, y, power = 0) => ({
@@ -5720,6 +5795,11 @@
 
     const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);
     const activeTheme = () => (game.inBonusRoom ? game.bonusRoom.theme : (game.level ? game.level.theme : 'overworld'));
+    const isPermStarActive = () => !!(game.permStar || (save && save.debugPermStar));
+    const desiredTrack = (fallbackTheme) => {
+      const th = fallbackTheme || activeTheme();
+      return (game.player && game.player.starTimer > 0 && !isPermStarActive()) ? 'star' : th;
+    };
 
     function getCheckpointSurfaceY(lvl) {
       if (!lvl || lvl.checkpointCol <= 0) return 12 * TILE;
@@ -5738,9 +5818,23 @@
     }
 
     function startNewRun(worldIdx) {
+      game.debugLevel = null;
+      game.permStar = false;
       selectedWorldIdx = worldIdx;
       game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
       startLevel(worldIdx, false, 0);
+    }
+
+    function startDebugLevel(biomeKey, forcePermStar = true) {
+      const cfg = DEBUG_BIOMES[biomeKey] || DEBUG_BIOMES.overworld;
+      const seed = (Math.floor(Math.random() * 9000) + 1000) | 0;
+      save.debugBiome = biomeKey in DEBUG_BIOMES ? biomeKey : 'overworld';
+      flushSave();
+      game.debugLevel = { biomeKey: save.debugBiome, label: cfg.label, templateIdx: cfg.templateIdx, seed };
+      game.permStar = !!forcePermStar;
+      game.score = 0; game.coins = 0; game.lives = 9; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
+      startLevel(cfg.templateIdx, false, 1);
+      showActionToast(`🧪 Debug: ${cfg.label} #${seed}${isPermStarActive() ? ' (★ Star)' : ''}`);
     }
 
     function continueRun() {
@@ -5750,8 +5844,19 @@
       showActionToast(`▶ Continued World ${game.level.code} (∞)`);
     }
 
+    function buildActiveLevelForStart(worldIdx) {
+      if (game.debugLevel) {
+        const dl = game.debugLevel;
+        const lvl = buildRemixLevel(dl.templateIdx, dl.seed);
+        lvl.isDebug = true;
+        lvl.name = `Debug · ${dl.label} #${dl.seed}`;
+        return lvl;
+      }
+      return buildLevel(worldIdx);
+    }
+
     function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
-      const lvl = buildLevel(worldIdx);
+      const lvl = buildActiveLevelForStart(worldIdx);
       game.worldIdx = worldIdx;
       game.level = lvl;
       game.mainLevel = lvl;
@@ -5790,10 +5895,19 @@
       } else if (!isCpSpawn && prevPower > 0) {
         game.player.y -= 10;
       }
+      if (isCpSpawn) {
+        game.player.invulnTimer = SPAWN_IMMORTAL_SEC;
+      }
+      if (isPermStarActive()) {
+        game.player.starTimer = 99;
+      }
 
       game.camX = Math.max(0, startX - 96);
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
       game.vines = []; game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
+      if (isCpSpawn) {
+        game.popups.push({ x: startX + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
+      }
       game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0; game.fireworksLeft = 0;
       game.axeTimer = 0; game.pipeAnim = null;
 
@@ -6331,7 +6445,7 @@
           game.camX = 0;
           game.fireballs = [];
           game.mode = 'playing';
-          AudioSys.startMusic(p.starTimer > 0 ? 'star' : game.bonusRoom.theme);
+          AudioSys.startMusic(desiredTrack(game.bonusRoom.theme));
           if (wp.kind === 'water_castle') {
             game.popups.push({ x: p.x + 36, y: p.y - 10, text: 'UNDERWATER CASTLE!', timer: 1.4, vy: -16, color: '#38BDF8' });
           }
@@ -6378,7 +6492,7 @@
           p.vx = 0; p.vy = 0;
           game.camX = Math.max(0, Math.min(game.level.width * TILE - VIEW_W, p.x - VIEW_W * 0.36));
           AudioSys.sfx.pipe();
-          AudioSys.startMusic(p.starTimer > 0 ? 'star' : game.level.theme);
+          AudioSys.startMusic(desiredTrack(game.level.theme));
           game.pipeAnim = {
             dir: 'up', timer: 0, duration: p.h / 42,
             onComplete: () => {
@@ -6398,7 +6512,9 @@
       if (p.growTimer > 0) p.growTimer = Math.max(0, p.growTimer - dt);
       if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
       if (p.swimAnimTimer > 0) p.swimAnimTimer = Math.max(0, p.swimAnimTimer - dt);
-      if (p.starTimer > 0) {
+      if (isPermStarActive()) {
+        p.starTimer = 99;
+      } else if (p.starTimer > 0) {
         p.starTimer -= dt;
         if (p.starTimer <= 0) { p.starTimer = 0; AudioSys.startMusic(activeTheme()); }
       }
@@ -6716,7 +6832,7 @@
           p.y = -14;
           p.vx = 35; p.vy = 24; p.onGround = false;
           game.camX = Math.max(0, Math.min(game.level.width * TILE - VIEW_W, p.x - VIEW_W * 0.36));
-          AudioSys.startMusic(p.starTimer > 0 ? 'star' : game.level.theme);
+          AudioSys.startMusic(desiredTrack(game.level.theme));
           return;
         }
         killPlayer();
@@ -7241,7 +7357,7 @@
               p.vx = 0; p.vy = 0; p.facing = 1; p.onGround = false;
               game.camX = 0;
               AudioSys.sfx.pipe();
-              AudioSys.startMusic(p.starTimer > 0 ? 'star' : yard.theme);
+              AudioSys.startMusic(desiredTrack(yard.theme));
               game.pipeAnim = {
                 dir: 'up', timer: 0, duration: p.h / 42, hidePlayer: false,
                 onComplete: () => {
@@ -7424,14 +7540,17 @@
       let stars = 1;
       if (game.levelCoins >= 14 || ls >= 3800) stars = 2;
       if (game.levelCoins >= 24 || game.topFlagHit || (!game.lostLifeInLevel && ls >= 6000)) stars = 3;
-      const starsMap = getCampaignStarsMap();
-      const bestMap = getCampaignBestMap();
-      if (stars > (starsMap[id] || 0)) starsMap[id] = stars;
-      if (ls > (bestMap[id] || 0)) bestMap[id] = ls;
-      if (id + 1 <= WORLD_META.length) setCampaignUnlocked(id + 1);
-      if (id === WORLD_META.length) save.worldsCleared++;
-      if (game.score > save.bestScore) save.bestScore = game.score;
-      flushSave(); showResultScreen(true, stars);
+      if (!game.debugLevel) {
+        const starsMap = getCampaignStarsMap();
+        const bestMap = getCampaignBestMap();
+        if (stars > (starsMap[id] || 0)) starsMap[id] = stars;
+        if (ls > (bestMap[id] || 0)) bestMap[id] = ls;
+        if (id + 1 <= WORLD_META.length) setCampaignUnlocked(id + 1);
+        if (id === WORLD_META.length) save.worldsCleared++;
+        if (game.score > save.bestScore) save.bestScore = game.score;
+        flushSave();
+      }
+      showResultScreen(true, stars);
     }
 
     /* =====================================================================
@@ -9295,7 +9414,7 @@
         hudCoins.textContent = String(game.coins).padStart(2, '0');
       }
       const metaList = getActiveMetaList();
-      const campTag = save.campaign === 'remix' ? 'B·' : '';
+      const campTag = game.debugLevel ? 'DBG·' : (save.campaign === 'remix' ? 'B·' : '');
       const worldStr = campTag + (game.level ? game.level.code : metaList[selectedWorldIdx].code) + (game.loopCount > 0 ? '+' : '');
       if (worldStr !== hudCache.world) {
         hudCache.world = worldStr;
@@ -9313,7 +9432,7 @@
         hudLives.textContent = `×${livesVal}`;
       }
       if (hudPower && game.player) {
-        const powerStr = game.player.starTimer > 0 ? '★ STAR' : (game.player.power === 2 ? 'FIRE' : (game.player.power === 1 ? 'SUPER' : 'SMALL'));
+        const powerStr = isPermStarActive() ? '★ STAR ∞' : (game.player.starTimer > 0 ? '★ STAR' : (game.player.power === 2 ? 'FIRE' : (game.player.power === 1 ? 'SUPER' : 'SMALL')));
         if (powerStr !== hudCache.power) {
           hudCache.power = powerStr;
           hudPower.textContent = powerStr;
@@ -9527,6 +9646,8 @@
         savedAt: Date.now(),
         campaign: save.campaign || 'classic',
         remixSeed: save.remixSeed || 1985,
+        debugLevel: game.debugLevel ? { ...game.debugLevel } : null,
+        permStar: !!game.permStar,
         inExitYard: !!(game.level && game.level.isExitYard),
         exitYardTheme: (game.level && game.level.isExitYard) ? game.level.theme : null,
         worldIdx: game.worldIdx,
@@ -9578,7 +9699,8 @@
         flushSave();
         AudioSys.sfx.coin();
         syncQuickSaveUI();
-        showActionToast(`💾 Saved World ${save.campaign === 'remix' ? 'B·' : ''}${game.level.code} · ${Math.ceil(game.timeLeft)}s`);
+        const tag = game.debugLevel ? 'DBG·' : (save.campaign === 'remix' ? 'B·' : '');
+        showActionToast(`💾 Saved World ${tag}${game.level.code} · ${Math.ceil(game.timeLeft)}s`);
         return true;
       } catch {
         showActionToast('Could not save state (storage full)');
@@ -9594,7 +9716,11 @@
       }
       if (snap.campaign === 'remix' || snap.campaign === 'classic') save.campaign = snap.campaign;
       if (snap.remixSeed && Number.isFinite(snap.remixSeed)) save.remixSeed = snap.remixSeed;
-      const baseLvl = buildLevel(snap.worldIdx, save.campaign, save.remixSeed);
+      game.debugLevel = snap.debugLevel ? { ...snap.debugLevel } : null;
+      game.permStar = !!snap.permStar;
+      const baseLvl = game.debugLevel
+        ? buildActiveLevelForStart(snap.worldIdx)
+        : buildLevel(snap.worldIdx, save.campaign, save.remixSeed);
       const lvl = snap.inExitYard ? buildOutdoorFlagYard(snap.exitYardTheme || 'overworld', baseLvl) : baseLvl;
       const origPlatforms = lvl.platforms.map((pl) => ({ ...pl }));
       const sameLayout = !snap.worldCode || snap.worldCode === lvl.code;
@@ -9716,17 +9842,22 @@
       fireBufferTimer = 0;
       recomputeTouchKeys();
 
+      // Short spawn immortality on Quick Load so Mario never dies instantly on restore!
+      game.player.invulnTimer = Math.max(game.player.invulnTimer || 0, SPAWN_IMMORTAL_SEC);
+      if (isPermStarActive()) game.player.starTimer = 99;
+      game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE LOAD', timer: 1.4, vy: -14, color: '#69F0AE' });
+
       if (modalSettings) modalSettings.classList.add('hidden');
       hideAllOverlays();
       game.mode = 'playing';
       AudioSys.ensureCtx();
       AudioSys.setHurry(game.hurryTriggered);
-      AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+      AudioSys.startMusic(desiredTrack());
       AudioSys.sfx.checkpoint();
       updateHud();
       syncQuickSaveUI();
       markDirty();
-      showActionToast(`📂 Loaded World ${lvl.code}`);
+      showActionToast(`📂 Loaded World ${lvl.code} (🛡 Safe ${SPAWN_IMMORTAL_SEC.toFixed(1)}s)`);
       return true;
     }
 
@@ -9746,9 +9877,24 @@
       tu.classList.toggle('on', on);
     }
 
+    function syncDebugUI() {
+      const tp = document.getElementById('tog-perm-star');
+      const sel = document.getElementById('debug-biome-select');
+      const on = isPermStarActive();
+      if (tp) {
+        tp.textContent = on ? '★ Perm Star: On' : '★ Perm Star: Off';
+        tp.classList.toggle('on', on);
+      }
+      if (sel && save.debugBiome && DEBUG_BIOMES[save.debugBiome]) {
+        sel.value = save.debugBiome;
+      }
+    }
+
     function showTitleScreen() {
       game.mode = 'title';
       game.lastResultWon = false;
+      game.debugLevel = null;
+      game.permStar = false;
       AudioSys.setHurry(false);
       AudioSys.stopMusic();
       game.inBonusRoom = false;
@@ -9766,13 +9912,14 @@
     function setPaused(paused) {
       if (paused && game.mode === 'playing') {
         game.mode = 'paused'; AudioSys.stopMusic(); AudioSys.sfx.pause();
-        document.getElementById('pause-world-name').textContent = `${save.campaign === 'remix' ? 'Remix B · ' : ''}World ${game.level.code} · ${game.level.name}`;
+        const prefix = game.debugLevel ? 'Debug · ' : (save.campaign === 'remix' ? 'Remix B · ' : '');
+        document.getElementById('pause-world-name').textContent = `${prefix}World ${game.level.code} · ${game.level.name}`;
         document.getElementById('overlay-pause').classList.remove('hidden');
         syncQuickSaveUI();
         markDirty();
       } else if (!paused && game.mode === 'paused') {
         game.mode = 'playing'; document.getElementById('overlay-pause').classList.add('hidden');
-        AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+        AudioSys.startMusic(desiredTrack());
         syncQuickSaveUI();
         markDirty();
       }
@@ -9780,7 +9927,8 @@
 
     function showResultScreen(won, stars = 0) {
       const metaList = getActiveMetaList();
-      const isFinalVictory = !!won && game.worldIdx === metaList.length - 1;
+      const isDebug = !!game.debugLevel;
+      const isFinalVictory = !!won && !isDebug && game.worldIdx === metaList.length - 1;
       game.mode = 'result'; game.lastResultWon = !!won; AudioSys.setHurry(false);
       if (!isFinalVictory) AudioSys.stopMusic();
       hideAllOverlays();
@@ -9789,7 +9937,13 @@
       document.getElementById('res-coins').textContent = String(game.levelCoins);
       document.getElementById('res-stars').textContent = won ? ('★'.repeat(stars) + '☆'.repeat(3 - stars)) : (save.endlessContinues !== false ? '∞' : '—');
       if (won) {
-        if (game.worldIdx === metaList.length - 1) {
+        if (isDebug) {
+          const dl = game.debugLevel;
+          document.getElementById('res-title').textContent = 'DEBUG STAGE CLEAR!';
+          document.getElementById('res-sub').textContent = `${dl.label} #${dl.seed} complete! Generate another ${dl.label} stage?`;
+          btnPrim.textContent = `🎲 Next ${dl.label}`;
+          btnPrim.onclick = () => startDebugLevel(dl.biomeKey, game.permStar);
+        } else if (game.worldIdx === metaList.length - 1) {
           document.getElementById('res-title').textContent = 'QUEST COMPLETE!';
           document.getElementById('res-sub').textContent = `THANK YOU MARIO! Rescued the Princess across all 8 worlds (${save.campaign === 'remix' ? 'Remix B' : 'Classic'} 32 levels)! Play Loop+?`;
           btnPrim.textContent = 'Play Loop + →';
@@ -9832,7 +9986,7 @@
     function toggleQuickMute() {
       const on = save.sfx || save.music; save.sfx = !on; save.music = !on;
       if (!save.music) AudioSys.stopMusic();
-      else if (game.mode === 'playing') AudioSys.startMusic(game.player.starTimer > 0 ? 'star' : activeTheme());
+      else if (game.mode === 'playing') AudioSys.startMusic(desiredTrack());
       syncAudioUI(); flushSave();
     }
 
@@ -9908,6 +10062,7 @@
       syncQuickSaveUI();
       syncContinuesUI();
       syncUnlockAllUI();
+      syncDebugUI();
       modalSettings.classList.remove('hidden');
     };
     document.getElementById('btn-settings').addEventListener('click', openSettings);
@@ -9929,12 +10084,42 @@
       flushSave();
       renderWorldGrid();
     });
+    const elDebugBiome = document.getElementById('debug-biome-select');
+    const elTogPermStar = document.getElementById('tog-perm-star');
+    const elBtnDebugPlay = document.getElementById('btn-debug-play');
+    if (elDebugBiome) elDebugBiome.addEventListener('change', () => {
+      save.debugBiome = elDebugBiome.value;
+      flushSave();
+    });
+    if (elTogPermStar) elTogPermStar.addEventListener('click', () => {
+      const next = !isPermStarActive();
+      save.debugPermStar = next;
+      game.permStar = next;
+      if (game.player) {
+        game.player.starTimer = next ? 99 : 0;
+      }
+      syncDebugUI();
+      flushSave();
+      updateHud();
+      markDirty();
+      showActionToast(next ? '★ Permanent Star: ON' : '★ Permanent Star: OFF');
+    });
+    if (elBtnDebugPlay) elBtnDebugPlay.addEventListener('click', () => {
+      AudioSys.ensureCtx();
+      const biomeKey = (elDebugBiome && elDebugBiome.value) || save.debugBiome || 'overworld';
+      modalSettings.classList.add('hidden');
+      hideAllOverlays();
+      if (isTouchDevice()) enterLandscapeFullscreen();
+      startDebugLevel(biomeKey, true);
+      syncDebugUI();
+      syncQuickSaveUI();
+    });
 
     document.getElementById('tog-sfx').addEventListener('click', () => { save.sfx = !save.sfx; syncAudioUI(); flushSave(); });
     document.getElementById('tog-music').addEventListener('click', () => {
       save.music = !save.music;
       if (!save.music) AudioSys.stopMusic();
-      else if (game.mode === 'playing') AudioSys.startMusic(game.player && game.player.starTimer > 0 ? 'star' : activeTheme());
+      else if (game.mode === 'playing') AudioSys.startMusic(desiredTrack());
       syncAudioUI(); flushSave();
     });
     document.getElementById('tog-touch').addEventListener('click', () => {
@@ -9949,7 +10134,7 @@
     document.getElementById('btn-reset-save').addEventListener('click', () => {
       if (!confirm('Reset all Super Mario scores, stars, quick saves, and unlocked worlds?')) return;
       try { localStorage.removeItem(QUICKSAVE_KEY); } catch {}
-      save = defaultSave(); flushSave(); applyTheme(save.theme); syncAudioUI(); syncContinuesUI(); syncUnlockAllUI(); updateTouchDeckVisibility();
+      save = defaultSave(); flushSave(); applyTheme(save.theme); syncAudioUI(); syncContinuesUI(); syncUnlockAllUI(); syncDebugUI(); updateTouchDeckVisibility();
       modalSettings.classList.add('hidden'); showTitleScreen();
     });
 
@@ -9975,6 +10160,7 @@
     syncAudioUI();
     syncContinuesUI();
     syncUnlockAllUI();
+    syncDebugUI();
     updateTouchDeckVisibility();
     showTitleScreen();
     requestAnimationFrame(frame);
