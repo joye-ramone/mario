@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v38</span>
+          <span class="ver-pill" id="title-version">v39</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1204,7 +1204,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v38</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v39</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1275,7 +1275,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v38';
+    const APP_VERSION = 'v39';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -7759,7 +7759,7 @@
       cloud:       { sky: '#5C94FC', ground: '#FFFFFF', groundHi: '#FFFFFF', groundLine: '#3CBCFC', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#FFFFFF' },
       underwater:  { sky: '#2038EC', ground: '#009040', groundHi: '#80E860', groundLine: '#002810', brick: '#D87830', brickLine: '#381400', brickHi: '#FCBC74', stone: '#008858' },
       night:       { sky: '#000000', ground: '#006880', groundHi: '#88D8E8', groundLine: '#001824', brick: '#8C4418', brickLine: '#000000', brickHi: '#F0B880', stone: '#007898' },
-      castle:      { sky: '#000000', ground: '#787C88', groundHi: '#BCBEC8', groundLine: '#181820', brick: '#6C707C', brickLine: '#181820', brickHi: '#A8ACB8', stone: '#787C88' },
+      castle:      { sky: '#090A10', ground: '#8C92A0', groundHi: '#E2E6F0', groundLine: '#080A10', brick: '#727886', brickLine: '#080A10', brickHi: '#C8CEDC', stone: '#8C92A0' },
     };
 
     // Modular 1985 NES Cloud (16x22) & Bush (16x16) Pixel Art — iconic shared scalloped dome silhouette!
@@ -8828,26 +8828,138 @@
         return;
       }
 
-      // Castle: authentic NES pure black fortress void with subtle pixel-art arched stone wall windows
+      // Castle: moody NES/16-bit Bowser's Fortress hall (recessed stone courses, full-height Gothic pillars, barred windows, flickering torches & lava underglow)
       if (theme === 'castle') {
-        const firstCol = Math.floor(camX / (TILE * 8)) * 8;
-        for (let c = firstCol; c < firstCol + 40; c += 8) {
-          const wx = Math.floor(c * TILE - camX + 24);
-          if (wx < -32 || wx > VIEW_W + 32) continue;
-          // Recessed gray stone block frame with pixel-stepped black arch opening
-          ctx.fillStyle = '#282A34';
-          ctx.fillRect(wx - 2, 34, 20, 26);
-          ctx.fillStyle = '#404454';
-          ctx.fillRect(wx - 2, 34, 20, 2);
-          ctx.fillRect(wx - 2, 34, 2, 26);
-          ctx.fillStyle = '#14161C';
-          ctx.fillRect(wx + 16, 36, 2, 24);
-          ctx.fillRect(wx - 2, 58, 20, 2);
-          // Stepped pixel arch void
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(wx + 5, 38, 6, 2);
-          ctx.fillRect(wx + 3, 40, 10, 2);
-          ctx.fillRect(wx + 2, 42, 12, 16);
+        // 1. Subtle parallax recessed fortress stone wall courses
+        const bgOff = Math.floor(camX * 0.35);
+        const courseH = 16, blockW = 32;
+        ctx.fillStyle = '#11141F';
+        ctx.fillRect(0, 32, VIEW_W, 176);
+        ctx.fillStyle = '#090B12';
+        for (let row = 0; row < 11; row++) {
+          const ry = 32 + row * courseH;
+          ctx.fillRect(0, ry, VIEW_W, 1);
+          const stag = (row % 2) * 16;
+          const startX = -((bgOff + stag) % blockW);
+          for (let bx = startX; bx < VIEW_W; bx += blockW) {
+            ctx.fillRect(bx, ry, 1, courseH);
+            // Subtle darker recessed stone variation
+            if (((Math.floor((bx + bgOff + stag) / blockW) + row * 3) & 3) === 0) {
+              ctx.fillStyle = '#0D1019';
+              ctx.fillRect(bx + 1, ry + 1, blockW - 1, courseH - 1);
+              ctx.fillStyle = '#090B12';
+            }
+          }
+        }
+
+        // 2. Smooth molten lava atmospheric underglow rising from the lower fortress pit
+        const lavaGrad = ctx.createLinearGradient(0, 138, 0, 214);
+        lavaGrad.addColorStop(0, 'rgba(180, 26, 0, 0)');
+        lavaGrad.addColorStop(0.55, 'rgba(205, 38, 0, 0.13)');
+        lavaGrad.addColorStop(1, 'rgba(245, 76, 0, 0.28)');
+        ctx.fillStyle = lavaGrad;
+        ctx.fillRect(0, 138, VIEW_W, 76);
+
+        // 3. Full-height Gothic stone pillars, barred arched windows & flickering wall sconces (0.5x parallax)
+        const pCam = Math.floor(camX * 0.5);
+        const bayW = 128; // 8 tiles per fortress bay
+        const firstBay = Math.floor((pCam - 64) / bayW);
+        const lastBay = Math.ceil((pCam + VIEW_W + 64) / bayW);
+        const flameF = Math.floor(game.tick * 9) % 3;
+
+        for (let b = firstBay; b <= lastBay; b++) {
+          const px = b * bayW - pCam;
+
+          // Full-height fluted stone pillar (ceiling y=32 down to y=208)
+          ctx.fillStyle = '#08090F'; ctx.fillRect(px - 1, 32, 24, 176);
+          ctx.fillStyle = '#1B1F2E'; ctx.fillRect(px, 32, 22, 176);
+          ctx.fillStyle = '#2A3044'; ctx.fillRect(px + 1, 32, 3, 176);
+          ctx.fillStyle = '#141724'; ctx.fillRect(px + 17, 32, 4, 176);
+          // Pillar flutes & horizontal stone band joints
+          ctx.fillStyle = '#121520';
+          ctx.fillRect(px + 7, 40, 2, 160);
+          ctx.fillRect(px + 13, 40, 2, 160);
+          // Stone capital at top under ceiling
+          ctx.fillStyle = '#2E344A'; ctx.fillRect(px - 3, 32, 28, 4);
+          ctx.fillStyle = '#1E2334'; ctx.fillRect(px - 2, 36, 26, 4);
+          ctx.fillStyle = '#090B12'; ctx.fillRect(px - 3, 40, 28, 1);
+
+          // Gothic arched barred fortress window centered in bay
+          const wx = px + 56;
+          // Recessed stone arch frame
+          ctx.fillStyle = '#08090F';
+          ctx.fillRect(wx - 3, 48, 28, 46);
+          ctx.fillRect(wx - 1, 44, 24, 4);
+          ctx.fillRect(wx + 3, 41, 16, 3);
+          ctx.fillStyle = '#252A3D';
+          ctx.fillRect(wx - 2, 49, 26, 44);
+          ctx.fillRect(wx, 45, 22, 4);
+          ctx.fillRect(wx + 4, 42, 14, 3);
+          ctx.fillStyle = '#363D56';
+          ctx.fillRect(wx - 2, 49, 2, 43);
+          ctx.fillRect(wx + 4, 42, 14, 1);
+          // Stormy twilight-crimson sky inside arched opening
+          ctx.fillStyle = '#1B0E26';
+          ctx.fillRect(wx + 6, 45, 10, 3);
+          ctx.fillRect(wx + 3, 48, 16, 4);
+          ctx.fillRect(wx + 2, 52, 18, 20);
+          ctx.fillStyle = '#321426';
+          ctx.fillRect(wx + 2, 72, 18, 12);
+          ctx.fillStyle = '#4B1922';
+          ctx.fillRect(wx + 2, 84, 18, 6);
+          // Crisp wrought-iron window bars + stone sill
+          ctx.fillStyle = '#090B12';
+          ctx.fillRect(wx + 7, 46, 2, 44);
+          ctx.fillRect(wx + 13, 46, 2, 44);
+          ctx.fillRect(wx + 2, 62, 18, 2);
+          ctx.fillRect(wx + 2, 76, 18, 2);
+          ctx.fillStyle = '#363D56';
+          ctx.fillRect(wx - 4, 90, 30, 3);
+          ctx.fillStyle = '#181C28';
+          ctx.fillRect(wx - 4, 93, 30, 2);
+
+          // Flickering pixel-art Wall Torch sconce on every pillar!
+          const tx = px + 8, ty = 86;
+          const glowR = flameF === 1 ? 26 : 23;
+          const tg = ctx.createRadialGradient(tx + 3, ty - 3, 2, tx + 3, ty - 3, glowR);
+          tg.addColorStop(0, 'rgba(255, 188, 60, 0.28)');
+          tg.addColorStop(0.45, 'rgba(255, 108, 20, 0.12)');
+          tg.addColorStop(1, 'rgba(255, 80, 0, 0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(tx + 3, ty - 3, glowR, 0, Math.PI * 2);
+          ctx.fill();
+          // Iron wall bracket & torch cup
+          ctx.fillStyle = '#08090F';
+          ctx.fillRect(tx, ty, 6, 4);
+          ctx.fillRect(tx + 1, ty + 4, 4, 7);
+          ctx.fillStyle = '#52586A';
+          ctx.fillRect(tx + 1, ty + 1, 4, 2);
+          ctx.fillRect(tx + 2, ty + 4, 2, 6);
+          ctx.fillStyle = '#8C94AA';
+          ctx.fillRect(tx + 1, ty + 1, 2, 1);
+          // Animated 3-frame pixel torch flame
+          const fShift = flameF === 0 ? 0 : (flameF === 1 ? -1 : 1);
+          ctx.fillStyle = '#D82800';
+          ctx.fillRect(tx, ty - 5, 6, 5);
+          ctx.fillRect(tx + 1 + fShift, ty - 8, 4, 3);
+          ctx.fillStyle = '#FC7418';
+          ctx.fillRect(tx + 1, ty - 4, 4, 4);
+          ctx.fillRect(tx + 2 + fShift, ty - 7, 2, 3);
+          ctx.fillStyle = '#FCBC3C';
+          ctx.fillRect(tx + 2, ty - 3, 2, 3);
+          if (flameF !== 2) {
+            ctx.fillStyle = '#FFF4B8';
+            ctx.fillRect(tx + 2, ty - 2, 2, 1);
+          }
+        }
+
+        // 4. Slow rising molten heat embers drifting up from below
+        for (let i = 0; i < 14; i++) {
+          const ex = ((i * 47 + Math.floor(Math.sin(game.tick * 1.6 + i) * 7) - Math.floor(camX * 0.65)) % (VIEW_W + 16) + (VIEW_W + 16)) % (VIEW_W + 16) - 8;
+          const ey = 204 - ((i * 23 + Math.floor(game.tick * (14 + (i % 3) * 6))) % 96);
+          ctx.fillStyle = (i % 3 === 0) ? '#FCBC3C' : ((i % 2 === 0) ? '#FC7418' : '#D82800');
+          ctx.fillRect(ex, ey, (i % 4 === 0) ? 2 : 1, (i % 4 === 0) ? 2 : 1);
         }
         return;
       }
@@ -9024,12 +9136,25 @@
         return;
       }
       if (ch === 'U') {
-        const spr = getCachedTile('tU', (g) => {
-          g.fillStyle = '#000000'; g.fillRect(0, 0, TILE, TILE);
-          g.fillStyle = '#8C5838'; g.fillRect(1, 1, TILE - 2, TILE - 2);
-          g.fillStyle = '#000000';
-          g.fillRect(2, 2, 2, 2); g.fillRect(12, 2, 2, 2);
-          g.fillRect(2, 12, 2, 2); g.fillRect(12, 12, 2, 2);
+        const spr = getCachedTile(theme === 'castle' ? 'tU_castle' : 'tU', (g) => {
+          g.fillStyle = '#080A10'; g.fillRect(0, 0, TILE, TILE);
+          if (theme === 'castle') {
+            // Forged dark-steel castle fire-bar pivot / used block with silver rim & 4 iron rivets
+            g.fillStyle = '#586070'; g.fillRect(1, 1, TILE - 2, TILE - 2);
+            g.fillStyle = '#A8B0C2'; g.fillRect(1, 1, TILE - 3, 1); g.fillRect(1, 1, 1, TILE - 3);
+            g.fillStyle = '#2E3440'; g.fillRect(2, TILE - 2, TILE - 3, 1); g.fillRect(TILE - 2, 2, 1, TILE - 3);
+            g.fillStyle = '#080A10';
+            g.fillRect(2, 2, 2, 2); g.fillRect(12, 2, 2, 2);
+            g.fillRect(2, 12, 2, 2); g.fillRect(12, 12, 2, 2);
+            g.fillStyle = '#C8D0E0';
+            g.fillRect(2, 2, 1, 1); g.fillRect(12, 2, 1, 1);
+            g.fillRect(2, 12, 1, 1); g.fillRect(12, 12, 1, 1);
+          } else {
+            g.fillStyle = '#8C5838'; g.fillRect(1, 1, TILE - 2, TILE - 2);
+            g.fillStyle = '#000000';
+            g.fillRect(2, 2, 2, 2); g.fillRect(12, 2, 2, 2);
+            g.fillRect(2, 12, 2, 2); g.fillRect(12, 12, 2, 2);
+          }
         });
         ctx.drawImage(spr, x, y);
         return;
@@ -9050,6 +9175,29 @@
             return;
           }
           drawMatrix('tX_coral', SPR_CORAL_TILE, PAL_CORAL, x, y);
+          return;
+        }
+        if (theme === 'castle') {
+          // Iconic 1985 NES SMB1 Castle 2-Row Staggered Ashlar Stone Masonry!
+          const spr = getCachedTile('tX_castle_nes', (g) => {
+            g.fillStyle = '#080A10'; g.fillRect(0, 0, TILE, TILE);
+            const drawBrick = (bx, by, bw, bh) => {
+              g.fillStyle = '#8C92A0'; g.fillRect(bx, by, bw, bh);
+              g.fillStyle = '#E4E8F2'; g.fillRect(bx, by, bw, 1); g.fillRect(bx, by, 1, bh - 1);
+              g.fillStyle = '#545A68'; g.fillRect(bx, by + bh - 1, bw, 1); g.fillRect(bx + bw - 1, by + 1, 1, bh - 1);
+            };
+            // Top course: two 7px stone bricks
+            drawBrick(1, 1, 7, 6);
+            drawBrick(9, 1, 6, 6);
+            // Bottom course (staggered): half-brick + full brick + half-brick
+            drawBrick(1, 9, 3, 6);
+            drawBrick(5, 9, 7, 6);
+            drawBrick(13, 9, 2, 6);
+            // Subtle chiselled stone specks for tactile pixel grit
+            g.fillStyle = '#6E7484';
+            g.fillRect(4, 4, 2, 1); g.fillRect(11, 3, 2, 1); g.fillRect(8, 12, 2, 1);
+          });
+          ctx.drawImage(spr, x, y);
           return;
         }
         const spr = getCachedTile('tX_' + theme, (g) => {
@@ -9162,18 +9310,28 @@
         return;
       }
       if (ch === 'L') {
-        // Classic 1985 NES animated double-crest castle lava waves
-        const shift = Math.floor(game.tick * 12) % 8;
-        ctx.fillStyle = '#C81D00'; ctx.fillRect(x, y + 3, TILE, TILE);
-        ctx.fillStyle = '#E52521'; ctx.fillRect(x, y + 4, TILE, 5);
-        for (let wx = 0; wx < TILE; wx += 8) {
-          const sx = x + ((wx + shift) % TILE);
-          ctx.fillStyle = '#D82800';
-          ctx.fillRect(sx, y + 2, 6, 3);
-          ctx.fillStyle = '#FC7400';
-          ctx.fillRect(sx + 1, y + 1, 4, 2);
-          ctx.fillStyle = '#FCBC3C';
-          ctx.fillRect(sx + 2, y + 1, 2, 1);
+        // Classic NES animated double-crest molten castle lava waves with glowing magma bands
+        const shift = Math.floor(game.tick * 14) % 8;
+        ctx.fillStyle = '#9C1400'; ctx.fillRect(x, y + 4, TILE, TILE);
+        ctx.fillStyle = '#D82800'; ctx.fillRect(x, y + 4, TILE, 8);
+        ctx.fillStyle = '#FC5400'; ctx.fillRect(x, y + 4, TILE, 3);
+        // Subtle shimmering magma streaks in lower body
+        const s2 = (shift + c * 3) % 12;
+        ctx.fillStyle = '#FC7418';
+        ctx.fillRect(x + (s2 % 10), y + 9, 5, 1);
+        ctx.fillStyle = '#FCBC3C';
+        ctx.fillRect(x + ((s2 + 5) % 11), y + 12, 4, 1);
+        // Seamless scrolling scalloped molten surface crests
+        for (let wx = -8; wx < TILE + 8; wx += 8) {
+          const sx = x + wx + shift;
+          const drawClip = (dx, dy, dw, dh, col) => {
+            const x0 = Math.max(x, sx + dx), x1 = Math.min(x + TILE, sx + dx + dw);
+            if (x1 > x0) { ctx.fillStyle = col; ctx.fillRect(x0, y + dy, x1 - x0, dh); }
+          };
+          drawClip(0, 2, 7, 3, '#D82800');
+          drawClip(1, 1, 5, 3, '#FC7400');
+          drawClip(2, 0, 3, 2, '#FCBC3C');
+          drawClip(3, 0, 1, 1, '#FFF4B8');
         }
       }
     }
