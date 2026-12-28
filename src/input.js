@@ -130,23 +130,48 @@ export function initInput(actions) {
 
   padBtns = Array.from(document.querySelectorAll('.pad-btn'));
   window.addEventListener('blur', clearAllInputs);
+  window.addEventListener('pagehide', clearAllInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAllInputs();
+  });
+
+  const rel = (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.delete(e.pointerId);
+      recomputeTouchKeys();
+    }
+  };
+  // Global fallback so dropped captures or off-button releases on mobile Chrome never leave a button stuck
+  window.addEventListener('pointerup', rel);
+  window.addEventListener('pointercancel', rel);
+  const clearIfNoTouches = (e) => {
+    if (e.touches && e.touches.length === 0 && activePointers.size > 0) {
+      activePointers.clear();
+      recomputeTouchKeys();
+    }
+  };
+  window.addEventListener('touchend', clearIfNoTouches, { passive: true });
+  window.addEventListener('touchcancel', clearIfNoTouches, { passive: true });
+
   padBtns.forEach((btn) => {
     const k = btn.dataset.key;
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       AudioSys.ensureCtx();
       try { btn.setPointerCapture(e.pointerId); } catch {}
+      // Prevent opposite horizontal D-pad deadlock if mobile Chrome ever dropped a prior pointerup
+      if (k === 'left' || k === 'right') {
+        const opp = k === 'left' ? 'right' : 'left';
+        for (const [pid, keyName] of activePointers.entries()) {
+          if (keyName === opp) activePointers.delete(pid);
+        }
+      }
       activePointers.set(e.pointerId, k);
       recomputeTouchKeys();
     });
-    const rel = (e) => {
-      if (activePointers.has(e.pointerId)) {
-        activePointers.delete(e.pointerId);
-        recomputeTouchKeys();
-      }
-    };
     btn.addEventListener('pointerup', rel);
     btn.addEventListener('pointercancel', rel);
     btn.addEventListener('lostpointercapture', rel);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 }

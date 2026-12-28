@@ -13,7 +13,7 @@ import {
   flushSave, getTile, setTile, aabb, aabbRect, markDirty,
 } from './state.js';
 import { AudioSys } from './audio.js';
-import { keys, inputTimers } from './input.js';
+import { keys, inputTimers, clearAllInputs } from './input.js';
 import {
   getCheckpointSurfaceY, buildBonusRoom, buildCloudHeaven, buildCloudWarpZone, buildOutdoorFlagYard,
 } from './levels/builder.js';
@@ -1334,6 +1334,7 @@ export function updatePlayer(dt) {
   const wasOnGround = p.onGround;
   p.y += p.vy * dt; p.onGround = false;
   if (underwater && p.y < 14) { p.y = 14; if (p.vy < 0) p.vy = 0; }
+  else if (!underwater && p.y < -14) { p.y = -14; if (p.vy < 0) p.vy = 0; }
   const leftC = Math.floor((p.x + 1) / TILE), rightC = Math.floor((p.x + p.w - 1.01) / TILE);
 
   if (p.vy >= 0) {
@@ -2115,8 +2116,10 @@ export function checkGoals() {
   }
   if (lvl.flagCol > 0) {
     const fx = lvl.flagCol * TILE + 6;
-    if (p.x + p.w >= fx && p.x <= fx + 8 && p.y + p.h >= 3 * TILE) {
+    const poleRight = lvl.flagCol * TILE + TILE + 2;
+    if (p.x + p.w >= fx && p.x <= poleRight && p.y + p.h >= 2 * TILE) {
       if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      clearAllInputs();
       game.mode = 'flag_anim'; game.flagAnimPhase = 0; game.flagTimer = 0; p.x = fx - p.w + 4; p.vx = 0; p.vy = 0; p.facing = 1;
       AudioSys.stopMusic(); AudioSys.sfx.flagpole();
       const ratio = Math.max(0, Math.min(1, (11 * TILE - p.y) / (8 * TILE)));
@@ -2175,6 +2178,7 @@ export function checkGoals() {
   }
   if (lvl.axePos && aabbRect(p, lvl.axePos.x - 2, lvl.axePos.y - 6, 18, 22)) {
     if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+    clearAllInputs();
     game.mode = 'axe_anim'; game.axeTimer = 0; game.axeClearPlayed = false; game.axeGoalReached = false; game.rescueShown = false;
     const axeCol = Math.floor(lvl.axePos.x / TILE);
     game.bridgeCollapseCol = axeCol - 2;

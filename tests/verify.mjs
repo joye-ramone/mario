@@ -21,6 +21,7 @@ const ROOT = path.resolve(__dirname, '..');
 import { APP_VERSION, QUICKSAVE_KEY, TILE, VIEW_H, isSolidTile } from '../src/config.js';
 import { game, save, uiHooks, activeArea, isPermStarActive } from '../src/state.js';
 import { keys, inputTimers } from '../src/input.js';
+import { buildOutdoorFlagYard } from '../src/levels/builder.js';
 import { buildClassicLevel } from '../src/levels/classic.js';
 import { buildRemixLevel } from '../src/levels/remix.js';
 import { startNewRun, startLevel, startDebugLevel, update, hitBlockFromBelow, hurtPlayer, dropReserveItem } from '../src/simulation.js';
@@ -450,5 +451,37 @@ console.log(`✓ Static cross-module import check passed across all ${allSrcModu
   assert(dropReserveItem() && game.reserveItem === null && game.items.some((it) => it.fromReserve && it.type === 'flower'), 'Manual dropReserveItem() must drop stored Flower');
 }
 console.log('✓ Verified Extra Power-Ups toggle (Super Leaf, Ice Flower, P-Switch, Reserve Box & Quick Save)');
+
+// 12. Flagpole over-jump & end-of-level return regression (1-1 maxX + Outdoor Flag Yard right-side pedestal)
+{
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.power = 3; game.player.h = 24;
+  // Fly past flagpole to maxX at end of level
+  game.player.x = (game.level.flagCol + 2) * TILE;
+  game.player.y = 4 * TILE;
+  keys.right = true;
+  for (let f = 0; f < 100; f++) update(1 / 60);
+  keys.right = false;
+  assert(game.mode === 'playing' && game.player.onGround, 'Mario landing past flagpole should stay playable on ground');
+  // Duck and stand up cleanly at maxX
+  keys.down = true; update(1 / 60);
+  assert(game.player.ducking === true, 'Ducking at end of level should work');
+  keys.down = false; update(1 / 60);
+  assert(game.player.ducking === false, 'Releasing down at end of level must stand up cleanly');
+  // Walk back left from maxX and grab flagpole cleanly!
+  keys.left = true;
+  for (let f = 0; f < 180 && game.mode === 'playing'; f++) update(1 / 60);
+  assert(game.mode === 'flag_anim' && !keys.left, 'Walking back left from maxX must grab flagpole and clear held inputs');
+
+  // Outdoor Flag Yard (1-2/2-2/4-2/7-2) with solid pedestal 'X' at col 29: walking back left from right side must also grab flagpole!
+  game.level = buildOutdoorFlagYard('overworld', { id: 2, code: '1-2', name: 'Yard', timeLimit: 400 });
+  game.mode = 'playing';
+  game.player.x = 32 * TILE; game.player.y = 12 * TILE - game.player.h; game.player.onGround = true; game.player.vx = 0;
+  keys.left = true;
+  for (let f = 0; f < 120 && game.mode === 'playing'; f++) update(1 / 60);
+  assert(game.mode === 'flag_anim', 'Walking back left into Outdoor Flag Yard pedestal must cleanly grab flagpole');
+}
+console.log('✓ Verified flagpole over-jump recovery & Outdoor Flag Yard right-side grab');
 
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);
