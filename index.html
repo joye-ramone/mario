@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v37</span>
+          <span class="ver-pill" id="title-version">v38</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1182,6 +1182,7 @@
             <option value="overworld">🌿 Overworld Plains</option>
             <option value="underground">⛏ Underground Cavern</option>
             <option value="sky">🌳 Sky Treetops</option>
+            <option value="cloud_vine">☁️ Cloud Heaven &amp; Vine</option>
             <option value="mushroom">🍄 Mushroom Canopy</option>
             <option value="underwater">🌊 Underwater Reef</option>
             <option value="bridge">🐟 Cheep-Cheep Bridge</option>
@@ -1203,7 +1204,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v37</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v38</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1274,7 +1275,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v37';
+    const APP_VERSION = 'v38';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -3743,21 +3744,33 @@
     }
 
     function buildCloudHeaven(returnCol, returnTheme) {
-      const W = 54, H = 14;
+      // Classic 1985 NES Cloud Heaven: entry cloud pad + trigger-on-step Riding Cloud Lift + 3 golden coin arcs!
+      const W = 56, H = 14;
       const g = Array.from({ length: H }, () => Array(W).fill('.'));
-      for (let c = 2; c <= 46; c++) g[11][c] = 'Q';
-      for (let c = 10; c <= 18; c++) g[8][c] = 'o';
-      for (let c = 12; c <= 16; c++) g[6][c] = 'o';
-      for (let c = 22; c <= 30; c++) g[7][c] = 'o';
-      for (let c = 24; c <= 28; c++) g[5][c] = 'o';
-      for (let c = 34; c <= 42; c++) g[8][c] = 'o';
-      g[7][44] = 'o'; g[8][45] = 'o'; g[9][46] = 'o';
+      for (let c = 2; c <= 10; c++) g[11][c] = 'Q';
+      for (let c = 44; c <= 49; c++) g[11][c] = 'Q';
+      // Three classic coin arcs hovering along the riding cloud's sky path
+      for (let c = 13; c <= 20; c++) g[8][c] = 'o';
+      for (let c = 15; c <= 18; c++) g[6][c] = 'o';
+      for (let c = 24; c <= 31; c++) g[7][c] = 'o';
+      for (let c = 26; c <= 29; c++) g[5][c] = 'o';
+      for (let c = 35; c <= 42; c++) g[8][c] = 'o';
+      for (let c = 37; c <= 40; c++) g[6][c] = 'o';
+      g[7][45] = 'o'; g[8][46] = 'o'; g[9][47] = 'o';
       return {
         theme: 'cloud', isCloudHeaven: true, width: W, height: H, grid: g,
         spawn: { x: 4 * 16, y: 10 * 16 - 24 },
         returnCol, returnTheme,
         exitPipe: null,
         entryVine: { col: 3, topRow: 6, bottomRow: 14 },
+        platforms: [
+          {
+            kind: 'cloud_ride',
+            x: 11.2 * 16, y: 11 * 16, prevX: 11.2 * 16, prevY: 11 * 16,
+            w: 48, h: 12, axis: 'x',
+            min: 11.2 * 16, max: 40.8 * 16, speed: 56, dir: 1, triggered: false,
+          }
+        ],
       };
     }
 
@@ -5249,7 +5262,10 @@
             checkpointCol = 76;
             rect(55, 8, 8, 1, 'B'); set(58, 8, 'M'); set(61, 4, '1');
             if (spec.hasVine) {
-              set(66, 8, 'V'); rect(64, 8, 5, 1, 'B');
+              rect(64, 8, 5, 1, 'B');
+              set(66, 8, 'V');
+              set(65, 1, '.'); set(66, 1, '.'); set(67, 1, '.');
+              vineReturnCol = 128;
               cloudWarpConfig = {
                 pipes: [
                   { col: 14, topRow: 8, destWorldIdx: 20, label: '6-1' },
@@ -5588,7 +5604,7 @@
         timeLimit: spec.time, width: W, height: H, grid: g,
         spawn, flagCol, checkpointCol, axePos, exitGoalPipe, exitYardTheme: spec.exitYardTheme || null,
         rescueNpc, cheepSpawner, bulletStorm, bowserFireApproach,
-        vineReturnCol, cloudWarpConfig,
+        vineReturnCol, vineWarpZone: cloudWarpConfig,
         enemies, plants, platforms, pulleys, fireBars, podoboos, blasters,
         warpPipes, warpZonePipes, warpZoneBanner, trunks, springs, whirlpools, mazeSections,
       };
@@ -5743,6 +5759,7 @@
       overworld:    { label: 'Overworld Plains',   templateIdx: 0  },
       underground:  { label: 'Underground Cavern', templateIdx: 1  },
       sky:          { label: 'Sky Treetops',       templateIdx: 2  },
+      cloud_vine:   { label: 'Cloud Heaven & Vine',templateIdx: 4  },
       mushroom:     { label: 'Mushroom Canopy',    templateIdx: 14 },
       underwater:   { label: 'Underwater Reef',    templateIdx: 5  },
       bridge:       { label: 'Cheep-Cheep Bridge', templateIdx: 26 },
@@ -5860,7 +5877,7 @@
             }
           }
         }
-        if (area === game.level && area.platforms) {
+        if (area.platforms) {
           for (const pl of area.platforms) {
             if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && p.y + p.h >= pl.y - 1 && p.y + p.h <= pl.y + 10) {
               const ny = pl.y - p.h;
@@ -5893,7 +5910,7 @@
             if (isSolidTile(ch) || ch === '=') return true;
           }
         }
-        if (area === game.level && area.platforms) {
+        if (area.platforms) {
           for (const pl of area.platforms) {
             if (x + p.w > pl.x + 1 && x < pl.x + pl.w - 1 && pl.y >= y + p.h - 2) return true;
           }
@@ -5995,6 +6012,19 @@
         const lvl = buildRemixLevel(dl.templateIdx, dl.seed);
         lvl.isDebug = true;
         lvl.name = `Debug · ${dl.label} #${dl.seed}`;
+        if (dl.biomeKey === 'cloud_vine') {
+          // Starter Beanstalk showcase: bumpable 'V' brick at col 11 + pre-grown climbable vine at col 15 -> Cloud Heaven!
+          for (let c = 8; c <= 17 && c < lvl.width; c++) {
+            for (let r = 0; r < 12; r++) lvl.grid[r][c] = '.';
+            lvl.grid[12][c] = 'G'; lvl.grid[13][c] = 'G';
+          }
+          for (let c = 9; c <= 13; c++) lvl.grid[8][c] = 'B';
+          lvl.grid[8][11] = 'V';
+          lvl.grid[6][11] = 'o';
+          lvl.vineReturnCol = Math.min(lvl.width - 24, 96);
+          lvl.vineWarpZone = null;
+          lvl.initialVines = [{ col: 15, baseY: 12 * TILE, topY: 0, targetTopY: 0, growing: false }];
+        }
         return lvl;
       }
       return buildLevel(worldIdx);
@@ -6050,9 +6080,12 @@
 
       game.camX = Math.max(0, Math.min(Math.max(0, lvl.width * TILE - VIEW_W), game.player.x - 96));
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
-      game.vines = []; game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
+      game.vines = Array.isArray(lvl.initialVines) ? lvl.initialVines.map((v) => ({ ...v })) : [];
+      game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
       if (isCpSpawn) {
         game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
+      } else if (game.debugLevel && game.debugLevel.biomeKey === 'cloud_vine') {
+        game.popups.push({ x: 15 * TILE + 8, y: 8 * TILE, text: '▲ CLIMB VINE!', timer: 2.2, vy: -10, color: '#80D010' });
       }
       game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0; game.fireworksLeft = 0;
       game.axeTimer = 0; game.pipeAnim = null;
@@ -6332,10 +6365,15 @@
       }
       if (game.timeLeft <= 0) { game.timeLeft = 0; killPlayer(); return; }
 
-      if (!game.inBonusRoom) {
-        for (const pl of game.level.platforms) {
+      const activePlArea = activeArea();
+      if (activePlArea && activePlArea.platforms) {
+        for (const pl of activePlArea.platforms) {
           pl.prevX = pl.x; pl.prevY = pl.y;
-          if (pl.kind === 'fall') {
+          if (pl.kind === 'cloud_ride') {
+            if (pl.triggered && pl.x < pl.max) {
+              pl.x = Math.min(pl.max, pl.x + pl.speed * dt);
+            }
+          } else if (pl.kind === 'fall') {
             if (pl.triggered) {
               if (pl.y <= VIEW_H + 48) {
                 pl.vy = Math.min(265, (pl.vy || 0) + 460 * dt);
@@ -6366,6 +6404,9 @@
             }
           }
         }
+      }
+
+      if (!game.inBonusRoom) {
         // Classic 1985 NES Pulley / Balance Scale Lifts!
         if (game.level.pulleys) {
           for (const pu of game.level.pulleys) {
@@ -6905,20 +6946,22 @@
             const ch = getTile(c, footR), tileTop = footR * TILE;
             if (isSolidTile(ch) || (ch === '=' && prevBottom <= tileTop + 3)) { p.y = tileTop - p.h; p.vy = 0; p.onGround = true; break; }
           }
-          if (!game.inBonusRoom) {
-            for (const pl of game.level.platforms) {
+          if (area.platforms) {
+            for (const pl of area.platforms) {
               const dyPl = Math.max(0, pl.y - pl.prevY);
               const snapTol = wasOnGround ? (dyPl + 3) : 0;
               if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && prevBottom <= pl.prevY + 4 && p.y + p.h >= pl.y - snapTol) {
                 p.y = pl.y - p.h;
                 p.vy = 0;
                 p.onGround = true;
-                if (pl.kind === 'fall') pl.triggered = true;
+                if (pl.kind === 'fall' || pl.kind === 'cloud_ride') pl.triggered = true;
                 const dxPl = pl.x - pl.prevX;
                 if (dxPl !== 0) resolveHoriz(dxPl);
                 break;
               }
             }
+          }
+          if (!game.inBonusRoom) {
             if (!p.onGround && game.level.pulleys) {
               for (const pu of game.level.pulleys) {
                 const sides = [
@@ -8415,11 +8458,52 @@
         }
       };
 
-      // Draw Moving Platforms, Falling Platforms, Pulley Balance Scale Lifts & Springboards!
-      if (!game.inBonusRoom && game.level) {
-        for (const pl of game.level.platforms) {
-          drawGirderLift(Math.floor(pl.x - camX), Math.floor(pl.y), Math.floor(pl.w), Math.max(8, Math.floor(pl.h)), pl.kind === 'fall');
+      const drawCloudLift = (px, py, pw, ph) => {
+        if (px + pw < -12 || px > VIEW_W + 12) return;
+        const lobes = Math.max(2, Math.round(pw / 16));
+        const lobeW = Math.floor(pw / lobes);
+        // Dark-blue NES outline base
+        ctx.fillStyle = '#0B2452';
+        ctx.fillRect(px + 2, py + 1, pw - 4, ph - 1);
+        ctx.fillRect(px + 1, py + 2, pw - 2, ph - 3);
+        for (let i = 0; i < lobes; i++) {
+          const lx = px + i * lobeW;
+          ctx.fillRect(lx + 3, py - 1, lobeW - 6, 3);
+          ctx.fillRect(lx + 1, py, lobeW - 2, 3);
         }
+        // Pure-white fluffy NES cloud puffs
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+        for (let i = 0; i < lobes; i++) {
+          const lx = px + i * lobeW;
+          ctx.fillRect(lx + 4, py, lobeW - 8, 3);
+          ctx.fillRect(lx + 2, py + 1, lobeW - 4, 3);
+        }
+        // Soft cyan-blue underside shading + puff scallops
+        ctx.fillStyle = '#7CD4FF';
+        ctx.fillRect(px + 3, py + ph - 3, pw - 6, 2);
+        for (let i = 0; i < lobes; i++) {
+          const lx = px + i * lobeW;
+          ctx.fillRect(lx + 2, py + ph - 4, 2, 1);
+          ctx.fillRect(lx + lobeW - 4, py + ph - 4, 2, 1);
+        }
+        // Cute classic SMB1 cloud eyes on center lobe
+        const midX = px + Math.floor(pw / 2);
+        ctx.fillStyle = '#0B2452';
+        ctx.fillRect(midX - 3, py + 3, 2, 3);
+        ctx.fillRect(midX + 2, py + 3, 2, 3);
+      };
+
+      // Draw Moving Platforms (including Cloud Heaven Riding Cloud Lift!), Falling Platforms, Pulley Lifts & Springboards!
+      if (area && area.platforms) {
+        for (const pl of area.platforms) {
+          const px = Math.floor(pl.x - camX), py = Math.floor(pl.y);
+          const pw = Math.floor(pl.w), ph = Math.max(8, Math.floor(pl.h));
+          if (pl.kind === 'cloud_ride') drawCloudLift(px, py, pw, ph);
+          else drawGirderLift(px, py, pw, ph, pl.kind === 'fall');
+        }
+      }
+      if (!game.inBonusRoom && game.level) {
         if (game.level.pulleys) {
           for (const pu of game.level.pulleys) {
             const xA = Math.floor(pu.xA - camX), xB = Math.floor(pu.xB - camX);
