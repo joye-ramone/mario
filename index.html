@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v40</span>
+          <span class="ver-pill" id="title-version">v41</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1204,7 +1204,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v40</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v41</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1275,7 +1275,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v40';
+    const APP_VERSION = 'v41';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -9269,6 +9269,34 @@
           ctx.fillRect(cx - 8, cy, 80, 32);
           ctx.fillStyle = '#CFEAFF';
           ctx.fillRect(cx - 8, cy + 12, 80, 20);
+        }
+      }
+
+      // Sparkling daytime river surface beneath Cheep-Cheep Bridges (2-3, 7-3) so leaping fish splash out of visible water!
+      if (area && area.cheepSpawner && !isNight) {
+        const wy = VIEW_H - 22;
+        const rg = ctx.createLinearGradient(0, wy, 0, VIEW_H);
+        rg.addColorStop(0, '#1E88F0');
+        rg.addColorStop(0.5, '#1260CC');
+        rg.addColorStop(1, '#093892');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, wy + 2, VIEW_W, VIEW_H - wy);
+        // Animated scrolling scalloped wave crests with bright sunlit foam glints
+        const rShift = (Math.floor(game.tick * 18) + Math.floor(camX * 0.6)) % 16;
+        for (let wx = -16; wx < VIEW_W + 16; wx += 16) {
+          const sx = wx - rShift;
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(sx, wy + 1, 13, 3);
+          ctx.fillRect(sx + 2, wy, 9, 2);
+          ctx.fillStyle = '#BAE6FD';
+          ctx.fillRect(sx + 2, wy, 7, 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(sx + 4, wy, 4, 1);
+          // Rippling sunlit reflection streaks inside the river body
+          ctx.fillStyle = '#60A5FA';
+          ctx.fillRect(sx + 3, wy + 8, 6, 1);
+          ctx.fillStyle = '#93C5FD';
+          ctx.fillRect(sx + 9, wy + 14, 5, 1);
         }
       }
 
