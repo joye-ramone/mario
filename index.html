@@ -1067,7 +1067,7 @@
       <div class="overlay-card">
         <div class="title-head">
           <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v36</span>
+          <span class="ver-pill" id="title-version">v37</span>
         </div>
         <p class="title-sub" id="title-best-line">32 Classic NES Levels (1-1 to 8-4) · Warp Zones · Cloud Heaven · Boss Castles</p>
         <div class="campaign-bar" role="group" aria-label="Level Set">
@@ -1203,7 +1203,7 @@
       </div>
       <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
       <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v36</span></span>
+        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v37</span></span>
         <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
       </div>
       <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
@@ -1274,7 +1274,7 @@
     /* =====================================================================
        1. PWA SERVICE WORKER, IN-APP UPDATER, THEMES & LOCALSTORAGE
        ===================================================================== */
-    const APP_VERSION = 'v36';
+    const APP_VERSION = 'v37';
     const elTitleVer = document.getElementById('title-version');
     const elSettingsVer = document.getElementById('settings-version');
     const elUpdateStatus = document.getElementById('update-status');
@@ -5816,6 +5816,152 @@
       return (lvl.theme === 'sky' || lvl.theme === 'mushroom') ? 9 * TILE : 12 * TILE;
     }
 
+    function ensurePlayerNotStuck(p, area) {
+      if (!p || !area || !area.grid) return false;
+      p.w = p.w || 12;
+      p.h = (p.power > 0 && !p.ducking) ? 24 : 14;
+      const origX = Number.isFinite(p.x) ? p.x : (area.spawn ? area.spawn.x : 40);
+      const origY = Number.isFinite(p.y) ? p.y : (area.spawn ? area.spawn.y : 120);
+      const maxX = Math.max(4, area.width * TILE - p.w - 4);
+      const minY = (area.theme === 'underground' && origY >= 3 * TILE) ? 3 * TILE : 2;
+      const maxFootY = 13 * TILE + 2; // deeper than row 13 means inside a pit or lava
+      p.x = Math.max(4, Math.min(maxX, origX));
+      p.y = Math.max(minY, origY);
+
+      const tileAt = (c, r) => (r >= 0 && r < area.height && c >= 0 && c < area.width) ? area.grid[r][c] : '.';
+      const isClear = (x, y) => {
+        if (x < 2 || x + p.w > area.width * TILE - 2 || y < minY || y + p.h > maxFootY) return false;
+        const c0 = Math.floor(x / TILE), c1 = Math.floor((x + p.w - 0.01) / TILE);
+        const r0 = Math.floor(y / TILE), r1 = Math.floor((y + p.h - 0.01) / TILE);
+        for (let r = r0; r <= r1; r++) {
+          for (let c = c0; c <= c1; c++) {
+            const ch = tileAt(c, r);
+            if (isSolidTile(ch) || ch === 'L') return false;
+          }
+        }
+        // Also reject hovering right at the lava surface (row 13) with no solid floor beneath
+        if (y + p.h >= 12 * TILE + 10) {
+          for (let c = c0; c <= c1; c++) {
+            if (tileAt(c, 13) === 'L') return false;
+          }
+        }
+        return true;
+      };
+
+      // 1. Gentle top-edge platform snap (one-way canopies '=', moving lifts, pulleys)
+      if (!p.climbingVine) {
+        const footR = Math.floor((p.y + p.h - 0.01) / TILE);
+        const leftC = Math.floor((p.x + 1) / TILE), rightC = Math.floor((p.x + p.w - 1.01) / TILE);
+        if (p.vy >= -10) {
+          for (let c = leftC; c <= rightC; c++) {
+            if (tileAt(c, footR) === '=' && p.y + p.h - footR * TILE <= 14) {
+              const ny = footR * TILE - p.h;
+              if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+            }
+          }
+        }
+        if (area === game.level && area.platforms) {
+          for (const pl of area.platforms) {
+            if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && p.y + p.h >= pl.y - 1 && p.y + p.h <= pl.y + 10) {
+              const ny = pl.y - p.h;
+              if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+            }
+          }
+        }
+        if (area === game.level && area.pulleys) {
+          for (const pu of area.pulleys) {
+            for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
+              if (p.x + p.w > s.x + 1 && p.x < s.x + pu.w - 1 && p.y + p.h >= s.y - 1 && p.y + p.h <= s.y + 10) {
+                const ny = s.y - p.h;
+                if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+              }
+            }
+          }
+        }
+      }
+
+      if (isClear(p.x, p.y)) return (Math.abs(p.x - origX) > 0.5 || Math.abs(p.y - origY) > 0.5);
+
+      const hasFloorBelow = (x, y) => {
+        if (area.theme === 'underwater') return true;
+        const c0 = Math.floor((x + 1) / TILE), c1 = Math.floor((x + p.w - 1.01) / TILE);
+        const startR = Math.max(0, Math.floor((y + p.h - 0.01) / TILE));
+        for (let c = c0; c <= c1; c++) {
+          for (let r = startR; r < area.height; r++) {
+            const ch = tileAt(c, r);
+            if (ch === 'L') break;
+            if (isSolidTile(ch) || ch === '=') return true;
+          }
+        }
+        if (area === game.level && area.platforms) {
+          for (const pl of area.platforms) {
+            if (x + p.w > pl.x + 1 && x < pl.x + pl.w - 1 && pl.y >= y + p.h - 2) return true;
+          }
+        }
+        if (area === game.level && area.pulleys) {
+          for (const pu of area.pulleys) {
+            for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
+              if (x + p.w > s.x + 1 && x < s.x + pu.w - 1 && s.y >= y + p.h - 2) return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      // 2. Micro-nudge out of minor tile/pipe/brick overlap (upward first, then slight horizontal; must have safe floor below!)
+      for (let dy = -2; dy >= -32; dy -= 2) {
+        if (isClear(p.x, p.y + dy) && hasFloorBelow(p.x, p.y + dy)) { p.y += dy; p.vy = Math.min(0, p.vy); return true; }
+      }
+      for (const dx of [-4, 4, -8, 8, -14, 14, -20, 20]) {
+        for (const dy of [0, -4, -8, -14, -20, -28]) {
+          if (isClear(p.x + dx, p.y + dy) && hasFloorBelow(p.x + dx, p.y + dy)) { p.x += dx; p.y += dy; p.vx = 0; p.vy = 0; return true; }
+        }
+      }
+
+      // 3. Spiral outward to the nearest safe standable surface (solid/canopy, never lava or above underground ceiling!)
+      const c0 = Math.max(0, Math.min(area.width - 1, Math.floor((p.x + p.w / 2) / TILE)));
+      const minStandRow = (area.theme === 'underground' && origY >= 3 * TILE) ? 4 : 3;
+      let best = null, bestDist = Infinity;
+      const isStandable = (ch) => isSolidTile(ch) || ch === '=';
+      for (let rad = 0; rad <= 36; rad++) {
+        const cols = rad === 0 ? [c0] : [c0 - rad, c0 + rad];
+        for (const c of cols) {
+          if (c < 1 || c >= area.width - 1) continue;
+          const cx = c * TILE + 2;
+          for (let r = minStandRow; r < area.height; r++) {
+            const ch = tileAt(c, r);
+            if (!isStandable(ch)) continue;
+            const cy = r * TILE - p.h;
+            if (!isClear(cx, cy)) continue;
+            // Slight penalty if tightly walled on both sides so we prefer open ledges
+            const walledBoth = isSolidTile(tileAt(c - 1, r - 1)) && isSolidTile(tileAt(c + 1, r - 1));
+            const d = Math.hypot(cx - origX, cy - origY) + (walledBoth ? 28 : 0);
+            if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: area.theme !== 'underwater' }; }
+          }
+          // In underwater stages, open water above a trench is also safe
+          if (area.theme === 'underwater') {
+            for (let r = 3; r <= 9; r++) {
+              const cy = r * TILE;
+              if (!isClear(cx, cy)) continue;
+              const d = Math.hypot(cx - origX, cy - origY) + 12;
+              if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: false }; }
+            }
+          }
+        }
+        if (best && rad >= 4) break;
+      }
+
+      if (best) {
+        p.x = best.x; p.y = best.y; p.vx = 0; p.vy = 0; p.onGround = best.grounded; p.climbingVine = null;
+        return true;
+      }
+      // 4. Ultimate fallback: area.spawn
+      if (area.spawn) {
+        p.x = area.spawn.x; p.y = area.spawn.y; p.vx = 0; p.vy = 0; p.climbingVine = null;
+      }
+      return true;
+    }
+
     function startNewRun(worldIdx) {
       game.debugLevel = null;
       game.permStar = false;
@@ -5894,6 +6040,7 @@
       } else if (!isCpSpawn && prevPower > 0) {
         game.player.y -= 10;
       }
+      ensurePlayerNotStuck(game.player, lvl);
       if (isCpSpawn) {
         game.player.invulnTimer = SPAWN_IMMORTAL_SEC;
       }
@@ -5901,11 +6048,11 @@
         game.player.starTimer = 99;
       }
 
-      game.camX = Math.max(0, startX - 96);
+      game.camX = Math.max(0, Math.min(Math.max(0, lvl.width * TILE - VIEW_W), game.player.x - 96));
       game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
       game.vines = []; game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
       if (isCpSpawn) {
-        game.popups.push({ x: startX + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
+        game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
       }
       game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0; game.fireworksLeft = 0;
       game.axeTimer = 0; game.pipeAnim = null;
@@ -6325,7 +6472,8 @@
             } else {
               const dx = game.player.x - ms.loopBackX;
               game.player.x -= dx;
-              game.camX = Math.max(0, game.camX - dx);
+              ensurePlayerNotStuck(game.player, game.level);
+              game.camX = Math.max(0, Math.min(Math.max(0, game.level.width * TILE - VIEW_W), game.player.x - VIEW_W * 0.36));
               AudioSys.sfx.bump();
               game.popups.push({ x: game.player.x + 8, y: game.player.y - 12, text: ms.hint || 'TRY UPPER PATH!', timer: 1.3, vy: -20, color: '#FDE68A' });
             }
@@ -6430,6 +6578,7 @@
             p.x = wp.loopBackCol * TILE + 4;
             p.y = (wp.loopBackRow || 10) * TILE - p.h;
             p.vx = 0; p.vy = 0; p.onGround = false;
+            ensurePlayerNotStuck(p, game.level);
             game.camX = Math.max(0, Math.min(game.level.width * TILE - VIEW_W, p.x - VIEW_W * 0.36));
             game.mode = 'playing';
             AudioSys.sfx.bump();
@@ -6441,6 +6590,7 @@
           p.x = game.bonusRoom.spawn.x;
           p.y = game.bonusRoom.spawn.y;
           p.vx = 0; p.vy = 0;
+          ensurePlayerNotStuck(p, game.bonusRoom);
           game.camX = 0;
           game.fireballs = [];
           game.mode = 'playing';
@@ -6497,6 +6647,7 @@
             onComplete: () => {
               p.y = pipeTopY - p.h;
               p.onGround = true;
+              ensurePlayerNotStuck(p, game.level);
               game.mode = 'playing';
             }
           };
@@ -7362,6 +7513,7 @@
                 onComplete: () => {
                   p.y = pipeTopY - p.h;
                   p.onGround = true;
+                  ensurePlayerNotStuck(p, game.level);
                   game.mode = 'playing';
                 }
               };
@@ -9820,6 +9972,7 @@
 
       const baseP = createPlayer(lvl.spawn.x, lvl.spawn.y, snap.player.power || 0);
       game.player = Object.assign(baseP, snap.player, { climbingVine: null });
+      game.player.h = (game.player.power > 0 && !game.player.ducking) ? 24 : 14;
       if (snap.player.climbingVine) {
         const ref = snap.player.climbingVine;
         if (ref.isEntry && game.bonusRoom && game.bonusRoom.entryVine) {
@@ -9830,31 +9983,14 @@
         }
       }
 
-      // Safety snap-up: if Mario was saved overlapping the top edge of a one-way, moving, or pulley platform, seat him cleanly on top
-      if (!game.player.climbingVine) {
-        const lp = game.player;
-        const area = activeArea();
-        const footR = Math.floor((lp.y + lp.h - 0.01) / TILE);
-        const leftC = Math.floor((lp.x + 1) / TILE), rightC = Math.floor((lp.x + lp.w - 1.01) / TILE);
-        for (let c = leftC; c <= rightC; c++) {
-          if (area.grid[footR] && area.grid[footR][c] === '=' && lp.y + lp.h - footR * TILE <= 6) {
-            lp.y = footR * TILE - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
-          }
-        }
-        if (!game.inBonusRoom) {
-          for (const pl of lvl.platforms) {
-            if (lp.x + lp.w > pl.x + 1 && lp.x < pl.x + pl.w - 1 && lp.y + lp.h >= pl.y - 1 && lp.y + lp.h <= pl.y + 8) {
-              lp.y = pl.y - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
-            }
-          }
-          for (const pu of lvl.pulleys) {
-            for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
-              if (lp.x + lp.w > s.x + 1 && lp.x < s.x + pu.w - 1 && lp.y + lp.h >= s.y - 1 && lp.y + lp.h <= s.y + 8) {
-                lp.y = s.y - lp.h; lp.vy = Math.min(0, lp.vy); lp.onGround = true; break;
-              }
-            }
-          }
-        }
+      // Universal anti-stuck guard: snap cleanly onto platforms & rescue Mario out of any solid tile, pipe, pit, or lava
+      const restoreArea = activeArea();
+      const wasRescued = ensurePlayerNotStuck(game.player, restoreArea);
+      const maxCam = Math.max(0, restoreArea.width * TILE - VIEW_W);
+      if (wasRescued) {
+        game.camX = Math.max(0, Math.min(maxCam, game.player.x - VIEW_W * 0.36));
+      } else {
+        game.camX = Math.max(0, Math.min(maxCam, Number.isFinite(game.camX) ? game.camX : 0));
       }
 
       // Clear held inputs so Mario never runs off a ledge on load
