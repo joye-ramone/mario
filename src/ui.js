@@ -250,9 +250,9 @@ export function syncUnlockAllUI() {
 }
 
 export function syncDebugUI() {
-  const on = isPermStarActive();
+  const on = game.debugLevel ? !!game.permStar : (save.debugPermStar !== false);
   if (dom.togPermStar) {
-    dom.togPermStar.textContent = on ? '★ Perm Star: On' : '★ Perm Star: Off';
+    dom.togPermStar.textContent = on ? '★ Debug Star: On' : '★ Debug Star: Off';
     dom.togPermStar.classList.toggle('on', on);
   }
   if (dom.debugBiome && save.debugBiome && DEBUG_BIOMES[save.debugBiome]) {
@@ -685,22 +685,24 @@ export function initUI() {
     renderWorldGrid();
   });
 
-  let debugStarExplicitlyDisabled = false;
   if (dom.debugBiome) dom.debugBiome.addEventListener('change', () => {
     save.debugBiome = dom.debugBiome.value;
     flushSave();
   });
   if (dom.togPermStar) dom.togPermStar.addEventListener('click', () => {
-    const next = !isPermStarActive();
-    debugStarExplicitlyDisabled = !next;
+    const next = !(game.debugLevel ? !!game.permStar : (save.debugPermStar !== false));
     save.debugPermStar = next;
-    game.permStar = next;
-    if (game.player) game.player.starTimer = next ? 99 : 0;
+    if (game.debugLevel) {
+      game.permStar = next;
+      if (game.player) game.player.starTimer = next ? 99 : 0;
+    } else {
+      game.permStar = false;
+    }
     syncDebugUI();
     flushSave();
     updateHud();
     markDirty();
-    showActionToast(next ? '★ Permanent Star: ON' : '★ Permanent Star: OFF');
+    showActionToast(next ? '★ Debug Star: ON (Debug only)' : '★ Debug Star: OFF');
   });
   if (dom.btnDebugPlay) dom.btnDebugPlay.addEventListener('click', () => {
     AudioSys.ensureCtx();
@@ -708,8 +710,7 @@ export function initUI() {
     closeSettings();
     hideAllOverlays();
     if (isTouchDevice()) enterLandscapeFullscreen();
-    // Bug Fix #2: default Perm Star ON for Debug Play, while respecting explicit Off toggle
-    startDebugLevel(biomeKey, !debugStarExplicitlyDisabled);
+    startDebugLevel(biomeKey, save.debugPermStar !== false);
     syncDebugUI();
     syncQuickSaveUI();
   });

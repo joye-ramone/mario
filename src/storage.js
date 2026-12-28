@@ -127,7 +127,7 @@ export function loadQuickState() {
   if (snap.campaign === 'remix' || snap.campaign === 'classic') save.campaign = snap.campaign;
   if (snap.remixSeed && Number.isFinite(snap.remixSeed)) save.remixSeed = snap.remixSeed;
   game.debugLevel = snap.debugLevel ? { ...snap.debugLevel } : null;
-  game.permStar = !!snap.permStar;
+  game.permStar = !!(game.debugLevel && snap.permStar);
 
   const baseLvl = game.debugLevel
     ? buildActiveLevelForStart(snap.worldIdx)
@@ -242,6 +242,7 @@ export function loadQuickState() {
   // Short spawn immortality on Quick Load so Mario never dies instantly on restore!
   game.player.invulnTimer = Math.max(game.player.invulnTimer || 0, SPAWN_IMMORTAL_SEC);
   if (isPermStarActive()) game.player.starTimer = 99;
+  else if (!game.debugLevel && game.player.starTimer > 12) game.player.starTimer = 0;
   game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE LOAD', timer: 1.4, vy: -14, color: '#69F0AE' });
 
   uiHooks.closeSettings();

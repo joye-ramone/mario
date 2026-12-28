@@ -19,11 +19,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 import { APP_VERSION, QUICKSAVE_KEY, TILE, VIEW_H, isSolidTile } from '../src/config.js';
-import { game, save, activeArea } from '../src/state.js';
+import { game, save, activeArea, isPermStarActive } from '../src/state.js';
 import { keys } from '../src/input.js';
 import { buildClassicLevel } from '../src/levels/classic.js';
 import { buildRemixLevel } from '../src/levels/remix.js';
-import { startLevel, startDebugLevel, update } from '../src/simulation.js';
+import { startNewRun, startLevel, startDebugLevel, update } from '../src/simulation.js';
 import { saveQuickState, loadQuickState } from '../src/storage.js';
 import { MARIO_SMALL, MARIO_BIG } from '../src/sprites.js';
 import '../src/renderer.js';
@@ -203,4 +203,27 @@ for (const wIdx of [15, 27, 31]) {
 }
 console.log('✓ Verified Remix B 4-2 vine + 4-4/7-4/8-4 castle maze loopbacks');
 
-console.log('\nALL v42 MODULAR ARCHITECTURE & ENGINE TESTS PASSED!');
+// 8. Verify Debug Permanent Star NEVER leaks into normal play & heals stale normal Quick Saves
+save.debugPermStar = true;
+startDebugLevel('castle', true);
+assert(isPermStarActive() && game.player.starTimer === 99, 'Debug level should start with Perm Star active');
+startNewRun(0);
+game.mode = 'playing';
+for (let f = 0; f < 30; f++) update(1 / 60);
+assert(!isPermStarActive() && game.player.starTimer === 0, 'Normal run must NEVER inherit Debug Perm Star!');
+// Simulate stale Quick Save from older version where permStar leaked into a non-debug level
+saveQuickState();
+const staleSnap = JSON.parse(localStorage.getItem(QUICKSAVE_KEY));
+staleSnap.permStar = true;
+staleSnap.player.starTimer = 99;
+localStorage.setItem(QUICKSAVE_KEY, JSON.stringify(staleSnap));
+loadQuickState();
+assert(!isPermStarActive() && game.player.starTimer === 0, 'Quick Load must heal stale debug star on non-debug saves');
+// Legitimate temporary Starman powerup (<12s) on normal save must still be preserved
+game.player.starTimer = 8.0;
+saveQuickState();
+loadQuickState();
+assert(!isPermStarActive() && game.player.starTimer >= 7.5 && game.player.starTimer <= 8.5, 'Normal temporary Starman must be preserved on Quick Load');
+console.log('✓ Verified Debug Perm Star stays isolated to Debug levels & heals stale saves');
+
+console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

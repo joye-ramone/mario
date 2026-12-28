@@ -19,7 +19,7 @@ export const defaultSave = () => ({
   starsByLevel: {}, bestByLevel: {}, worldsCleared: 0,
   campaign: 'classic', remixSeed: 1985,
   highestUnlockedRemix: 1, starsByLevelRemix: {}, bestByLevelRemix: {},
-  debugPermStar: false, debugBiome: 'overworld',
+  debugPermStar: true, debugBiome: 'overworld',
   theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true, unlockAll: false,
 });
 
@@ -95,7 +95,7 @@ export const createPlayer = (x, y, power = 0) => ({
 
 export const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);
 export const activeTheme = () => (game.inBonusRoom ? game.bonusRoom.theme : (game.level ? game.level.theme : 'overworld'));
-export const isPermStarActive = () => !!(game.permStar || (save && save.debugPermStar));
+export const isPermStarActive = () => !!(game.debugLevel && game.permStar);
 export const desiredTrack = (fallbackTheme) => {
   const th = fallbackTheme || activeTheme();
   return (game.player && game.player.starTimer > 0 && !isPermStarActive()) ? 'star' : th;
