@@ -20,12 +20,12 @@ const ROOT = path.resolve(__dirname, '..');
 
 import { APP_VERSION, QUICKSAVE_KEY, TILE, VIEW_H, isSolidTile } from '../src/config.js';
 import { game, save, uiHooks, activeArea, isPermStarActive } from '../src/state.js';
-import { keys } from '../src/input.js';
+import { keys, inputTimers } from '../src/input.js';
 import { buildClassicLevel } from '../src/levels/classic.js';
 import { buildRemixLevel } from '../src/levels/remix.js';
-import { startNewRun, startLevel, startDebugLevel, update } from '../src/simulation.js';
+import { startNewRun, startLevel, startDebugLevel, update, hitBlockFromBelow, hurtPlayer, dropReserveItem } from '../src/simulation.js';
 import { saveQuickState, loadQuickState } from '../src/storage.js';
-import { MARIO_SMALL, MARIO_BIG } from '../src/sprites.js';
+import { MARIO_SMALL, MARIO_BIG, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT } from '../src/sprites.js';
 import '../src/renderer.js';
 import '../src/ui.js';
 
@@ -363,5 +363,92 @@ console.log('✓ Verified end-to-end level clears (1-1 flag, 1-2 exit yard, 1-4/
   assert(missingImports.length === 0, `Missing ES module imports detected:\n  ${missingImports.join('\n  ')}`);
 }
 console.log(`✓ Static cross-module import check passed across all ${allSrcModules.length} modules`);
+
+// 11. Extra Power-Ups toggle (Classic OFF vs Extra ON: Super Leaf, Ice Flower, P-Switch, Reserve Box)
+{
+  assert(SPR_LEAF.length === 14 && SPR_PSWITCH.length === 14 && SPR_PSWITCH_FLAT.length === 6, 'Extra sprites invalid');
+
+  // 11a. Toggle OFF: pure 1985 SMB1 (zero P-Switches, M block always spawns Fire Flower when Super, no Reserve store)
+  save.extraPowerups = false;
+  startNewRun(0);
+  game.mode = 'playing';
+  assert(game.items.every((it) => it.type !== 'pswitch'), 'Toggle OFF must not spawn P-Switches');
+  game.player.power = 1; game.player.h = 24;
+  game.level.grid[8][20] = 'M';
+  hitBlockFromBelow(20, 8);
+  assert(game.items.some((it) => it.type === 'flower'), 'Toggle OFF M-block while Super must spawn Fire Flower');
+  assert(game.reserveItem === null, 'Toggle OFF must not populate Reserve Box');
+
+  // 11b. Toggle ON: P-Switch spawns & swaps B <-> o, then safely restores without trapping Mario
+  save.extraPowerups = true;
+  startNewRun(0);
+  game.mode = 'playing';
+  const sw = game.items.find((it) => it.type === 'pswitch');
+  assert(sw, 'Toggle ON must place at least one P-Switch in 1-1');
+  const bricksBefore = game.level.grid.flat().filter((ch) => ch === 'B').length;
+  assert(bricksBefore > 0, '1-1 should contain bricks');
+  game.player.x = sw.x;
+  game.player.y = sw.y - game.player.h + 4;
+  game.player.vy = 40;
+  update(1 / 60);
+  assert(sw.pressed && game.pSwitchTimer > 8.0, 'Stomping P-Switch must activate timer');
+  assert(game.level.grid.flat().filter((ch) => ch === 'B').length !== bricksBefore, 'P-Switch must swap B <-> o');
+  // Expire P-Switch timer and verify clean restore with Mario safe
+  game.pSwitchTimer = 0.01;
+  update(1 / 60);
+  assert(game.pSwitchTimer === 0 && game.pSwitchSwapped.length === 0, 'P-Switch must restore cleanly on expiry');
+  assert(checkNoOverlap(game.player, activeArea()).ok, 'P-Switch restore must never trap Mario');
+
+  // 11c. Super Leaf -> Raccoon Mario (power 3): Reserve stores Mushroom, tail whip kills Goomba, hover slows fall, P-Flight works
+  game.player.power = 1; game.player.h = 24;
+  game.items.push({ type: 'leaf', x: game.player.x, y: game.player.y, w: 14, h: 14, vx: 0, vy: 0, emerging: false, inBonus: false, leafAge: 0 });
+  update(1 / 60);
+  assert(game.player.power === 3, 'Collecting Super Leaf must transform Mario to Raccoon (power=3)');
+  assert(game.reserveItem === 'mushroom', 'Displaced Super Mushroom must be stored in Reserve Box');
+  // Tail whip an adjacent Goomba
+  const targetG = { type: 'goomba', x: game.player.x + 16, y: game.player.y + 8, w: 14, h: 14, vx: 0, vy: 0, onGround: true, dead: false, flipped: false, active: true };
+  game.enemies.push(targetG);
+  inputTimers.fireBuffer = 0.1;
+  update(1 / 60);
+  assert(game.player.tailTimer > 0 && targetG.dead, 'Raccoon Tail Whip must defeat adjacent Goomba');
+  // Slow-fall hover check
+  game.player.onGround = false;
+  game.player.y = 4 * TILE;
+  game.player.vy = 180;
+  keys.jump = true;
+  update(1 / 60);
+  keys.jump = false;
+  assert(game.player.vy <= 40, `Raccoon hover must cap fall velocity (got ${game.player.vy})`);
+
+  // 11d. Ice Flower -> Ice Mario (power 4): stores Leaf in Reserve, freezes Buzzy Beetle into standable/kickable Ice Block
+  game.items.push({ type: 'ice', x: game.player.x, y: game.player.y, w: 14, h: 14, vx: 0, vy: 0, emerging: false, inBonus: false });
+  update(1 / 60);
+  assert(game.player.power === 4 && game.reserveItem === 'leaf', 'Ice Flower must set power=4 and store Leaf in Reserve Box');
+  const buzzy = { type: 'buzzy', x: game.player.x + 20, y: 12 * TILE - 14, w: 14, h: 14, vx: 0, vy: 0, onGround: true, state: 'walk', dead: false, flipped: false, active: true };
+  game.enemies.push(buzzy);
+  game.player.y = 12 * TILE - game.player.h;
+  game.player.onGround = true;
+  game.player.facing = 1;
+  game.player.fireCooldown = 0;
+  game.fireballs = [];
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 20 && game.iceBlocks.length === 0; f++) update(1 / 60);
+  assert(buzzy.dead && game.iceBlocks.length >= 1, 'Ice Ball must freeze even fireproof Buzzy Beetle into a solid Ice Block');
+
+  // 11e. Quick Save/Load preserves Ice power, Reserve Box, & Ice Blocks; hurt to Small auto-drops Reserve Item!
+  saveQuickState();
+  loadQuickState();
+  assert(game.player.power === 4 && game.reserveItem === 'leaf' && game.iceBlocks.length >= 1, 'Quick Load must preserve Ice Mario, Reserve Box, and Ice Blocks');
+  game.player.invulnTimer = 0;
+  hurtPlayer(); // Ice(4) -> Super(1)
+  assert(game.player.power === 1 && game.reserveItem === 'leaf', 'First hit from Ice drops to Super keeping Reserve');
+  game.player.invulnTimer = 0;
+  hurtPlayer(); // Super(1) -> Small(0) + auto-drops Reserve Leaf!
+  assert(game.player.power === 0 && game.reserveItem === null && game.items.some((it) => it.fromReserve && it.type === 'leaf'), 'Shrinking to Small must auto-drop Reserve Item');
+  // Also test manual dropReserveItem()
+  game.reserveItem = 'flower';
+  assert(dropReserveItem() && game.reserveItem === null && game.items.some((it) => it.fromReserve && it.type === 'flower'), 'Manual dropReserveItem() must drop stored Flower');
+}
+console.log('✓ Verified Extra Power-Ups toggle (Super Leaf, Ice Flower, P-Switch, Reserve Box & Quick Save)');
 
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

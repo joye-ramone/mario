@@ -29,7 +29,8 @@ export function readQuickSave() {
 
 export function formatQuickSaveMeta(snap) {
   if (!snap) return 'No saved state yet';
-  const pwr = snap.player && snap.player.power === 2 ? 'FIRE' : (snap.player && snap.player.power === 1 ? 'SUPER' : 'SMALL');
+  const pw = snap.player ? snap.player.power : 0;
+  const pwr = pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL')));
   const loopTag = snap.loopCount > 0 ? '+' : '';
   const campTag = snap.campaign === 'remix' ? 'B·' : '';
   const areaTag = snap.inBonusRoom ? ' · Bonus' : (snap.inExitYard ? ' · Exit' : '');
@@ -52,12 +53,15 @@ export function saveQuickState() {
     : null;
 
   const snap = {
-    v: 2,
+    v: 3,
     savedAt: Date.now(),
     campaign: save.campaign || 'classic',
     remixSeed: save.remixSeed || 1985,
     debugLevel: game.debugLevel ? { ...game.debugLevel } : null,
     permStar: !!game.permStar,
+    reserveItem: game.reserveItem || null,
+    pSwitchTimer: game.pSwitchTimer || 0,
+    pSwitchSwapped: Array.isArray(game.pSwitchSwapped) ? game.pSwitchSwapped : [],
     inExitYard: !!(game.level && game.level.isExitYard),
     exitYardTheme: (game.level && game.level.isExitYard) ? game.level.theme : null,
     worldIdx: game.worldIdx,
@@ -97,6 +101,7 @@ export function saveQuickState() {
     player: { ...p, climbingVine: climbRef },
     enemies: game.enemies,
     items: game.items,
+    iceBlocks: game.iceBlocks || [],
     fireballs: game.fireballs,
     bossFlames: game.bossFlames,
     bullets: game.bullets,
@@ -196,6 +201,11 @@ export function loadQuickState() {
 
   game.enemies = Array.isArray(snap.enemies) ? snap.enemies : [];
   game.items = Array.isArray(snap.items) ? snap.items : [];
+  game.iceBlocks = Array.isArray(snap.iceBlocks) ? snap.iceBlocks : [];
+  game.reserveItem = snap.reserveItem || null;
+  game.pSwitchTimer = Number.isFinite(snap.pSwitchTimer) ? snap.pSwitchTimer : 0;
+  game.pSwitchTickAccum = 0;
+  game.pSwitchSwapped = Array.isArray(snap.pSwitchSwapped) ? snap.pSwitchSwapped : [];
   game.fireballs = Array.isArray(snap.fireballs) ? snap.fireballs : [];
   game.bossFlames = Array.isArray(snap.bossFlames) ? snap.bossFlames : [];
   game.bullets = Array.isArray(snap.bullets) ? snap.bullets : [];

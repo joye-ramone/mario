@@ -21,6 +21,7 @@ export const defaultSave = () => ({
   highestUnlockedRemix: 1, starsByLevelRemix: {}, bestByLevelRemix: {},
   debugPermStar: true, debugBiome: 'overworld',
   theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true, unlockAll: false,
+  extraPowerups: true,
 });
 
 export const save = defaultSave();
@@ -64,6 +65,7 @@ export const setCampaignUnlocked = (id) => {
 };
 export const getCampaignStarsMap = () => (save.campaign === 'remix' ? save.starsByLevelRemix : save.starsByLevel);
 export const getCampaignBestMap = () => (save.campaign === 'remix' ? save.bestByLevelRemix : save.bestByLevel);
+export const isExtraPowerupsEnabled = () => save.extraPowerups !== false;
 
 export const selection = {
   worldIdx: 0,
@@ -81,6 +83,7 @@ export const game = {
   checkpointReached: false, lostLifeInLevel: false, topFlagHit: false, rescueShown: false, lastResultWon: false,
   player: null, enemies: [], items: [], fireballs: [], bossFlames: [], bullets: [], hammers: [],
   vines: [], particles: [], popups: [], bumps: [], coinBlocks: new Map(),
+  iceBlocks: [], reserveItem: null, pSwitchTimer: 0, pSwitchTickAccum: 0, pSwitchSwapped: [],
   flagY: 0, flagAnimPhase: 0, flagTimer: 0, fireworksLeft: 0,
   axeTimer: 0, bridgeCollapseCol: 0, bridgeStartCol: 132, dyingTimer: 0,
   permStar: false, debugLevel: null,
@@ -91,6 +94,7 @@ export const createPlayer = (x, y, power = 0) => ({
   x, y, vx: 0, vy: 0, w: 12, h: power > 0 ? 24 : 14, facing: 1, power,
   onGround: false, coyoteTimer: 0, invulnTimer: 0, growTimer: 0, starTimer: 0, ducking: false,
   climbingVine: null, animTimer: 0, swimAnimTimer: 0, bubbleTimer: 0.9, skidding: false, stompCombo: 0, fireCooldown: 0,
+  tailTimer: 0, tailCooldown: 0, pMeter: 0, flyTimer: 0, flutterTimer: 0,
 });
 
 export const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);

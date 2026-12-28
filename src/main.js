@@ -5,7 +5,7 @@
 import { STEP } from './config.js';
 import { game, consumeDirty, isDirty } from './state.js';
 import { initInput } from './input.js';
-import { startNewRun, startLevel, update } from './simulation.js';
+import { startNewRun, startLevel, dropReserveItem, update } from './simulation.js';
 import { saveQuickState, loadQuickState } from './storage.js';
 import { initRenderer, render } from './renderer.js';
 import { initUI, setPaused, toggleQuickMute } from './ui.js';
@@ -18,6 +18,7 @@ initInput({
   loadQuickState,
   startLevel,
   startNewRun,
+  dropReserveItem,
 });
 initUI();
 

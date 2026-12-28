@@ -5,17 +5,18 @@
 import { APP_VERSION, THEMES, DEBUG_BIOMES, WORLD_META, QUICKSAVE_KEY } from './config.js';
 import {
   game, save, selection, defaultSave, resetSaveState, flushSave,
-  createPlayer, isPermStarActive, desiredTrack, getActiveMetaList,
+  createPlayer, isPermStarActive, isExtraPowerupsEnabled, desiredTrack, getActiveMetaList,
   getCampaignUnlocked, getCampaignStarsMap, markDirty, registerUIHooks,
 } from './state.js';
 import { AudioSys } from './audio.js';
 import { isTouchDevice, updateTouchDeckVisibility } from './input.js';
 import { buildLevel } from './levels/remix.js';
-import { startNewRun, startDebugLevel, continueRun, startLevel } from './simulation.js';
+import { startNewRun, startDebugLevel, continueRun, startLevel, dropReserveItem, restorePSwitch } from './simulation.js';
 import { readQuickSave, formatQuickSaveMeta, saveQuickState, loadQuickState } from './storage.js';
 
 const dom = {};
-const hudCache = { score: -1, coins: -1, world: '', time: -1, lives: -1, power: '' };
+const hudCache = { score: -1, coins: -1, world: '', time: -1, lives: -1, power: '', reserve: '__init__', extraOn: null };
+const RESERVE_ICONS = { mushroom: '🍄', flower: '🔥', leaf: '🍃', ice: '❄️' };
 let actionToastTimer = null;
 let deferredInstall = null;
 let swReg = null;
@@ -62,12 +63,25 @@ export function updateHud() {
     dom.hudLives.textContent = `×${livesVal}`;
   }
   if (dom.hudPower && game.player) {
+    const pw = game.player.power;
+    const baseLabel = pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL')));
     const powerStr = isPermStarActive()
       ? '★ STAR ∞'
-      : (game.player.starTimer > 0 ? '★ STAR' : (game.player.power === 2 ? 'FIRE' : (game.player.power === 1 ? 'SUPER' : 'SMALL')));
+      : (game.player.starTimer > 0 ? '★ STAR' : baseLabel);
     if (powerStr !== hudCache.power) {
       hudCache.power = powerStr;
       dom.hudPower.textContent = powerStr;
+    }
+  }
+  if (dom.hudReserve && dom.hudReserveIcon) {
+    const extraOn = isExtraPowerupsEnabled();
+    const res = extraOn ? (game.reserveItem || '') : '';
+    if (extraOn !== hudCache.extraOn || res !== hudCache.reserve) {
+      hudCache.extraOn = extraOn;
+      hudCache.reserve = res;
+      dom.hudReserve.classList.toggle('hidden', !extraOn);
+      dom.hudReserve.classList.toggle('has-item', !!res);
+      dom.hudReserveIcon.textContent = res ? (RESERVE_ICONS[res] || '★') : '·';
     }
   }
 }
@@ -247,6 +261,13 @@ export function syncUnlockAllUI() {
   const on = !!save.unlockAll;
   dom.togUnlockAll.textContent = on ? 'On (All 32)' : 'Off';
   dom.togUnlockAll.classList.toggle('on', on);
+}
+
+export function syncExtraPowerupsUI() {
+  if (!dom.togExtraPowerups) return;
+  const on = isExtraPowerupsEnabled();
+  dom.togExtraPowerups.textContent = on ? 'On' : 'Off (Classic)';
+  dom.togExtraPowerups.classList.toggle('on', on);
 }
 
 export function syncDebugUI() {
@@ -588,6 +609,7 @@ export function initUI() {
     actionToast: $('action-toast'), metaThemeColor: $('meta-theme-color'),
     hudScore: $('hud-score'), hudCoins: $('hud-coins'), hudWorld: $('hud-world'),
     hudTime: $('hud-time'), hudLives: $('hud-lives'), hudPower: $('hud-power'),
+    hudReserve: $('hud-reserve'), hudReserveIcon: $('hud-reserve-icon'),
     overlayTitle: $('overlay-title'), overlayPause: $('overlay-pause'), overlayResult: $('overlay-result'),
     btnCampClassic: $('btn-camp-classic'), btnCampRemix: $('btn-camp-remix'), btnCampReroll: $('btn-camp-reroll'),
     titleBestLine: $('title-best-line'), worldTabs: $('world-tabs'), worldGrid: $('world-grid'),
@@ -595,6 +617,7 @@ export function initUI() {
     pauseSaveMeta: $('pause-save-meta'), btnSettingsSave: $('btn-settings-save'), btnSettingsLoad: $('btn-settings-load'),
     settingsSaveMeta: $('settings-save-meta'), btnDeckSave: $('btn-deck-save'), btnDeckLoad: $('btn-deck-load'),
     btnResLoad: $('btn-res-load'), togContinues: $('tog-continues'), togUnlockAll: $('tog-unlock-all'),
+    togExtraPowerups: $('tog-extra-powerups'),
     togPermStar: $('tog-perm-star'), debugBiome: $('debug-biome-select'), btnDebugPlay: $('btn-debug-play'),
     pauseWorldName: $('pause-world-name'), resScore: $('res-score'), resCoins: $('res-coins'),
     resStars: $('res-stars'), resTitle: $('res-title'), resSub: $('res-sub'), btnResPrimary: $('btn-res-primary'),
@@ -612,6 +635,13 @@ export function initUI() {
   });
 
   initPwaAndInstallUI();
+
+  if (dom.hudReserve) dom.hudReserve.addEventListener('click', () => {
+    AudioSys.ensureCtx();
+    if (!dropReserveItem() && isExtraPowerupsEnabled()) {
+      showActionToast('Reserve Box empty — collect a spare power-up!');
+    }
+  });
 
   if (dom.btnCampClassic) dom.btnCampClassic.addEventListener('click', () => selectCampaign('classic'));
   if (dom.btnCampRemix) dom.btnCampRemix.addEventListener('click', () => selectCampaign('remix'));
@@ -662,6 +692,7 @@ export function initUI() {
     syncQuickSaveUI();
     syncContinuesUI();
     syncUnlockAllUI();
+    syncExtraPowerupsUI();
     syncDebugUI();
     dom.modalSettings.classList.remove('hidden');
   };
@@ -683,6 +714,19 @@ export function initUI() {
     syncUnlockAllUI();
     flushSave();
     renderWorldGrid();
+  });
+  if (dom.togExtraPowerups) dom.togExtraPowerups.addEventListener('click', () => {
+    const next = !isExtraPowerupsEnabled();
+    save.extraPowerups = next;
+    if (!next) {
+      game.reserveItem = null;
+      restorePSwitch();
+    }
+    syncExtraPowerupsUI();
+    flushSave();
+    updateHud();
+    markDirty();
+    showActionToast(next ? '🍃 Extra Power-Ups ON (Leaf · Ice · P-Switch · Box)' : '🍄 Classic 1985 Power-Ups Only');
   });
 
   if (dom.debugBiome) dom.debugBiome.addEventListener('change', () => {
@@ -742,6 +786,7 @@ export function initUI() {
     syncAudioUI();
     syncContinuesUI();
     syncUnlockAllUI();
+    syncExtraPowerupsUI();
     syncDebugUI();
     updateTouchDeckVisibility();
     closeSettings();
@@ -763,6 +808,7 @@ export function initUI() {
   syncAudioUI();
   syncContinuesUI();
   syncUnlockAllUI();
+  syncExtraPowerupsUI();
   syncDebugUI();
   updateTouchDeckVisibility();
   showTitleScreen();

@@ -103,6 +103,10 @@ export function initInput(actions) {
       e.preventDefault();
       return;
     }
+    if ((e.code === 'KeyE' || e.code === 'Tab' || k === 'e' || k === 'E' || k === 'Tab') && !e.ctrlKey && !e.metaKey && !e.altKey && game.mode === 'playing') {
+      if (actions.dropReserveItem && actions.dropReserveItem()) e.preventDefault();
+      return;
+    }
     if ((e.code === 'Enter' || k === 'Enter') && game.mode === 'title') {
       actions.startNewRun(selection.worldIdx);
       e.preventDefault();

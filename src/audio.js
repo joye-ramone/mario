@@ -206,6 +206,44 @@ export const AudioSys = (() => {
     fireball() {
       tone(340, 0.055, 'p12', 0.075, 0, 980, false);
     },
+    // SMB3 Raccoon Tail Whip / Flap whoosh
+    tail() {
+      noise(0.085, 0.11, 0, 'bandpass', 1100, 320);
+      tone(290, 0.07, 'triangle', 0.11, 0, 115, true);
+    },
+    // SMB3 Super Leaf magic poof transformation
+    leafTransform() {
+      noise(0.09, 0.1, 0, 'bandpass', 1500, 500);
+      [64, 67, 72, 76, 79, 84].forEach((m, i) => tone(midiToHz(m), 0.05, 'p25', 0.08, i * 0.036, null, true));
+    },
+    // Crisp crystalline Ice Ball launch
+    iceball() {
+      tone(680, 0.05, 'p12', 0.07, 0, 1480, false);
+      tone(1320, 0.04, 'triangle', 0.06, 0.02, 920, true);
+    },
+    // Enemy frozen into solid Ice Block shimmer
+    freeze() {
+      [84, 88, 91, 96].forEach((m, i) => tone(midiToHz(m), 0.065, 'p25', 0.065, i * 0.028, null, true));
+    },
+    // Ice Block shatter burst
+    shatter() {
+      noise(0.11, 0.12, 0, 'highpass', 1800, 420);
+      tone(1180, 0.05, 'p12', 0.06, 0, 540, false);
+      tone(840, 0.06, 'p12', 0.05, 0.03, 380, false);
+    },
+    // Classic SMB3 / SMW P-Switch stomp activation chord
+    pSwitch() {
+      tone(190, 0.08, 'triangle', 0.13, 0, 95, true);
+      [72, 76, 79, 84, 79, 84].forEach((m, i) => tone(midiToHz(m), 0.055, 'p25', 0.075, 0.03 + i * 0.045, null, true));
+    },
+    // Soft P-Switch rhythmic countdown tick
+    pTick(urgent = false) {
+      tone(urgent ? 1318.5 : 987.77, 0.028, 'p25', 0.045, 0, null, true);
+    },
+    // Classic SMW Reserve Item Box drop chime
+    reserveDrop() {
+      [79, 84, 88, 91].forEach((m, i) => tone(midiToHz(m), 0.06, 'p25', 0.075, i * 0.04, null, true));
+    },
     // Authentic NES Bowser Fire Breath: roaring bandpass-swept noise + low growl
     bowserFire() {
       noise(0.36, 0.13, 0, 'bandpass', 420, 950);

@@ -8,7 +8,7 @@ import {
 } from './config.js';
 import {
   game, save, viewport, selection, uiHooks,
-  createPlayer, activeArea, activeTheme, isPermStarActive, desiredTrack,
+  createPlayer, activeArea, activeTheme, isPermStarActive, isExtraPowerupsEnabled, desiredTrack,
   getActiveMetaList, setCampaignUnlocked, getCampaignStarsMap, getCampaignBestMap,
   flushSave, getTile, setTile, aabb, aabbRect, markDirty,
 } from './state.js';
@@ -198,9 +198,130 @@ export function ensurePlayerNotStuck(p, area) {
   return true;
 }
 
+const POWER_RANK = { mushroom: 1, flower: 2, leaf: 3, ice: 3 };
+const powerToReserveKey = (pow) => (pow === 1 ? 'mushroom' : pow === 2 ? 'flower' : pow === 3 ? 'leaf' : pow === 4 ? 'ice' : null);
+
+export function storeReserveItem(itemKey) {
+  if (!isExtraPowerupsEnabled() || !itemKey) return;
+  if (!game.reserveItem || (POWER_RANK[itemKey] || 0) >= (POWER_RANK[game.reserveItem] || 0)) {
+    game.reserveItem = itemKey;
+    uiHooks.updateHud();
+  }
+}
+
+export function dropReserveItem() {
+  if (!isExtraPowerupsEnabled() || !game.reserveItem || !game.player || game.mode !== 'playing') return false;
+  const area = activeArea();
+  if (!area) return false;
+  const kind = game.reserveItem;
+  game.reserveItem = null;
+  const dropX = Math.max(12, Math.min(area.width * TILE - 28, game.camX + viewport.w / 2 - 7));
+  game.items.push({
+    type: kind, x: dropX, y: 12, w: 14, h: 14, vx: 0, vy: 36,
+    emerging: false, fromReserve: true, inBonus: !!game.inBonusRoom, leafAge: 0,
+  });
+  AudioSys.sfx.reserveDrop();
+  game.popups.push({ x: dropX + 7, y: 26, text: 'RESERVE!', timer: 0.9, vy: -14, color: '#FFD54F' });
+  uiHooks.updateHud();
+  return true;
+}
+
+export function restorePSwitch() {
+  if (!game.pSwitchSwapped || game.pSwitchSwapped.length === 0) {
+    game.pSwitchTimer = 0;
+    return;
+  }
+  const p = game.player;
+  for (const entry of game.pSwitchSwapped) {
+    const area = entry.inBonus ? game.bonusRoom : game.level;
+    if (!area || !area.grid || entry.r < 0 || entry.r >= area.height || entry.c < 0 || entry.c >= area.width) continue;
+    if (area.grid[entry.r][entry.c] !== entry.to) continue;
+    // Safety guard: never turn a coin back into a solid brick on top of Mario!
+    if (entry.from === 'B' && p && (!!entry.inBonus === !!game.inBonusRoom) && aabbRect(p, entry.c * TILE, entry.r * TILE, TILE, TILE)) {
+      continue;
+    }
+    area.grid[entry.r][entry.c] = entry.from;
+  }
+  game.pSwitchSwapped = [];
+  game.pSwitchTimer = 0;
+  game.pSwitchTickAccum = 0;
+}
+
+export function triggerPSwitch(sw) {
+  if (sw) {
+    sw.pressed = true;
+    sw.removeTimer = 0.75;
+  }
+  game.shakeTimer = 0.14;
+  AudioSys.sfx.pSwitch();
+  const area = activeArea();
+  if (!area || !area.grid) return;
+  if (game.pSwitchTimer > 0) {
+    game.pSwitchTimer = 8.5;
+    game.popups.push({ x: (sw ? sw.x + 7 : game.player.x + 6), y: (sw ? sw.y - 6 : game.player.y - 10), text: 'P-SWITCH +8s!', timer: 1.0, vy: -20, color: '#38BDF8' });
+    return;
+  }
+  game.pSwitchTimer = 8.5;
+  game.pSwitchTickAccum = 0;
+  game.pSwitchSwapped = [];
+  const inBonus = !!game.inBonusRoom;
+  for (let r = 0; r < area.height; r++) {
+    for (let c = 0; c < area.width; c++) {
+      const ch = area.grid[r][c];
+      if (ch === 'B') {
+        area.grid[r][c] = 'o';
+        game.pSwitchSwapped.push({ c, r, from: 'B', to: 'o', inBonus });
+      } else if (ch === 'o') {
+        area.grid[r][c] = 'B';
+        game.pSwitchSwapped.push({ c, r, from: 'o', to: 'B', inBonus });
+      }
+    }
+  }
+  game.popups.push({
+    x: (sw ? sw.x + 7 : game.player.x + 6),
+    y: (sw ? sw.y - 8 : game.player.y - 12),
+    text: 'P-SWITCH!',
+    timer: 1.15, vy: -22, color: '#38BDF8',
+  });
+}
+
+function spawnLevelBonusExtras(lvl) {
+  if (!isExtraPowerupsEnabled() || !lvl || lvl.isExitYard || !lvl.grid) return;
+  const H = lvl.height, W = lvl.width;
+  const tryPlacePSwitch = (cStart, cEnd) => {
+    for (let c = Math.max(12, cStart); c < Math.min(W - 22, cEnd); c++) {
+      // Prefer columns near brick clusters or coin rows so stomping P-Switch feels immediately rewarding!
+      let nearbyRich = false;
+      for (let dc = -6; dc <= 6 && !nearbyRich; dc++) {
+        const cc = c + dc;
+        if (cc < 2 || cc >= W - 2) continue;
+        for (let r = 3; r <= 11; r++) {
+          if (lvl.grid[r][cc] === 'B' || lvl.grid[r][cc] === 'o') { nearbyRich = true; break; }
+        }
+      }
+      if (!nearbyRich) continue;
+      for (let r = 11; r >= 5; r--) {
+        const below = lvl.grid[r + 1] ? lvl.grid[r + 1][c] : '.';
+        if ((below === 'G' || below === 'X' || below === 'B' || below === 'U' || below === '=') &&
+            lvl.grid[r][c] === '.' && lvl.grid[r - 1][c] === '.') {
+          game.items.push({
+            type: 'pswitch', x: c * TILE + 1, y: r * TILE + 2, w: 14, h: 14,
+            vx: 0, vy: 0, emerging: false, pressed: false, removeTimer: 0, inBonus: false,
+          });
+          return c;
+        }
+      }
+    }
+    return -1;
+  };
+  const c1 = tryPlacePSwitch(18, Math.min(62, W - 28));
+  if (W > 95) tryPlacePSwitch(Math.max(c1 + 32, Math.floor(W * 0.52)), W - 24);
+}
+
 export function startNewRun(worldIdx) {
   game.debugLevel = null;
   game.permStar = false;
+  game.reserveItem = null;
   selection.worldIdx = worldIdx;
   game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
   startLevel(worldIdx, false, 0);
@@ -213,6 +334,7 @@ export function startDebugLevel(biomeKey, forcePermStar = true) {
   flushSave();
   game.debugLevel = { biomeKey: save.debugBiome, label: cfg.label, templateIdx: cfg.templateIdx, seed };
   game.permStar = !!forcePermStar;
+  game.reserveItem = isExtraPowerupsEnabled() ? 'leaf' : null;
   game.score = 0; game.coins = 0; game.lives = 9; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
   startLevel(cfg.templateIdx, false, 1);
   uiHooks.showActionToast(`🧪 Debug: ${cfg.label} #${seed}${isPermStarActive() ? ' (★ Star)' : ''}`);
@@ -226,6 +348,10 @@ export function continueRun() {
 }
 
 export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
+  game.pSwitchTimer = 0;
+  game.pSwitchTickAccum = 0;
+  game.pSwitchSwapped = [];
+  game.iceBlocks = [];
   const lvl = buildActiveLevelForStart(worldIdx);
   game.worldIdx = worldIdx;
   game.level = lvl;
@@ -277,6 +403,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
   game.vines = Array.isArray(lvl.initialVines) ? lvl.initialVines.map((v) => ({ ...v })) : [];
   game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
+  spawnLevelBonusExtras(lvl);
   if (isCpSpawn) {
     game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
   } else if (game.debugLevel && game.debugLevel.biomeKey === 'cloud_vine') {
@@ -425,9 +552,38 @@ export function hitBlockFromBelow(c, r, forceBreak = false) {
     return;
   }
   if (ch === '?' || ch === 'H') { setTile(c, r, 'U'); addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true }); return; }
-  if (ch === 'M') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); const kind = p.power === 0 ? 'mushroom' : 'flower'; game.items.push({ type: kind, x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true }); return; }
-  if (ch === 'S') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'star', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 72, vy: -180, emerging: true }); return; }
-  if (ch === '1') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'oneup', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 56, vy: 0, emerging: true }); return; }
+  if (ch === 'M') {
+    setTile(c, r, 'U');
+    AudioSys.sfx.powerSpawn();
+    let kind = 'mushroom';
+    if (p.power > 0) {
+      if (!isExtraPowerupsEnabled()) {
+        kind = 'flower';
+      } else {
+        const pool = ['leaf', 'ice', 'flower'];
+        let idx = (game.worldIdx + Math.floor(c / 10)) % pool.length;
+        const curKey = powerToReserveKey(p.power);
+        if (pool[idx] === curKey) idx = (idx + 1) % pool.length;
+        kind = pool[idx];
+      }
+    }
+    if (kind === 'leaf') {
+      game.items.push({
+        type: 'leaf', x: c * TILE + 1, y: (r - 1) * TILE - 2, blockTopY: r * TILE,
+        targetY: (r - 1) * TILE - 18, w: 14, h: 14, vx: 0, vy: -175,
+        emerging: false, leafAge: 0, inBonus: !!game.inBonusRoom,
+      });
+    } else {
+      game.items.push({
+        type: kind, x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE,
+        targetY: (r - 1) * TILE + 1, w: 14, h: 14,
+        vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true, inBonus: !!game.inBonusRoom,
+      });
+    }
+    return;
+  }
+  if (ch === 'S') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'star', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 72, vy: -180, emerging: true, inBonus: !!game.inBonusRoom }); return; }
+  if (ch === '1') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'oneup', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 56, vy: 0, emerging: true, inBonus: !!game.inBonusRoom }); return; }
   if (ch === 'C') {
     const key = `${c},${r}`, rem = game.coinBlocks.has(key) ? game.coinBlocks.get(key) : 10;
     addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true });
@@ -446,9 +602,14 @@ export function hurtPlayer() {
   const p = game.player;
   if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
   if (p.power > 0) {
-    p.power = p.power === 2 ? 1 : 0;
-    if (p.power === 0) { p.y += (p.h - 14); p.h = 14; p.ducking = false; }
+    p.power = p.power >= 2 ? 1 : 0;
+    p.tailTimer = 0; p.flyTimer = 0; p.pMeter = 0; p.flutterTimer = 0;
+    if (p.power === 0) {
+      p.y += (p.h - 14); p.h = 14; p.ducking = false;
+      if (isExtraPowerupsEnabled() && game.reserveItem) dropReserveItem();
+    }
     p.invulnTimer = 2.0; game.shakeTimer = 0.14; AudioSys.sfx.hurt(); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF6B6B', 8, 80);
+    uiHooks.updateHud();
   } else killPlayer();
 }
 
@@ -704,11 +865,13 @@ export function update(dt) {
     }
   }
 
+  updatePSwitch(dt);
   updatePlayer(dt);
   if (game.mode !== 'playing') return;
 
+  updateItems(dt);
   if (!game.inBonusRoom) {
-    updateItems(dt);
+    updateIceBlocks(dt);
     updateFireballs(dt);
     updateEnemies(dt);
     updateBlastersAndBullets(dt);
@@ -987,9 +1150,50 @@ export function updatePlayer(dt) {
     }
   }
 
+  p.tailTimer = Math.max(0, (p.tailTimer || 0) - dt);
+  p.tailCooldown = Math.max(0, (p.tailCooldown || 0) - dt);
+  p.flutterTimer = Math.max(0, (p.flutterTimer || 0) - dt);
+  p.flyTimer = Math.max(0, (p.flyTimer || 0) - dt);
+
   if (p.power === 2 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
     inputTimers.fireBuffer = 0; p.fireCooldown = 0.22; AudioSys.sfx.fireball();
-    game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2 });
+    game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2, ice: false });
+  } else if (p.power === 4 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
+    inputTimers.fireBuffer = 0; p.fireCooldown = 0.26; AudioSys.sfx.iceball();
+    game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 192, vy: 32, life: 2.3, ice: true });
+  } else if (p.power === 3 && inputTimers.fireBuffer > 0 && p.tailCooldown <= 0 && !p.ducking) {
+    // SMB3 Raccoon Tail Whip! Knocks out adjacent enemies, kicks shells/ice blocks, and hits side bricks/blocks!
+    inputTimers.fireBuffer = 0;
+    p.tailTimer = 0.24;
+    p.tailCooldown = 0.30;
+    AudioSys.sfx.tail();
+    spawnParticles(p.x + (p.facing > 0 ? p.w + 6 : -6), p.y + p.h - 8, '#FDE68A', 5, 55);
+    const sideC = p.facing > 0 ? Math.floor((p.x + p.w + 9) / TILE) : Math.floor((p.x - 9) / TILE);
+    const sideR = Math.floor((p.y + p.h - 7) / TILE);
+    const sideCh = getTile(sideC, sideR);
+    if (sideCh === 'B' || sideCh === '?' || sideCh === 'M' || sideCh === 'S' || sideCh === '1' || sideCh === 'C' || sideCh === 'V') {
+      hitBlockFromBelow(sideC, sideR, true);
+    }
+    const tx = p.x - 11, ty = p.y + 5, tw = p.w + 22, th = p.h - 5;
+    if (!game.inBonusRoom) {
+      for (const e of game.enemies) {
+        if (e.dead || e.type === 'boss' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+        if (aabbRect(e, tx, ty, tw, th)) {
+          if ((e.type === 'koopa' || e.type === 'buzzy') && e.state === 'shell') {
+            e.state = 'spin'; e.vx = p.facing * 200; e.kickGrace = 0.2; AudioSys.sfx.kick(); addScore(200, e.x + 7, e.y);
+          } else {
+            const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
+            if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+            flipEnemy(e, pts);
+          }
+        }
+      }
+      for (const ib of game.iceBlocks) {
+        if (!ib.sliding && aabbRect(ib, tx, ty, tw, th)) {
+          ib.sliding = true; ib.vx = p.facing * 215; ib.kickGrace = 0.22; AudioSys.sfx.kick();
+        }
+      }
+    }
   }
 
   // Real ducking hitbox (14px crouched vs 24px standing) with overhead ceiling clearance check
@@ -1066,17 +1270,46 @@ export function updatePlayer(dt) {
     }
     p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
 
-    if (p.onGround) { p.coyoteTimer = 0.095; p.stompCombo = 0; }
+    // SMB3 Raccoon P-Meter sprint build-up
+    if (p.power === 3) {
+      if (p.onGround && running && Math.abs(p.vx) >= 132) p.pMeter = Math.min(1, (p.pMeter || 0) + dt * 0.82);
+      else if (p.flyTimer > 0) p.pMeter = Math.max(0, p.flyTimer / 3.2);
+      else p.pMeter = Math.max(0, (p.pMeter || 0) - dt * 0.52);
+    } else {
+      p.pMeter = 0;
+    }
+
+    if (p.onGround) { p.coyoteTimer = 0.095; p.stompCombo = 0; p.flyTimer = 0; }
     else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
 
     if (inputTimers.jumpBuffer > 0 && p.coyoteTimer > 0) {
-      p.vy = -(242 + Math.min(18, Math.abs(p.vx) * 0.11));
+      const pBoost = (p.power === 3 && p.pMeter >= 0.96);
+      p.vy = -(pBoost ? 270 : (242 + Math.min(18, Math.abs(p.vx) * 0.11)));
       p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0;
+      if (pBoost) {
+        p.flyTimer = 3.2;
+        p.flutterTimer = 0.25;
+        game.popups.push({ x: p.x + 6, y: p.y - 10, text: '★ P-FLY!', timer: 0.9, vy: -20, color: '#FFD54F' });
+      }
       AudioSys.sfx.jump(p.power > 0);
       spawnParticles(p.x + 6, p.y + p.h, 'rgba(255,255,255,0.75)', 4, 40);
+    } else if (p.power === 3 && !p.onGround) {
+      // Raccoon Mario Mid-Air Flap (P-Flight) or Slow-Fall Hover!
+      if (p.flyTimer > 0 && inputTimers.jumpBuffer > 0) {
+        p.vy = -168;
+        p.flutterTimer = 0.22;
+        inputTimers.jumpBuffer = 0;
+        AudioSys.sfx.tail();
+        spawnParticles(p.x + 6, p.y + p.h, '#FDE68A', 3, 35);
+      } else if ((keys.jump || inputTimers.jumpBuffer > 0) && p.vy > 22) {
+        p.vy = Math.min(p.vy, 38);
+        p.flutterTimer = 0.16;
+        if (inputTimers.jumpBuffer > 0) { AudioSys.sfx.tail(); inputTimers.jumpBuffer = 0; }
+      }
     }
 
     p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
+    if (p.power === 3 && p.flutterTimer > 0 && p.vy > 38) p.vy = 38;
   }
 
   const area = activeArea();
@@ -1126,6 +1359,14 @@ export function updatePlayer(dt) {
       for (let c = leftC; c <= rightC; c++) {
         const ch = getTile(c, footR), tileTop = footR * TILE;
         if (isSolidTile(ch) || (ch === '=' && prevBottom <= tileTop + 3)) { p.y = tileTop - p.h; p.vy = 0; p.onGround = true; break; }
+      }
+      // Stand safely on top of frozen Ice Blocks (Ice Mario stepping stones!)
+      if (!p.onGround && !game.inBonusRoom && game.iceBlocks && game.iceBlocks.length > 0) {
+        for (const ib of game.iceBlocks) {
+          if (!ib.sliding && p.x + p.w > ib.x + 1 && p.x < ib.x + ib.w - 1 && prevBottom <= ib.y + 5 && p.y + p.h >= ib.y) {
+            p.y = ib.y - p.h; p.vy = 0; p.onGround = true; break;
+          }
+        }
       }
       if (area.platforms) {
         for (const pl of area.platforms) {
@@ -1217,21 +1458,87 @@ export function updatePlayer(dt) {
   else p.animTimer = 0;
 }
 
+export function updatePSwitch(dt) {
+  if (game.pSwitchTimer <= 0) return;
+  game.pSwitchTimer = Math.max(0, game.pSwitchTimer - dt);
+  game.pSwitchTickAccum = (game.pSwitchTickAccum || 0) + dt;
+  const interval = game.pSwitchTimer <= 2.4 ? 0.22 : 0.44;
+  if (game.pSwitchTickAccum >= interval) {
+    game.pSwitchTickAccum = 0;
+    AudioSys.sfx.pTick(game.pSwitchTimer <= 2.4);
+  }
+  if (game.pSwitchTimer <= 0) {
+    restorePSwitch();
+  }
+}
+
 export function updateItems(dt) {
   const p = game.player;
-  const growPlayerSafe = (targetPower) => {
-    if (p.power === 0) {
+  const inBonus = !!game.inBonusRoom;
+  const setPlayerPowerSafe = (targetPower, replaceExisting = false) => {
+    const oldPower = p.power;
+    if (oldPower === 0) {
       if (canStandHeight(p, 24)) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
       else { p.ducking = true; }
       p.growTimer = 0.42;
     }
-    p.power = Math.max(p.power, targetPower);
+    const nextPower = replaceExisting ? targetPower : Math.max(oldPower, targetPower);
+    if (isExtraPowerupsEnabled()) {
+      if (oldPower > 0 && nextPower !== oldPower) {
+        storeReserveItem(powerToReserveKey(oldPower));
+      } else if (oldPower > 0 && nextPower === oldPower) {
+        storeReserveItem(powerToReserveKey(targetPower));
+      }
+    }
+    p.power = nextPower;
+    if (p.power !== 3) { p.tailTimer = 0; p.flyTimer = 0; p.pMeter = 0; p.flutterTimer = 0; }
     uiHooks.updateHud();
   };
+
   for (let i = game.items.length - 1; i >= 0; i--) {
     const it = game.items[i];
+    if (!!it.inBonus !== inBonus) continue;
     if (it.emerging) { it.y -= 24 * dt; if (it.y <= it.targetY) { it.y = it.targetY; it.emerging = false; } continue; }
-    if (it.type !== 'flower') {
+
+    if (it.type === 'pswitch') {
+      if (it.pressed) {
+        it.removeTimer -= dt;
+        if (it.removeTimer <= 0) game.items.splice(i, 1);
+        continue;
+      }
+      // Gentle gravity so P-Switches stay seated on ground/bricks
+      it.vy = Math.min(280, (it.vy || 0) + 580 * dt);
+      it.y += it.vy * dt;
+      const fR = Math.floor((it.y + it.h) / TILE), cM = Math.floor((it.x + 7) / TILE);
+      if (it.vy >= 0 && (isSolidTile(getTile(cM, fR)) || getTile(cM, fR) === '=')) {
+        it.y = fR * TILE - it.h; it.vy = 0;
+      }
+      if (aabb(p, it)) {
+        // Forgiving stomp activation (from above or running directly over it)
+        if (p.vy >= -20 && (p.y + p.h) <= it.y + 11) {
+          p.vy = -140; p.onGround = false;
+        }
+        triggerPSwitch(it);
+      }
+      continue;
+    }
+
+    if (it.fromReserve) {
+      // Classic SMW Reserve Item parachute float straight down from top of screen
+      it.y += 44 * dt;
+      if (it.y > VIEW_H + 24) { game.items.splice(i, 1); continue; }
+    } else if (it.type === 'leaf') {
+      // Authentic SMB3 Super Leaf upward pop -> slow pendulum sine flutter!
+      it.leafAge = (it.leafAge || 0) + dt;
+      if (it.vy < 0) {
+        it.vy = Math.min(24, it.vy + 420 * dt);
+        it.y += it.vy * dt;
+      } else {
+        it.vx = Math.cos(it.leafAge * 4.4) * 52;
+        it.x += it.vx * dt;
+        it.y += 28 * dt;
+      }
+    } else if (it.type !== 'flower' && it.type !== 'ice') {
       it.vy = Math.min(320, it.vy + 620 * dt); it.x += it.vx * dt;
       if (isSolidTile(getTile(it.vx > 0 ? Math.floor((it.x + it.w) / TILE) : Math.floor(it.x / TILE), Math.floor((it.y + 7) / TILE)))) it.vx = -it.vx;
       it.y += it.vy * dt;
@@ -1242,24 +1549,120 @@ export function updateItems(dt) {
     }
     if (it.y > VIEW_H + 32) { game.items.splice(i, 1); continue; }
     if (aabb(p, it)) {
-      if (it.type === 'mushroom') { growPlayerSafe(1); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
-      else if (it.type === 'flower') { growPlayerSafe(2); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
-      else if (it.type === 'star') { p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star'); addScore(1000, it.x + 7, it.y, 'STAR!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFD54F', 14, 110); }
-      else if (it.type === 'oneup') { game.lives++; AudioSys.sfx.oneUp(); game.popups.push({ x: it.x + 7, y: it.y, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' }); spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85); }
+      if (it.type === 'mushroom') {
+        if (p.power > 0 && isExtraPowerupsEnabled()) storeReserveItem('mushroom');
+        setPlayerPowerSafe(1, false);
+        AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90);
+      } else if (it.type === 'flower') {
+        setPlayerPowerSafe(2, true);
+        AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95);
+      } else if (it.type === 'leaf') {
+        setPlayerPowerSafe(3, true);
+        AudioSys.sfx.leafTransform(); addScore(1000, it.x + 7, it.y, 'RACCOON!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#F59E0B', 14, 95);
+      } else if (it.type === 'ice') {
+        setPlayerPowerSafe(4, true);
+        AudioSys.sfx.freeze(); addScore(1000, it.x + 7, it.y, 'ICE!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#38BDF8', 14, 95);
+      } else if (it.type === 'star') {
+        p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star');
+        addScore(1000, it.x + 7, it.y, 'STAR!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#FFD54F', 14, 110);
+      } else if (it.type === 'oneup') {
+        game.lives++; AudioSys.sfx.oneUp();
+        game.popups.push({ x: it.x + 7, y: it.y, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' });
+        spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85);
+      }
       game.items.splice(i, 1);
+    }
+  }
+}
+
+export function updateIceBlocks(dt) {
+  const p = game.player;
+  if (!game.iceBlocks || game.iceBlocks.length === 0) return;
+  for (let i = game.iceBlocks.length - 1; i >= 0; i--) {
+    const ib = game.iceBlocks[i];
+    ib.kickGrace = Math.max(0, (ib.kickGrace || 0) - dt);
+    ib.timer -= dt;
+    if (ib.timer <= 0) {
+      AudioSys.sfx.shatter();
+      spawnParticles(ib.x + 8, ib.y + 8, '#7DD3FC', 10, 95);
+      spawnParticles(ib.x + 8, ib.y + 8, '#FFFFFF', 6, 70);
+      game.iceBlocks.splice(i, 1);
+      continue;
+    }
+
+    ib.vy = Math.min(340, (ib.vy || 0) + 650 * dt);
+    ib.x += ib.vx * dt;
+
+    // Horizontal wall collision: sliding ice blocks smash bricks & shatter cleanly!
+    if (ib.sliding && ib.vx !== 0) {
+      const edgeC = ib.vx > 0 ? Math.floor((ib.x + ib.w) / TILE) : Math.floor(ib.x / TILE);
+      const midR = Math.floor((ib.y + 8) / TILE);
+      const hitCh = getTile(edgeC, midR);
+      if (isSolidTile(hitCh)) {
+        if (hitCh === 'B' || hitCh === '?' || hitCh === 'M' || hitCh === 'S' || hitCh === '1' || hitCh === 'C') {
+          hitBlockFromBelow(edgeC, midR, true);
+        }
+        AudioSys.sfx.shatter();
+        spawnParticles(ib.x + 8, ib.y + 8, '#7DD3FC', 12, 110);
+        spawnParticles(ib.x + 8, ib.y + 8, '#FFFFFF', 6, 85);
+        game.iceBlocks.splice(i, 1);
+        continue;
+      }
+    }
+
+    ib.y += ib.vy * dt;
+    const fR = Math.floor((ib.y + ib.h) / TILE), c1 = Math.floor((ib.x + 2) / TILE), c2 = Math.floor((ib.x + ib.w - 2) / TILE);
+    if (ib.vy >= 0 && (isSolidTile(getTile(c1, fR)) || isSolidTile(getTile(c2, fR)) || getTile(c1, fR) === '=' || getTile(c2, fR) === '=')) {
+      ib.y = fR * TILE - ib.h;
+      ib.vy = 0;
+    }
+
+    if (ib.y > VIEW_H + 28 || ib.x < game.camX - 64 || ib.x > game.camX + viewport.w + 64) {
+      game.iceBlocks.splice(i, 1);
+      continue;
+    }
+
+    // Player kicking stationary Ice Block by walking into its side!
+    if (!ib.sliding && ib.kickGrace <= 0 && aabb(p, ib) && (p.y + p.h) > ib.y + 5) {
+      const dir = (p.x + p.w / 2 < ib.x + ib.w / 2) ? 1 : -1;
+      ib.sliding = true;
+      ib.vx = dir * 215;
+      ib.kickGrace = 0.22;
+      ib.timer = Math.max(ib.timer, 4.0);
+      AudioSys.sfx.kick();
+      addScore(200, ib.x + 8, ib.y, 'SLIDE!');
+    }
+
+    // Sliding Ice Block bowls through enemies with combo score!
+    if (ib.sliding) {
+      for (const e of game.enemies) {
+        if (e.dead || e.type === 'boss' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+        if (aabb(ib, e)) {
+          ib.combo = Math.min(4, (ib.combo || 0) + 1);
+          const pts = [200, 400, 800, 1000, 2000][ib.combo];
+          if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+          flipEnemy(e, pts);
+          spawnParticles(e.x + 7, e.y + 7, '#7DD3FC', 6, 80);
+        }
+      }
     }
   }
 }
 
 export function updateFireballs(dt) {
   for (let i = game.fireballs.length - 1; i >= 0; i--) {
-    const fb = game.fireballs[i]; fb.life -= dt; fb.vy = Math.min(280, fb.vy + 700 * dt); fb.x += fb.vx * dt;
+    const fb = game.fireballs[i]; fb.life -= dt; fb.vy = Math.min(280, fb.vy + (fb.ice ? 560 : 700) * dt); fb.x += fb.vx * dt;
     if (isSolidTile(getTile(fb.vx > 0 ? Math.floor((fb.x + fb.w) / TILE) : Math.floor(fb.x / TILE), Math.floor((fb.y + 3) / TILE)))) {
-      spawnParticles(fb.x + 3, fb.y + 3, '#FF7043', 5, 65); AudioSys.sfx.bump(); game.fireballs.splice(i, 1); continue;
+      spawnParticles(fb.x + 3, fb.y + 3, fb.ice ? '#7DD3FC' : '#FF7043', 5, 65); AudioSys.sfx.bump(); game.fireballs.splice(i, 1); continue;
     }
     fb.y += fb.vy * dt;
     const rF = Math.floor((fb.y + fb.h) / TILE), cM = Math.floor((fb.x + 3) / TILE);
-    if (fb.vy > 0 && (isSolidTile(getTile(cM, rF)) || getTile(cM, rF) === '=')) { fb.y = rF * TILE - fb.h; fb.vy = -165; }
+    if (fb.vy > 0 && (isSolidTile(getTile(cM, rF)) || getTile(cM, rF) === '=')) { fb.y = rF * TILE - fb.h; fb.vy = fb.ice ? -145 : -165; }
     if (fb.life <= 0 || fb.y > VIEW_H + 16 || fb.x < game.camX - 32 || fb.x > game.camX + viewport.w + 32) { game.fireballs.splice(i, 1); continue; }
     if (game.inBonusRoom) continue;
     let hit = false;
@@ -1267,7 +1670,30 @@ export function updateFireballs(dt) {
       if (e.dead || (e.type === 'plant' && e.phase === 'hidden')) continue;
       if (aabb(fb, e)) {
         hit = true;
-        if (e.type === 'buzzy') {
+        if (fb.ice) {
+          if (e.type === 'boss') {
+            e.hp--; e.hurtFlash = 0.24; AudioSys.sfx.freeze(); spawnParticles(fb.x, fb.y, '#7DD3FC', 9, 85);
+            if (e.hp <= 0) {
+              if (e.falseBossType) {
+                e.unmaskedType = e.falseBossType;
+                game.popups.push({ x: e.x + 13, y: e.y - 12, text: 'FAKE BOWSER!', timer: 1.2, vy: -22, color: '#FFD54F' });
+              }
+              flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+            }
+          } else {
+            // Freeze enemy into a solid kickable/standable Ice Block! (Even freezes Buzzy Beetles!)
+            e.dead = true; e.flipped = false;
+            if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+            game.iceBlocks.push({
+              x: Math.floor(e.x), y: Math.floor(e.y + e.h - 16), w: 16, h: 16,
+              vx: 0, vy: 0, sliding: false, timer: 6.5, kickGrace: 0.12,
+              enemyType: e.type, combo: 0,
+            });
+            AudioSys.sfx.freeze();
+            addScore(200, e.x + 8, e.y, 'FREEZE!');
+            spawnParticles(e.x + 8, e.y + 8, '#7DD3FC', 10, 85);
+          }
+        } else if (e.type === 'buzzy') {
           // Classic NES rule: Buzzy Beetle's armored shell deflects fireballs harmlessly!
           spawnParticles(fb.x + 3, fb.y + 3, '#93C5FD', 6, 70);
           AudioSys.sfx.bump();
