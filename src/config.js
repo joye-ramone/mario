@@ -1,0 +1,130 @@
+/**
+ * Core game constants, palettes, UI themes, campaign metadata, and tile rules.
+ * Zero DOM dependencies — safe to import in both browser and Node.js test suites.
+ */
+
+export const APP_VERSION = 'v42';
+export const STORAGE_KEY = 'mario_pwa_state_v1';
+export const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
+
+export const TILE = 16;
+export const VIEW_H = 224;
+export const STEP = 1 / 60;
+
+export const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkEVQ'.includes(ch);
+export const isHiddenBlock = (ch) => ch === '1' || ch === 'H';
+
+export const THEMES = {
+  midnight: { name: 'Midnight', bg: '#151724', surface: '#202438', text: '#E6ECFA' },
+  daylight: { name: 'Daylight', bg: '#F3F5F9', surface: '#FFFFFF', text: '#1B2235' },
+  nordic:   { name: 'Nordic',   bg: '#101D24', surface: '#172933', text: '#E1F3F2' },
+  paper:    { name: 'Paper',    bg: '#F6F0E4', surface: '#FFFBF3', text: '#2B2219' },
+  emerald:  { name: 'Emerald',  bg: '#0E1814', surface: '#15251E', text: '#DFF7EA' },
+  sunset:   { name: 'Dusk',     bg: '#1B151B', surface: '#281F28', text: '#F7E7EE' },
+};
+
+export const PALETTES = {
+  overworld:   { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+  snow:        { sky: '#5C94FC', ground: '#B8D8F8', groundHi: '#FFFFFF', groundLine: '#1E3A5F', brick: '#7898B8', brickLine: '#182C48', brickHi: '#E8F4FF', stone: '#A0C4E8' },
+  underground: { sky: '#000000', ground: '#006880', groundHi: '#64B8D4', groundLine: '#001824', brick: '#006880', brickLine: '#001824', brickHi: '#64B8D4', stone: '#007898' },
+  sky:         { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+  mushroom:    { sky: '#5C94FC', ground: '#C84C0C', groundHi: '#FCBCB0', groundLine: '#000000', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#C84C0C' },
+  cloud:       { sky: '#5C94FC', ground: '#FFFFFF', groundHi: '#FFFFFF', groundLine: '#3CBCFC', brick: '#C84C0C', brickLine: '#000000', brickHi: '#FCBCB0', stone: '#FFFFFF' },
+  underwater:  { sky: '#2038EC', ground: '#009040', groundHi: '#80E860', groundLine: '#002810', brick: '#D87830', brickLine: '#381400', brickHi: '#FCBC74', stone: '#008858' },
+  night:       { sky: '#000000', ground: '#006880', groundHi: '#88D8E8', groundLine: '#001824', brick: '#8C4418', brickLine: '#000000', brickHi: '#F0B880', stone: '#007898' },
+  castle:      { sky: '#090A10', ground: '#8C92A0', groundHi: '#E2E6F0', groundLine: '#080A10', brick: '#727886', brickLine: '#080A10', brickHi: '#C8CEDC', stone: '#8C92A0' },
+};
+
+export const SPAWN_IMMORTAL_SEC = 2.8;
+export const DEBUG_BIOMES = {
+  overworld:    { label: 'Overworld Plains',   templateIdx: 0  },
+  underground:  { label: 'Underground Cavern', templateIdx: 1  },
+  sky:          { label: 'Sky Treetops',       templateIdx: 2  },
+  cloud_vine:   { label: 'Cloud Heaven & Vine',templateIdx: 4  },
+  mushroom:     { label: 'Mushroom Canopy',    templateIdx: 14 },
+  underwater:   { label: 'Underwater Reef',    templateIdx: 5  },
+  bridge:       { label: 'Cheep-Cheep Bridge', templateIdx: 26 },
+  night:        { label: 'Starlight Night',    templateIdx: 8  },
+  snow:         { label: 'Winter Snow',        templateIdx: 17 },
+  snow_treetop: { label: 'Frosted Treetops',   templateIdx: 22 },
+  castle:       { label: 'Castle Maze & Boss', templateIdx: 15 },
+  castle_84:    { label: '8-4 Water Castle',   templateIdx: 31 },
+};
+
+export const WORLD_META = [
+  // World 1 — Mushroom Kingdom
+  { id: 1,  code: '1-1', name: 'Mushroom Plains',      short: 'Plains'   },
+  { id: 2,  code: '1-2', name: 'Underground Caverns',  short: 'Cavern'   },
+  { id: 3,  code: '1-3', name: 'Treetop Bridges',      short: 'Bridges'  },
+  { id: 4,  code: '1-4', name: 'Lava Fortress',        short: 'Castle 1' },
+  // World 2 — Koopa Coast
+  { id: 5,  code: '2-1', name: 'Springboard Hills',    short: 'Springs'  },
+  { id: 6,  code: '2-2', name: 'Coral Reef',           short: 'Reef'     },
+  { id: 7,  code: '2-3', name: 'Cheep-Cheep Bridge',   short: 'Bridge'   },
+  { id: 8,  code: '2-4', name: 'Fortress Keep',        short: 'Castle 2' },
+  // World 3 — Starlight Night
+  { id: 9,  code: '3-1', name: 'Starry Hills',         short: 'Starry'   },
+  { id: 10, code: '3-2', name: 'Koopa Night Run',      short: 'Sprint'   },
+  { id: 11, code: '3-3', name: 'Canopy Scales',        short: 'Scales'   },
+  { id: 12, code: '3-4', name: 'Ember Keep',           short: 'Castle 3' },
+  // World 4 — Mushroom Highlands
+  { id: 13, code: '4-1', name: 'Lakitu Meadows',       short: 'Lakitu'   },
+  { id: 14, code: '4-2', name: 'Twin-Warp Cavern',     short: 'Warp 4-2' },
+  { id: 15, code: '4-3', name: 'Mushroom Canopy',      short: 'Shroom'   },
+  { id: 16, code: '4-4', name: 'Labyrinth Castle',     short: 'Maze 4-4' },
+  // World 5 — Frostbite Frontier
+  { id: 17, code: '5-1', name: 'Frosty Plains',        short: 'Snow'     },
+  { id: 18, code: '5-2', name: 'Blizzard Stronghold',  short: 'Blizzard' },
+  { id: 19, code: '5-3', name: 'Skyline Bullet Run',   short: 'Bullets'  },
+  { id: 20, code: '5-4', name: 'Whirling Flame Keep',  short: 'Castle 5' },
+  // World 6 — Midnight Summit
+  { id: 21, code: '6-1', name: 'Spiny Nightfall',      short: 'Spiny'    },
+  { id: 22, code: '6-2', name: 'Pipe Labyrinth',       short: 'Pipes'    },
+  { id: 23, code: '6-3', name: 'Frosted Treetops',     short: 'Frost'    },
+  { id: 24, code: '6-4', name: 'Hammer Keep',          short: 'Castle 6' },
+  // World 7 — Abyssal Gauntlet
+  { id: 25, code: '7-1', name: 'Cannon Fortress',      short: 'Cannons'  },
+  { id: 26, code: '7-2', name: 'Abyssal Trench',       short: 'Abyss'    },
+  { id: 27, code: '7-3', name: 'Cheep-Cheep Express',  short: 'Bridge 7' },
+  { id: 28, code: '7-4', name: 'Twin-Maze Citadel',    short: 'Maze 7-4' },
+  // World 8 — Dark Koopa Kingdom
+  { id: 29, code: '8-1', name: 'Dark Koopa Run',       short: 'Gauntlet' },
+  { id: 30, code: '8-2', name: 'Blaster Canyon',       short: 'Canyon'   },
+  { id: 31, code: '8-3', name: 'Hammer Bro Ramparts',  short: 'Ramparts' },
+  { id: 32, code: '8-4', name: 'Bowser Royal Keep',    short: 'Final'    },
+];
+
+export const REMIX_META = [
+  { id: 1,  code: '1-1', name: 'Clover Meadows',       short: 'Meadows'  },
+  { id: 2,  code: '1-2', name: 'Crystal Tunnels',      short: 'Tunnels'  },
+  { id: 3,  code: '1-3', name: 'Breeze Treetops',      short: 'Canopy'   },
+  { id: 4,  code: '1-4', name: 'Cinder Bastion',       short: 'Keep 1'   },
+  { id: 5,  code: '2-1', name: 'Bouncing Ridge',       short: 'Ridge'    },
+  { id: 6,  code: '2-2', name: 'Sapphire Lagoon',      short: 'Lagoon'   },
+  { id: 7,  code: '2-3', name: 'Sunlit Causeway',      short: 'Causeway' },
+  { id: 8,  code: '2-4', name: 'Magma Foundry',        short: 'Keep 2'   },
+  { id: 9,  code: '3-1', name: 'Moonlit Terrace',      short: 'Terrace'  },
+  { id: 10, code: '3-2', name: 'Midnight Dash',        short: 'Dash'     },
+  { id: 11, code: '3-3', name: 'Skyline Pulleys',      short: 'Pulleys'  },
+  { id: 12, code: '3-4', name: 'Blaze Citadel',        short: 'Keep 3'   },
+  { id: 13, code: '4-1', name: 'Cloudburst Plains',    short: 'Clouds'   },
+  { id: 14, code: '4-2', name: 'Echo Warp Vault',      short: 'Vault'    },
+  { id: 15, code: '4-3', name: 'Giant Toadstools',     short: 'Fungi'    },
+  { id: 16, code: '4-4', name: 'Mirage Stronghold',    short: 'Maze 4'   },
+  { id: 17, code: '5-1', name: 'Snowdrift Pass',       short: 'Drift'    },
+  { id: 18, code: '5-2', name: 'Glacier Batteries',    short: 'Glacier'  },
+  { id: 19, code: '5-3', name: 'Windy Viaduct',        short: 'Viaduct'  },
+  { id: 20, code: '5-4', name: 'Inferno Shafts',       short: 'Keep 5'   },
+  { id: 21, code: '6-1', name: 'Twilight Thorns',      short: 'Thorns'   },
+  { id: 22, code: '6-2', name: 'Emerald Pipeworks',    short: 'Pipes B'  },
+  { id: 23, code: '6-3', name: 'Icicle Heights',       short: 'Icicle'   },
+  { id: 24, code: '6-4', name: 'Anvil Fortress',       short: 'Keep 6'   },
+  { id: 25, code: '7-1', name: 'Artillery Mile',       short: 'Cannons'  },
+  { id: 26, code: '7-2', name: 'Mariana Reef',         short: 'Deep'     },
+  { id: 27, code: '7-3', name: 'Flying Fin Span',      short: 'Span 7'   },
+  { id: 28, code: '7-4', name: 'Paradox Keep',         short: 'Maze 7'   },
+  { id: 29, code: '8-1', name: 'Shadow Marathon',      short: 'Marathon' },
+  { id: 30, code: '8-2', name: 'Storm Barrage',        short: 'Barrage'  },
+  { id: 31, code: '8-3', name: 'Warhammer Wall',       short: 'Wall 8'   },
+  { id: 32, code: '8-4', name: 'Obsidian Throne',      short: 'Final B'  },
+];

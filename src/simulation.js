@@ -1,0 +1,1930 @@
+/**
+ * Fixed-timestep gameplay simulation: player physics, enemy AI, items, projectiles,
+ * hazards, pipe/flag/axe sequences, and universal anti-stuck restore rescue.
+ * Zero DOM dependencies — runs identically in browser and Node.js test harness.
+ */
+import {
+  TILE, VIEW_H, SPAWN_IMMORTAL_SEC, DEBUG_BIOMES, isSolidTile, isHiddenBlock,
+} from './config.js';
+import {
+  game, save, viewport, selection, uiHooks,
+  createPlayer, activeArea, activeTheme, isPermStarActive, desiredTrack,
+  getActiveMetaList, setCampaignUnlocked, getCampaignStarsMap, getCampaignBestMap,
+  flushSave, getTile, setTile, aabb, aabbRect, markDirty,
+} from './state.js';
+import { AudioSys } from './audio.js';
+import { keys, inputTimers } from './input.js';
+import {
+  getCheckpointSurfaceY, buildBonusRoom, buildCloudHeaven, buildCloudWarpZone, buildOutdoorFlagYard,
+} from './levels/builder.js';
+import { buildActiveLevelForStart } from './levels/remix.js';
+
+export function addScore(pts, x, y, label = null) {
+  game.score += pts;
+  if (game.score > save.bestScore) save.bestScore = game.score;
+  if (x !== undefined && y !== undefined) game.popups.push({ x, y, text: label || String(pts), timer: 0.85, vy: -28 });
+  uiHooks.updateHud();
+}
+
+export function addCoin(x, y) {
+  game.coins++; game.levelCoins++; save.totalCoins++;
+  AudioSys.sfx.coin(); addScore(200, x, y, '+200');
+  if (game.coins >= 100) {
+    game.coins -= 100; game.lives++; AudioSys.sfx.oneUp();
+    game.popups.push({ x, y: y - 10, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' });
+  }
+  uiHooks.updateHud();
+}
+
+export function spawnParticles(x, y, color, count = 6, speed = 75) {
+  const MAX_PARTICLES = 120;
+  if (game.particles.length >= MAX_PARTICLES) game.particles.splice(0, Math.min(count, game.particles.length));
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5, spd = speed * (0.5 + Math.random() * 0.7);
+    game.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45, size: 3 + Math.random() * 2, color, life: 0.45 + Math.random() * 0.25, grav: 380 });
+  }
+}
+
+export function spawnBrickDebris(c, r) {
+  const bx = c * TILE + 8, by = r * TILE + 8;
+  const th = activeTheme();
+  const col = th === 'underground' ? '#5B8FB9' : (th === 'castle' ? '#90A4AE' : (th === 'underwater' ? '#D87830' : (th === 'snow' ? '#7898B8' : '#C84C0C')));
+  [[-65, -210], [65, -210], [-45, -145], [45, -145]].forEach(([vx, vy]) => game.particles.push({ x: bx, y: by, vx, vy, size: 5, color: col, life: 0.85, grav: 650 }));
+}
+
+export function ensurePlayerNotStuck(p, area) {
+  if (!p || !area || !area.grid) return false;
+  p.w = p.w || 12;
+  p.h = (p.power > 0 && !p.ducking) ? 24 : 14;
+  const origX = Number.isFinite(p.x) ? p.x : (area.spawn ? area.spawn.x : 40);
+  const origY = Number.isFinite(p.y) ? p.y : (area.spawn ? area.spawn.y : 120);
+  const maxX = Math.max(4, area.width * TILE - p.w - 4);
+  const minY = (area.theme === 'underground' && origY >= 3 * TILE) ? 3 * TILE : 2;
+  const maxFootY = 13 * TILE + 2; // deeper than row 13 means inside a pit or lava
+  p.x = Math.max(4, Math.min(maxX, origX));
+  p.y = Math.max(minY, origY);
+
+  const tileAt = (c, r) => (r >= 0 && r < area.height && c >= 0 && c < area.width) ? area.grid[r][c] : '.';
+  const isClear = (x, y) => {
+    if (x < 2 || x + p.w > area.width * TILE - 2 || y < minY || y + p.h > maxFootY) return false;
+    const c0 = Math.floor(x / TILE), c1 = Math.floor((x + p.w - 0.01) / TILE);
+    const r0 = Math.floor(y / TILE), r1 = Math.floor((y + p.h - 0.01) / TILE);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const ch = tileAt(c, r);
+        if (isSolidTile(ch) || ch === 'L') return false;
+      }
+    }
+    // Also reject hovering right at the lava surface (row 13) with no solid floor beneath
+    if (y + p.h >= 12 * TILE + 10) {
+      for (let c = c0; c <= c1; c++) {
+        if (tileAt(c, 13) === 'L') return false;
+      }
+    }
+    return true;
+  };
+
+  // 1. Gentle top-edge platform snap (one-way canopies '=', moving lifts, pulleys)
+  if (!p.climbingVine) {
+    const footR = Math.floor((p.y + p.h - 0.01) / TILE);
+    const leftC = Math.floor((p.x + 1) / TILE), rightC = Math.floor((p.x + p.w - 1.01) / TILE);
+    if (p.vy >= -10) {
+      for (let c = leftC; c <= rightC; c++) {
+        if (tileAt(c, footR) === '=' && p.y + p.h - footR * TILE <= 14) {
+          const ny = footR * TILE - p.h;
+          if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+        }
+      }
+    }
+    if (area.platforms) {
+      for (const pl of area.platforms) {
+        if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && p.y + p.h >= pl.y - 1 && p.y + p.h <= pl.y + 10) {
+          const ny = pl.y - p.h;
+          if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+        }
+      }
+    }
+    if (area === game.level && area.pulleys) {
+      for (const pu of area.pulleys) {
+        for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
+          if (p.x + p.w > s.x + 1 && p.x < s.x + pu.w - 1 && p.y + p.h >= s.y - 1 && p.y + p.h <= s.y + 10) {
+            const ny = s.y - p.h;
+            if (isClear(p.x, ny)) { p.y = ny; p.vy = Math.min(0, p.vy); p.onGround = true; break; }
+          }
+        }
+      }
+    }
+  }
+
+  if (isClear(p.x, p.y)) return (Math.abs(p.x - origX) > 0.5 || Math.abs(p.y - origY) > 0.5);
+
+  const hasFloorBelow = (x, y) => {
+    if (area.theme === 'underwater') return true;
+    const c0 = Math.floor((x + 1) / TILE), c1 = Math.floor((x + p.w - 1.01) / TILE);
+    const startR = Math.max(0, Math.floor((y + p.h - 0.01) / TILE));
+    for (let c = c0; c <= c1; c++) {
+      for (let r = startR; r < area.height; r++) {
+        const ch = tileAt(c, r);
+        if (ch === 'L') break;
+        if (isSolidTile(ch) || ch === '=') return true;
+      }
+    }
+    if (area.platforms) {
+      for (const pl of area.platforms) {
+        if (x + p.w > pl.x + 1 && x < pl.x + pl.w - 1 && pl.y >= y + p.h - 2) return true;
+      }
+    }
+    if (area === game.level && area.pulleys) {
+      for (const pu of area.pulleys) {
+        for (const s of [{ x: pu.xA, y: pu.yA }, { x: pu.xB, y: pu.yB }]) {
+          if (x + p.w > s.x + 1 && x < s.x + pu.w - 1 && s.y >= y + p.h - 2) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // 2. Micro-nudge out of minor tile/pipe/brick overlap (upward first, then slight horizontal; must have safe floor below!)
+  for (let dy = -2; dy >= -32; dy -= 2) {
+    if (isClear(p.x, p.y + dy) && hasFloorBelow(p.x, p.y + dy)) { p.y += dy; p.vy = Math.min(0, p.vy); return true; }
+  }
+  for (const dx of [-4, 4, -8, 8, -14, 14, -20, 20]) {
+    for (const dy of [0, -4, -8, -14, -20, -28]) {
+      if (isClear(p.x + dx, p.y + dy) && hasFloorBelow(p.x + dx, p.y + dy)) { p.x += dx; p.y += dy; p.vx = 0; p.vy = 0; return true; }
+    }
+  }
+
+  // 3. Spiral outward to the nearest safe standable surface (solid/canopy, never lava or above underground ceiling!)
+  const c0 = Math.max(0, Math.min(area.width - 1, Math.floor((p.x + p.w / 2) / TILE)));
+  const minStandRow = (area.theme === 'underground' && origY >= 3 * TILE) ? 4 : 3;
+  let best = null, bestDist = Infinity;
+  const isStandable = (ch) => isSolidTile(ch) || ch === '=';
+  for (let rad = 0; rad <= 36; rad++) {
+    const cols = rad === 0 ? [c0] : [c0 - rad, c0 + rad];
+    for (const c of cols) {
+      if (c < 1 || c >= area.width - 1) continue;
+      const cx = c * TILE + 2;
+      for (let r = minStandRow; r < area.height; r++) {
+        const ch = tileAt(c, r);
+        if (!isStandable(ch)) continue;
+        const cy = r * TILE - p.h;
+        if (!isClear(cx, cy)) continue;
+        // Slight penalty if tightly walled on both sides so we prefer open ledges
+        const walledBoth = isSolidTile(tileAt(c - 1, r - 1)) && isSolidTile(tileAt(c + 1, r - 1));
+        const d = Math.hypot(cx - origX, cy - origY) + (walledBoth ? 28 : 0);
+        if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: area.theme !== 'underwater' }; }
+      }
+      // In underwater stages, open water above a trench is also safe
+      if (area.theme === 'underwater') {
+        for (let r = 3; r <= 9; r++) {
+          const cy = r * TILE;
+          if (!isClear(cx, cy)) continue;
+          const d = Math.hypot(cx - origX, cy - origY) + 12;
+          if (d < bestDist) { bestDist = d; best = { x: cx, y: cy, grounded: false }; }
+        }
+      }
+    }
+    if (best && rad >= 4) break;
+  }
+
+  if (best) {
+    p.x = best.x; p.y = best.y; p.vx = 0; p.vy = 0; p.onGround = best.grounded; p.climbingVine = null;
+    return true;
+  }
+  // 4. Ultimate fallback: area.spawn
+  if (area.spawn) {
+    p.x = area.spawn.x; p.y = area.spawn.y; p.vx = 0; p.vy = 0; p.climbingVine = null;
+  }
+  return true;
+}
+
+export function startNewRun(worldIdx) {
+  game.debugLevel = null;
+  game.permStar = false;
+  selection.worldIdx = worldIdx;
+  game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
+  startLevel(worldIdx, false, 0);
+}
+
+export function startDebugLevel(biomeKey, forcePermStar = true) {
+  const cfg = DEBUG_BIOMES[biomeKey] || DEBUG_BIOMES.overworld;
+  const seed = (Math.floor(Math.random() * 9000) + 1000) | 0;
+  save.debugBiome = biomeKey in DEBUG_BIOMES ? biomeKey : 'overworld';
+  flushSave();
+  game.debugLevel = { biomeKey: save.debugBiome, label: cfg.label, templateIdx: cfg.templateIdx, seed };
+  game.permStar = !!forcePermStar;
+  game.score = 0; game.coins = 0; game.lives = 9; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
+  startLevel(cfg.templateIdx, false, 1);
+  uiHooks.showActionToast(`🧪 Debug: ${cfg.label} #${seed}${isPermStarActive() ? ' (★ Star)' : ''}`);
+}
+
+export function continueRun() {
+  game.lives = 3;
+  game.continuesUsed = (game.continuesUsed || 0) + 1;
+  startLevel(game.worldIdx, game.checkpointReached, 0);
+  uiHooks.showActionToast(`▶ Continued World ${game.level.code} (∞)`);
+}
+
+export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
+  const lvl = buildActiveLevelForStart(worldIdx);
+  game.worldIdx = worldIdx;
+  game.level = lvl;
+  game.mainLevel = lvl;
+  game.inBonusRoom = false;
+  game.bonusRoom = null;
+  game.mode = 'intro';
+  game.introTimer = 0.95;
+  game.hurryTriggered = false;
+  game.cheepSpawnTimer = 1.4;
+  game.bulletStormTimer = 2.0;
+  game.bowserApproachTimer = 2.4;
+  game.timeTallyTimer = 0;
+  game.timeTallyTotal = 0;
+  game.lakituRespawnTimer = 0;
+  game.rescueShown = false;
+  AudioSys.setHurry(false);
+  AudioSys.stopMusic();
+  game.timeLeft = Math.max(240, lvl.timeLimit - game.loopCount * 40);
+  if (!fromCheckpoint) {
+    game.levelCoins = 0; game.levelStartScore = game.score;
+    game.checkpointReached = false; game.lostLifeInLevel = false; game.topFlagHit = false;
+  }
+
+  const prevPower = keepPower !== null ? keepPower : (game.player ? game.player.power : 0);
+  const isCpSpawn = fromCheckpoint && lvl.checkpointCol > 0;
+  const startX = isCpSpawn ? lvl.checkpointCol * TILE : lvl.spawn.x;
+  const pH = prevPower > 0 ? 24 : 14;
+  const startY = isCpSpawn
+    ? (lvl.theme === 'underwater'
+      ? Math.min(7 * TILE, getCheckpointSurfaceY(lvl) - pH - 8)
+      : getCheckpointSurfaceY(lvl) - pH)
+    : lvl.spawn.y;
+  game.player = createPlayer(startX, startY, prevPower);
+  if (isCpSpawn && lvl.theme !== 'underwater') {
+    game.player.onGround = true;
+  } else if (!isCpSpawn && prevPower > 0) {
+    game.player.y -= 10;
+  }
+  ensurePlayerNotStuck(game.player, lvl);
+  if (isCpSpawn) {
+    game.player.invulnTimer = SPAWN_IMMORTAL_SEC;
+  }
+  if (isPermStarActive()) {
+    game.player.starTimer = 99;
+  }
+
+  game.camX = Math.max(0, Math.min(Math.max(0, lvl.width * TILE - viewport.w), game.player.x - 96));
+  game.items = []; game.fireballs = []; game.bossFlames = []; game.bullets = []; game.hammers = [];
+  game.vines = Array.isArray(lvl.initialVines) ? lvl.initialVines.map((v) => ({ ...v })) : [];
+  game.particles = []; game.popups = []; game.bumps = []; game.coinBlocks = new Map();
+  if (isCpSpawn) {
+    game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: '🛡 SAFE SPAWN', timer: 1.5, vy: -14, color: '#69F0AE' });
+  } else if (game.debugLevel && game.debugLevel.biomeKey === 'cloud_vine') {
+    game.popups.push({ x: 15 * TILE + 8, y: 8 * TILE, text: '▲ CLIMB VINE!', timer: 2.2, vy: -10, color: '#80D010' });
+  }
+  game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0; game.fireworksLeft = 0;
+  game.axeTimer = 0; game.pipeAnim = null;
+
+  // True 1985 NES Second Quest (Loop+) Hard Mode: swap Goombas -> fireproof Buzzy Beetles & narrow moving lifts!
+  const isSecondQuest = game.loopCount > 0;
+  if (isSecondQuest) {
+    for (const pl of lvl.platforms) pl.w = Math.max(28, Math.round(pl.w * 0.78));
+    for (const pu of lvl.pulleys) pu.w = Math.max(28, Math.round(pu.w * 0.8));
+  }
+
+  const sm = 1 + game.loopCount * 0.16;
+  game.enemies = lvl.enemies.map((e) => {
+    if (e.type === 'boss') {
+      return {
+        type: 'boss', x: e.x, y: e.y, w: 26, h: 26, vx: -34 * sm, vy: 0, onGround: false,
+        minX: e.minX, maxX: e.maxX, hp: e.hp, maxHp: e.hp,
+        fireTimer: e.fireTimer, jumpTimer: e.jumpTimer,
+        throwsHammers: !!e.throwsHammers, hammerTimer: e.hammerTimer || 2.2,
+        falseBossType: e.falseBossType || null, unmaskedType: null,
+        dead: false, flipped: false, hurtFlash: 0, active: false
+      };
+    }
+    if (e.type === 'hammerbro') {
+      return {
+        type: 'hammerbro', x: e.x, y: e.y, w: 14, h: 20, vx: -28 * sm, vy: 0, onGround: false,
+        minX: e.minX, maxX: e.maxX, throwTimer: e.throwTimer || 1.2, jumpTimer: e.jumpTimer || 2.4,
+        dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'paratroopa') {
+      return {
+        type: 'paratroopa', color: e.color || 'green', x: e.x, y: e.y,
+        baseY: e.baseY !== undefined ? e.baseY : e.y, amp: e.amp || 26, phase: Math.random() * Math.PI * 2,
+        w: 14, h: 20, vx: e.color === 'red' ? 0 : -38 * sm, vy: 0, onGround: false,
+        state: 'walk', shellTimer: 0, kickGrace: 0, combo: 0,
+        dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'buzzy' || (isSecondQuest && e.type === 'goomba')) {
+      return {
+        type: 'buzzy', x: e.x, y: e.y, w: 14, h: 14,
+        vx: -34 * sm, vy: 0, onGround: false, state: 'walk', shellTimer: 0, kickGrace: 0, combo: 0,
+        dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'lakitu') {
+      return {
+        type: 'lakitu', x: e.x, y: e.y, w: 16, h: 20, vx: 0, vy: 0,
+        throwTimer: e.throwTimer || 1.8, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'cheep') {
+      const isRed = (e.color || 'red') === 'red';
+      return {
+        type: 'cheep', color: e.color || 'red', mode: e.mode || 'swim',
+        x: e.x, y: e.y, baseY: e.y, phase: Math.random() * Math.PI * 2, w: 14, h: 12,
+        vx: (isRed ? -34 : -22) * sm, vy: 0, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'blooper') {
+      return {
+        type: 'blooper', x: e.x, y: e.y, w: 14, h: 16, vx: 0, vy: 18,
+        state: 'drift', timer: 0.7 + Math.random() * 0.6, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'spiny') {
+      return {
+        type: 'spiny', x: e.x, y: e.y, w: 14, h: 14,
+        vx: -34 * sm, vy: 0, onGround: false, dead: false, flipped: false, active: false
+      };
+    }
+    if (e.type === 'koopa') {
+      return {
+        type: 'koopa', color: e.color || 'green', x: e.x, y: e.y, w: 14, h: 20,
+        vx: -36 * sm, vy: 0, onGround: false, state: 'walk', shellTimer: 0, kickGrace: 0, combo: 0,
+        dead: false, flipped: false, active: false
+      };
+    }
+    return {
+      type: 'goomba', x: e.x, y: e.y, w: 14, h: 14, vx: -36 * sm, vy: 0, onGround: false,
+      squishTimer: 0, dead: false, flipped: false, active: false
+    };
+  });
+
+  lvl.plants.forEach((p) => {
+    game.enemies.push({
+      type: 'plant', x: p.x - 8, baseY: p.baseY, y: p.baseY + 2, w: 16, h: 20,
+      phase: 'hidden', timer: 1.2 + Math.random() * 1.2, dead: false, flipped: false, active: true
+    });
+  });
+
+  lvl.platforms.forEach((pl) => { pl.prevX = pl.x; pl.prevY = pl.y; if (pl.startY === undefined) pl.startY = pl.y; });
+  lvl.pulleys.forEach((pu) => { pu.prevYA = pu.yA; pu.prevYB = pu.yB; pu.rider = null; });
+
+  uiHooks.hideAllOverlays();
+  uiHooks.updateHud();
+  uiHooks.syncQuickSaveUI();
+}
+
+
+export function canStandHeight(p, targetH) {
+  const nextY = p.y + p.h - targetH;
+  const cL = Math.floor((p.x + 1) / TILE), cR = Math.floor((p.x + p.w - 1.01) / TILE);
+  const rT = Math.floor((nextY + 1) / TILE), rB = Math.floor((p.y + p.h - 0.01) / TILE);
+  for (let r = rT; r <= rB; r++) {
+    for (let c = cL; c <= cR; c++) {
+      if (isSolidTile(getTile(c, r))) return false;
+    }
+  }
+  return true;
+}
+
+export function flipEnemy(e, pts = 100) {
+  e.dead = true; e.flipped = true; e.vy = -185; e.vx = (e.x < game.player.x ? -55 : 55);
+  AudioSys.sfx.kick(); addScore(pts, e.x + e.w / 2, e.y); spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#FFD54F', 5, 65);
+}
+
+export function hitBlockFromBelow(c, r, forceBreak = false) {
+  const ch = getTile(c, r), p = game.player, bx = c * TILE + 8, by = r * TILE;
+  game.bumps.push({ c, r, timer: 0.14 });
+  // Classic NES rule: bumping a block collects any floating coin resting directly above it!
+  if (r > 0 && getTile(c, r - 1) === 'o') {
+    setTile(c, r - 1, '.');
+    addCoin(bx, by - 12);
+    game.particles.push({ x: bx, y: by - 10, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true });
+  }
+  if (!game.inBonusRoom) {
+    const tx0 = c * TILE - 2, tx1 = (c + 1) * TILE + 2, ty = r * TILE;
+    for (const e of game.enemies) if (!e.dead && e.type !== 'plant' && e.type !== 'boss' && e.x + e.w > tx0 && e.x < tx1 && Math.abs((e.y + e.h) - ty) < 8) flipEnemy(e, 100);
+    for (const it of game.items) if (!it.emerging && it.x + it.w > tx0 && it.x < tx1 && Math.abs((it.y + it.h) - ty) < 8) {
+      it.vy = -180;
+      if (it.vx !== 0) it.vx = (it.x + it.w / 2 < bx) ? -Math.abs(it.vx) : Math.abs(it.vx);
+    }
+  }
+  if (ch === 'V') {
+    // Classic NES Secret Beanstalk Vine rising up into Cloud Heaven!
+    setTile(c, r, 'U');
+    AudioSys.sfx.vine();
+    game.vines.push({ col: c, baseY: r * TILE, topY: r * TILE, targetTopY: 0, growing: true });
+    game.popups.push({ x: bx, y: by - 8, text: 'BEANSTALK!', timer: 1.1, vy: -24, color: '#80D010' });
+    return;
+  }
+  if (ch === '?' || ch === 'H') { setTile(c, r, 'U'); addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true }); return; }
+  if (ch === 'M') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); const kind = p.power === 0 ? 'mushroom' : 'flower'; game.items.push({ type: kind, x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: kind === 'mushroom' ? 54 : 0, vy: 0, emerging: true }); return; }
+  if (ch === 'S') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'star', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 72, vy: -180, emerging: true }); return; }
+  if (ch === '1') { setTile(c, r, 'U'); AudioSys.sfx.powerSpawn(); game.items.push({ type: 'oneup', x: c * TILE + 1, y: r * TILE + 2, blockTopY: r * TILE, targetY: (r - 1) * TILE + 1, w: 14, h: 14, vx: 56, vy: 0, emerging: true }); return; }
+  if (ch === 'C') {
+    const key = `${c},${r}`, rem = game.coinBlocks.has(key) ? game.coinBlocks.get(key) : 10;
+    addCoin(bx, by - 6); game.particles.push({ x: bx, y: by - 4, vx: 0, vy: -195, size: 7, color: '#FFD54F', life: 0.42, grav: 560, coinPop: true });
+    if (rem <= 1) { setTile(c, r, 'U'); game.coinBlocks.delete(key); } else game.coinBlocks.set(key, rem - 1);
+    return;
+  }
+  if (ch === 'B') {
+    if (p.power > 0 || forceBreak) { setTile(c, r, '.'); AudioSys.sfx.breakBrick(); spawnBrickDebris(c, r); game.shakeTimer = 0.08; addScore(50); }
+    else AudioSys.sfx.bump();
+    return;
+  }
+  AudioSys.sfx.bump();
+}
+
+export function hurtPlayer() {
+  const p = game.player;
+  if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
+  if (p.power > 0) {
+    p.power = p.power === 2 ? 1 : 0;
+    if (p.power === 0) { p.y += (p.h - 14); p.h = 14; p.ducking = false; }
+    p.invulnTimer = 2.0; game.shakeTimer = 0.14; AudioSys.sfx.hurt(); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF6B6B', 8, 80);
+  } else killPlayer();
+}
+
+export function killPlayer() {
+  if (game.mode === 'dying') return;
+  game.mode = 'dying'; game.lostLifeInLevel = true; game.dyingTimer = 1.65;
+  game.player.vx = 0; game.player.vy = -255; game.player.power = 0; game.player.h = 14;
+  AudioSys.setHurry(false); AudioSys.stopMusic(); AudioSys.sfx.die(); game.lives--; uiHooks.updateHud();
+}
+
+/* =====================================================================
+   7. FIXED-TIMESTEP UPDATE LOOP
+   ===================================================================== */
+export function update(dt) {
+  if (game.mode === 'paused' || game.mode === 'result') return;
+  game.tick += dt;
+  if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+
+  if (game.mode === 'intro') {
+    game.introTimer -= dt;
+    if (game.introTimer <= 0) {
+      game.mode = 'playing';
+      AudioSys.startMusic(desiredTrack(game.level.theme));
+    }
+    return;
+  }
+
+  for (let i = game.bumps.length - 1; i >= 0; i--) { game.bumps[i].timer -= dt; if (game.bumps[i].timer <= 0) game.bumps.splice(i, 1); }
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const pt = game.particles[i];
+    pt.life -= dt;
+    pt.vy += (pt.grav || 0) * dt;
+    pt.x += pt.vx * dt + (pt.bubble ? Math.sin(game.tick * 7 + (pt.wobble || 0)) * 9 * dt : 0);
+    pt.y += pt.vy * dt;
+    if (pt.life <= 0 || (pt.bubble && pt.y < 14)) game.particles.splice(i, 1);
+  }
+  for (let i = game.popups.length - 1; i >= 0; i--) { const pp = game.popups[i]; pp.timer -= dt; pp.y += pp.vy * dt; if (pp.timer <= 0) game.popups.splice(i, 1); }
+
+  if (game.mode === 'dying') {
+    game.player.vy += 650 * dt; game.player.y += game.player.vy * dt; game.dyingTimer -= dt;
+    if (game.dyingTimer <= 0) { if (game.lives > 0) startLevel(game.worldIdx, game.checkpointReached, 0); else uiHooks.showResultScreen(false); }
+    return;
+  }
+
+  if (game.mode === 'pipe_anim') {
+    const pa = game.pipeAnim;
+    pa.timer += dt;
+    if (pa.dir === 'right') {
+      game.player.x += 40 * dt;
+      game.player.vx = 40;
+      game.player.onGround = true;
+      game.player.facing = 1;
+      game.player.animTimer += dt * 9;
+    } else if (pa.dir === 'down') {
+      game.player.y += 42 * dt;
+    } else if (pa.dir === 'up') {
+      game.player.y -= 42 * dt;
+    } else if (pa.dir === 'tally') {
+      if (game.timeLeft > 0) {
+        const take = Math.min(game.timeLeft, Math.max(1, Math.ceil(420 * dt)));
+        game.timeLeft = Math.max(0, game.timeLeft - take);
+        const pts = Math.round(take) * 10;
+        game.timeTallyTotal += pts;
+        addScore(pts);
+        game.timeTallyTimer -= dt;
+        if (game.timeTallyTimer <= 0) {
+          AudioSys.sfx.tick();
+          game.timeTallyTimer = 0.048;
+        }
+      } else {
+        const cb = pa.onComplete;
+        game.pipeAnim = null;
+        cb();
+      }
+      return;
+    }
+    if (pa.timer >= pa.duration) {
+      const cb = pa.onComplete;
+      game.pipeAnim = null;
+      cb();
+    }
+    return;
+  }
+
+  if (game.mode === 'flag_anim') { updateFlagAnimation(dt); return; }
+  if (game.mode === 'axe_anim') { updateAxeAnimation(dt); return; }
+  if (game.mode !== 'playing') return;
+
+  game.timeLeft -= dt * 1.1;
+  if (game.timeLeft <= 100 && !game.hurryTriggered) {
+    game.hurryTriggered = true;
+    AudioSys.sfx.hurryUp();
+    AudioSys.setHurry(true);
+    game.popups.push({ x: game.player.x + 6, y: game.player.y - 14, text: 'HURRY UP!', timer: 1.35, vy: -22, color: '#FF5252' });
+  }
+  if (game.timeLeft <= 0) { game.timeLeft = 0; killPlayer(); return; }
+
+  const activePlArea = activeArea();
+  if (activePlArea && activePlArea.platforms) {
+    for (const pl of activePlArea.platforms) {
+      pl.prevX = pl.x; pl.prevY = pl.y;
+      if (pl.kind === 'cloud_ride') {
+        if (pl.triggered && pl.x < pl.max) {
+          pl.x = Math.min(pl.max, pl.x + pl.speed * dt);
+        }
+      } else if (pl.kind === 'fall') {
+        if (pl.triggered) {
+          if (pl.y <= VIEW_H + 48) {
+            pl.vy = Math.min(265, (pl.vy || 0) + 460 * dt);
+            pl.y += pl.vy * dt;
+            pl.respawnTimer = 2.2;
+          } else {
+            pl.respawnTimer = (pl.respawnTimer ?? 2.2) - dt;
+            if (pl.respawnTimer <= 0 && pl.startY !== undefined) {
+              pl.y = pl.startY;
+              pl.prevY = pl.startY;
+              pl.vy = 0;
+              pl.triggered = false;
+            }
+          }
+        }
+      } else if (pl.axis === 'x') {
+        pl.x += pl.speed * pl.dir * dt;
+        if (pl.x <= pl.min) { pl.x = pl.min; pl.dir = 1; }
+        if (pl.x >= pl.max) { pl.x = pl.max; pl.dir = -1; }
+      } else {
+        pl.y += pl.speed * pl.dir * dt;
+        if (pl.wrap) {
+          if (pl.dir < 0 && pl.y < pl.min) { pl.y = pl.max; pl.prevY = pl.max; }
+          else if (pl.dir > 0 && pl.y > pl.max) { pl.y = pl.min; pl.prevY = pl.min; }
+        } else {
+          if (pl.y <= pl.min) { pl.y = pl.min; pl.dir = 1; }
+          if (pl.y >= pl.max) { pl.y = pl.max; pl.dir = -1; }
+        }
+      }
+    }
+  }
+
+  if (!game.inBonusRoom) {
+    // Classic 1985 NES Pulley / Balance Scale Lifts!
+    if (game.level.pulleys) {
+      for (const pu of game.level.pulleys) {
+        pu.prevYA = pu.yA; pu.prevYB = pu.yB;
+        if (pu.snapped) {
+          pu.vyA = Math.min(280, pu.vyA + 520 * dt);
+          pu.vyB = Math.min(280, pu.vyB + 520 * dt);
+          pu.yA += pu.vyA * dt;
+          pu.yB += pu.vyB * dt;
+        } else {
+          if (pu.rider === 'A') {
+            pu.vyA = Math.min(115, pu.vyA + 165 * dt);
+            pu.vyB = 0;
+            pu.yA += pu.vyA * dt;
+            pu.yB -= pu.vyA * dt;
+          } else if (pu.rider === 'B') {
+            pu.vyB = Math.min(115, pu.vyB + 165 * dt);
+            pu.vyA = 0;
+            pu.yB += pu.vyB * dt;
+            pu.yA -= pu.vyB * dt;
+          } else {
+            pu.vyA *= Math.max(0, 1 - 6 * dt);
+            pu.vyB *= Math.max(0, 1 - 6 * dt);
+            if (Math.abs(pu.vyA) > 1) { pu.yA += pu.vyA * dt; pu.yB -= pu.vyA * dt; }
+            else if (Math.abs(pu.vyB) > 1) { pu.yB += pu.vyB * dt; pu.yA -= pu.vyB * dt; }
+          }
+          if (pu.yA <= pu.topY + 10 || pu.yB <= pu.topY + 10 || pu.yA >= VIEW_H - 12 || pu.yB >= VIEW_H - 12) {
+            pu.snapped = true;
+            pu.vyA = 50; pu.vyB = 50;
+            AudioSys.sfx.breakBrick();
+            spawnParticles(pu.xA + pu.w / 2, pu.topY + 6, '#FCBC3C', 6, 70);
+            spawnParticles(pu.xB + pu.w / 2, pu.topY + 6, '#FCBC3C', 6, 70);
+          }
+        }
+        pu.rider = null;
+      }
+    }
+    // Growing Beanstalk Vines
+    for (const v of game.vines) {
+      if (v.growing) {
+        v.topY = Math.max(v.targetTopY, v.topY - 62 * dt);
+        if (v.topY <= v.targetTopY) v.growing = false;
+      }
+    }
+    if (game.level.springs) {
+      for (const sp of game.level.springs) {
+        if (sp.comp > 0) sp.comp = Math.max(0, sp.comp - dt * 5.2);
+      }
+    }
+    // World 2-3 Starlight Bridge: periodic leaping Red Cheep-Cheeps from the moonlit river!
+    if (game.level.cheepSpawner && game.player.x > 18 * TILE && game.player.x < 152 * TILE) {
+      game.cheepSpawnTimer -= dt;
+      if (game.cheepSpawnTimer <= 0) {
+        game.cheepSpawnTimer = Math.max(0.85, 1.35 - game.loopCount * 0.15) + Math.random() * 0.85;
+        const spawnX = Math.max(game.camX + 16, Math.min(game.camX + viewport.w - 24, game.player.x - 36 + Math.random() * 140));
+        const dir = Math.random() < 0.65 ? 1 : -1;
+        game.enemies.push({
+          type: 'cheep', color: 'red', mode: 'leap',
+          x: spawnX, y: VIEW_H + 4, baseY: VIEW_H, phase: 0, w: 14, h: 12,
+          vx: dir * (44 + Math.random() * 44) + game.player.vx * 0.25,
+          vy: -(278 + Math.random() * 54), dead: false, flipped: false, active: true
+        });
+      }
+    }
+    // World 3-1 Frosty Plains: Classic NES Bullet Bill Storm from off-screen right!
+    if (game.level.bulletStorm && game.player.x > 16 * TILE && game.player.x < (game.level.flagCol - 18) * TILE) {
+      game.bulletStormTimer -= dt;
+      if (game.bulletStormTimer <= 0) {
+        game.bulletStormTimer = Math.max(1.45, 2.5 - game.loopCount * 0.28) + Math.random() * 1.1;
+        AudioSys.sfx.cannon();
+        const by = Math.max(3 * TILE, Math.min(10.5 * TILE, game.player.y - 16 + (Math.random() - 0.5) * 64));
+        game.bullets.push({
+          x: game.camX + viewport.w + 10, y: by, w: 14, h: 12,
+          vx: -(118 + game.loopCount * 14), vy: 0, dead: false
+        });
+      }
+    }
+    // Worlds 2-4 & 3-4: Classic NES Off-Screen Bowser Fire Breath approaching before the bridge!
+    if (game.level.bowserFireApproach && game.player.x > 58 * TILE && game.player.x < (game.level.width - 52) * TILE) {
+      game.bowserApproachTimer -= dt;
+      if (game.bowserApproachTimer <= 0) {
+        game.bowserApproachTimer = Math.max(1.75, 2.85 - game.loopCount * 0.25) + Math.random() * 1.1;
+        AudioSys.sfx.bowserFire();
+        const fy = Math.max(3.5 * TILE, Math.min(10.5 * TILE, game.player.y + (Math.random() < 0.5 ? 0 : 12)));
+        game.bossFlames.push({
+          x: game.camX + viewport.w + 8, y: fy, w: 16, h: 8,
+          vx: -(112 + game.loopCount * 14), life: 4.2
+        });
+      }
+    }
+    // Classic NES Castle Maze Loops (4-4, 7-4, 8-4): support single or multi-gate upper/lower path checks!
+    const mazeList = (game.level.mazeSections && game.level.mazeSections.length)
+      ? game.level.mazeSections
+      : (game.level.mazeSection ? [game.level.mazeSection] : []);
+    for (const ms of mazeList) {
+      if (ms && !ms.cleared && game.player.x >= ms.checkCol * TILE) {
+        const footY = game.player.y + game.player.h;
+        const minY = ms.correctMinY ?? 0;
+        const maxY = ms.correctMaxY ?? 999;
+        if (footY >= minY && footY <= maxY) {
+          ms.cleared = true;
+          AudioSys.sfx.checkpoint();
+          game.popups.push({ x: game.player.x + 8, y: game.player.y - 10, text: 'MAZE CLEARED!', timer: 1.2, vy: -22, color: '#69F0AE' });
+        } else {
+          const dx = game.player.x - ms.loopBackX;
+          game.player.x -= dx;
+          ensurePlayerNotStuck(game.player, game.level);
+          game.camX = Math.max(0, Math.min(Math.max(0, game.level.width * TILE - viewport.w), game.player.x - viewport.w * 0.36));
+          AudioSys.sfx.bump();
+          game.popups.push({ x: game.player.x + 8, y: game.player.y - 12, text: ms.hint || 'TRY UPPER PATH!', timer: 1.3, vy: -20, color: '#FDE68A' });
+        }
+        break;
+      }
+    }
+  }
+
+  updatePlayer(dt);
+  if (game.mode !== 'playing') return;
+
+  if (!game.inBonusRoom) {
+    updateItems(dt);
+    updateFireballs(dt);
+    updateEnemies(dt);
+    updateBlastersAndBullets(dt);
+    updateHammers(dt);
+    updateHazards(dt);
+    checkGoals();
+  } else {
+    updateFireballs(dt);
+    updateBonusRoomEntities(dt);
+  }
+
+  const area = activeArea();
+  const targetCam = game.player.x - viewport.w * 0.36;
+  const maxCam = Math.max(0, area.width * TILE - viewport.w);
+  const clamped = Math.max(0, Math.min(maxCam, targetCam));
+  game.camX += (clamped - game.camX) * Math.min(1, dt * 8.5);
+  if (Math.abs(clamped - game.camX) < 0.5) game.camX = clamped;
+  uiHooks.updateHud();
+}
+
+export function updateBonusRoomEntities(dt) {
+  const br = game.bonusRoom, p = game.player;
+  if (!br || game.mode !== 'playing') return;
+  if (br.fireBars) {
+    for (const fb of br.fireBars) {
+      fb.angle += fb.speed * dt;
+      const cosA = Math.cos(fb.angle), sinA = Math.sin(fb.angle);
+      for (let k = 1; k <= fb.count; k++) {
+        const ox = fb.x + cosA * (k * 8.5), oy = fb.y + sinA * (k * 8.5);
+        if (aabbRect(p, ox - 3, oy - 3, 6, 6)) hurtPlayer();
+      }
+    }
+  }
+  if (br.enemies) {
+    for (let i = br.enemies.length - 1; i >= 0; i--) {
+      const e = br.enemies[i];
+      if (e.dead && e.flipped) { e.vy += 580 * dt; e.x += e.vx * dt; e.y += e.vy * dt; if (e.y > VIEW_H + 40) br.enemies.splice(i, 1); continue; }
+      if (e.dead) continue;
+      if (e.type === 'cheep') {
+        e.x += e.vx * dt;
+        e.y = e.baseY + Math.sin(game.tick * 2.6 + e.phase) * 9;
+        const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+        if (e.x < 16 || e.x > (br.width - 7) * TILE || isSolidTile(getTile(edgeC, Math.floor((e.y + 6) / TILE)))) e.vx = -e.vx;
+        if (aabb(p, e)) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
+      } else if (e.type === 'blooper') {
+        e.timer -= dt;
+        if (e.state === 'drift') {
+          e.vx *= Math.max(0, 1 - 3.5 * dt); e.vy = 20;
+          if (e.timer <= 0) { e.state = 'dart'; e.timer = 0.42; e.vx = (p.x < e.x ? -54 : 54); e.vy = (e.y > p.y - 18) ? -70 : -44; }
+        } else if (e.timer <= 0) {
+          e.state = 'drift'; e.timer = 0.65 + Math.random() * 0.45;
+        }
+        e.x = Math.max(16, Math.min((br.width - 8) * TILE, e.x + e.vx * dt));
+        e.y = Math.max(20, Math.min(11 * TILE - 2, e.y + e.vy * dt));
+        if (aabbRect(p, e.x + 2, e.y + 2, e.w - 4, e.h - 4)) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
+      }
+      // Let Mario's fireballs defeat bonus-room underwater enemies too!
+      for (let j = game.fireballs.length - 1; j >= 0; j--) {
+        if (!e.dead && aabb(game.fireballs[j], e)) {
+          flipEnemy(e, 200);
+          game.fireballs.splice(j, 1);
+          break;
+        }
+      }
+    }
+  }
+  // Horizontal L-shaped Exit Pipe inside Underwater Bonus / 8-4 Underwater Castle Sub-Section
+  if (br.exitGoalPipe) {
+    const ex = br.exitGoalPipe;
+    const mouthX = ex.col * TILE, mouthTop = ex.topRow * TILE;
+    if (p.x + p.w >= mouthX - 3 && p.x <= mouthX + 8 && p.y + p.h <= (ex.topRow + 2) * TILE + 4 && p.y >= mouthTop - 10 && (keys.right || p.vx > 0)) {
+      triggerBonusExit(ex, 'right');
+    }
+  }
+}
+
+export function triggerWarpPipeEnter(wp) {
+  const p = game.player;
+  game.mode = 'pipe_anim';
+  if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+  p.vx = 0; p.vy = 0;
+  p.x = wp.col * TILE + 10;
+  AudioSys.sfx.pipe();
+  game.pipeAnim = {
+    dir: 'down', timer: 0, duration: 0.58,
+    onComplete: () => {
+      if (wp.loopBackCol !== undefined) {
+        // World 8-4 wrong maze pipe -> loops Mario back to start of pipe chamber!
+        p.x = wp.loopBackCol * TILE + 4;
+        p.y = (wp.loopBackRow || 10) * TILE - p.h;
+        p.vx = 0; p.vy = 0; p.onGround = false;
+        ensurePlayerNotStuck(p, game.level);
+        game.camX = Math.max(0, Math.min(game.level.width * TILE - viewport.w, p.x - viewport.w * 0.36));
+        game.mode = 'playing';
+        AudioSys.sfx.bump();
+        game.popups.push({ x: p.x + 8, y: p.y - 12, text: 'WRONG PIPE!', timer: 1.3, vy: -20, color: '#FDE68A' });
+        return;
+      }
+      game.bonusRoom = buildBonusRoom(wp.exitCol, wp.exitRow, game.level.theme, { kind: wp.kind, variant: wp.variant });
+      game.inBonusRoom = true;
+      p.x = game.bonusRoom.spawn.x;
+      p.y = game.bonusRoom.spawn.y;
+      p.vx = 0; p.vy = 0;
+      ensurePlayerNotStuck(p, game.bonusRoom);
+      game.camX = 0;
+      game.fireballs = [];
+      game.mode = 'playing';
+      AudioSys.startMusic(desiredTrack(game.bonusRoom.theme));
+      if (wp.kind === 'water_castle') {
+        game.popups.push({ x: p.x + 36, y: p.y - 10, text: 'UNDERWATER CASTLE!', timer: 1.4, vy: -16, color: '#38BDF8' });
+      }
+    }
+  };
+}
+
+export function triggerWarpZonePipe(wz) {
+  const p = game.player;
+  game.mode = 'pipe_anim';
+  if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+  p.vx = 0; p.vy = 0;
+  p.x = wz.col * TILE + 10;
+  AudioSys.stopMusic();
+  AudioSys.sfx.warp();
+  game.popups.push({ x: wz.col * TILE + 16, y: wz.topRow * TILE - 10, text: `WARP TO ${wz.label}!`, timer: 1.1, vy: -22, color: '#FFD54F' });
+  game.pipeAnim = {
+    dir: 'down', timer: 0, duration: 0.65,
+    onComplete: () => {
+      const destId = wz.destWorldIdx + 1;
+      setCampaignUnlocked(destId); flushSave();
+      startLevel(wz.destWorldIdx, false, p.power);
+    }
+  };
+}
+
+export function triggerBonusExit(customExit = null, enterDir = 'down') {
+  const p = game.player;
+  const ex = customExit || game.bonusRoom.exitPipe;
+  game.mode = 'pipe_anim';
+  if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+  p.vx = enterDir === 'right' ? 40 : 0; p.vy = 0;
+  if (enterDir === 'right') { p.y = (ex.topRow + 2) * TILE - p.h; p.facing = 1; }
+  else { p.x = ex.col * TILE + 10; }
+  AudioSys.sfx.pipe();
+  game.pipeAnim = {
+    dir: enterDir, timer: 0, duration: 0.55,
+    onComplete: () => {
+      game.inBonusRoom = false;
+      game.bonusRoom = null;
+      p.x = ex.destCol * TILE + 10;
+      const pipeTopY = ex.destRow * TILE;
+      p.y = pipeTopY;
+      p.vx = 0; p.vy = 0;
+      game.camX = Math.max(0, Math.min(game.level.width * TILE - viewport.w, p.x - viewport.w * 0.36));
+      AudioSys.sfx.pipe();
+      AudioSys.startMusic(desiredTrack(game.level.theme));
+      game.pipeAnim = {
+        dir: 'up', timer: 0, duration: p.h / 42,
+        onComplete: () => {
+          p.y = pipeTopY - p.h;
+          p.onGround = true;
+          ensurePlayerNotStuck(p, game.level);
+          game.mode = 'playing';
+        }
+      };
+    }
+  };
+}
+
+export function updatePlayer(dt) {
+  const p = game.player;
+  const underwater = activeTheme() === 'underwater';
+  if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+  if (p.growTimer > 0) p.growTimer = Math.max(0, p.growTimer - dt);
+  if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
+  if (p.swimAnimTimer > 0) p.swimAnimTimer = Math.max(0, p.swimAnimTimer - dt);
+  if (isPermStarActive()) {
+    p.starTimer = 99;
+  } else if (p.starTimer > 0) {
+    p.starTimer -= dt;
+    if (p.starTimer <= 0) { p.starTimer = 0; AudioSys.startMusic(activeTheme()); }
+  }
+  if (inputTimers.jumpBuffer > 0) inputTimers.jumpBuffer = Math.max(0, inputTimers.jumpBuffer - dt);
+  if (inputTimers.fireBuffer > 0) inputTimers.fireBuffer = Math.max(0, inputTimers.fireBuffer - dt);
+
+  // Beanstalk Vine Climbing Physics (Main World -> Cloud Heaven!)
+  const activeVines = game.inBonusRoom
+    ? (game.bonusRoom && game.bonusRoom.entryVine ? [{ col: game.bonusRoom.entryVine.col, topY: game.bonusRoom.entryVine.topRow * TILE, baseY: game.bonusRoom.entryVine.bottomRow * TILE }] : [])
+    : game.vines;
+  if (!p.climbingVine && activeVines.length > 0 && (keys.jump || keys.down)) {
+    const pcx = p.x + p.w / 2;
+    for (const v of activeVines) {
+      const vcx = v.col * TILE + 8;
+      if (Math.abs(pcx - vcx) <= 10 && p.y + p.h > v.topY + 4 && p.y < v.baseY) {
+        p.climbingVine = v;
+        p.x = vcx - p.w / 2;
+        p.vx = 0; p.vy = 0; p.onGround = false; p.ducking = false;
+        inputTimers.jumpBuffer = 0;
+        break;
+      }
+    }
+  }
+  if (p.climbingVine) {
+    const v = p.climbingVine;
+    p.x = v.col * TILE + 8 - p.w / 2;
+    p.vx = 0; p.vy = 0; p.onGround = false;
+    if (keys.left || keys.right) {
+      p.climbingVine = null;
+      p.facing = keys.right ? 1 : -1;
+      p.vx = p.facing * 76;
+      p.vy = -125;
+    } else {
+      if (keys.jump) { p.y -= 74 * dt; p.animTimer += dt * 7; }
+      else if (keys.down) { p.y += 74 * dt; p.animTimer += dt * 7; }
+      if (p.y + p.h > v.baseY + 2) { p.climbingVine = null; }
+      else if (!game.inBonusRoom && p.y < -6) {
+        // Ascended to Cloud Heaven Bonus Stage or 4-2 Sky Warp Zone!
+        const isSkyWarp = !!game.level.vineWarpZone;
+        game.bonusRoom = isSkyWarp
+          ? buildCloudWarpZone(game.level.vineWarpZone, game.level.vineReturnCol || 128, game.level.theme)
+          : buildCloudHeaven(game.level.vineReturnCol || 140, game.level.theme);
+        game.inBonusRoom = true;
+        p.climbingVine = null;
+        p.x = game.bonusRoom.spawn.x;
+        p.y = game.bonusRoom.spawn.y + (p.power > 0 ? 0 : 10);
+        p.vx = 0; p.vy = 0; p.onGround = true;
+        game.camX = 0;
+        game.fireballs = [];
+        AudioSys.sfx.warp();
+        AudioSys.startMusic(desiredTrack('cloud'));
+        game.popups.push({ x: p.x + 28, y: p.y - 12, text: isSkyWarp ? 'SKY WARP ZONE!' : 'CLOUD HEAVEN!', timer: 1.4, vy: -18, color: '#FFD54F' });
+        return;
+      } else if (game.inBonusRoom && p.y < v.topY - 4) {
+        p.y = v.topY - 4;
+      }
+      return;
+    }
+  }
+
+  // Check Enterable Warp Pipe / Secret 1-2 & 4-2 Warp Zone Pipe when standing on top and pressing Down!
+  if (p.onGround && keys.down) {
+    if (!game.inBonusRoom) {
+      if (game.level.warpZonePipes) {
+        for (const wz of game.level.warpZonePipes) {
+          const px = wz.col * TILE;
+          if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - wz.topRow * TILE) < 3) {
+            triggerWarpZonePipe(wz);
+            return;
+          }
+        }
+      }
+      for (const wp of game.level.warpPipes) {
+        const px = wp.col * TILE;
+        if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - wp.topRow * TILE) < 3) {
+          triggerWarpPipeEnter(wp);
+          return;
+        }
+      }
+    } else {
+      if (game.bonusRoom.warpZonePipes) {
+        for (const wz of game.bonusRoom.warpZonePipes) {
+          const px = wz.col * TILE;
+          if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - wz.topRow * TILE) < 3) {
+            triggerWarpZonePipe(wz);
+            return;
+          }
+        }
+      }
+      if (game.bonusRoom.exitPipe) {
+        const ex = game.bonusRoom.exitPipe;
+        const px = ex.col * TILE;
+        if (p.x >= px - 2 && p.x + p.w <= px + 34 && Math.abs((p.y + p.h) - ex.topRow * TILE) < 3) {
+          triggerBonusExit();
+          return;
+        }
+      }
+    }
+  }
+
+  if (p.power === 2 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
+    inputTimers.fireBuffer = 0; p.fireCooldown = 0.22; AudioSys.sfx.fireball();
+    game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2 });
+  }
+
+  // Real ducking hitbox (14px crouched vs 24px standing) with overhead ceiling clearance check
+  if (p.power > 0) {
+    const wantsDuck = p.onGround && keys.down;
+    if (wantsDuck && !p.ducking) {
+      p.y += (p.h - 14);
+      p.h = 14;
+      p.ducking = true;
+    } else if (!wantsDuck && p.ducking) {
+      if (canStandHeight(p, 24)) {
+        p.y -= (24 - p.h);
+        p.h = 24;
+        p.ducking = false;
+      }
+    }
+  } else {
+    p.ducking = false;
+  }
+
+  const running = keys.run || p.starTimer > 0;
+  const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  p.skidding = false;
+
+  if (underwater) {
+    // Authentic 1985 NES Underwater Swimming Physics + Trench Whirlpool Suction!
+    const maxSpeed = p.onGround ? 70 : (running ? 98 : 82);
+    const accel = p.onGround ? 300 : 250;
+    const friction = p.onGround ? 380 : 105;
+    if (moveDir !== 0 && !p.ducking) {
+      p.vx += moveDir * accel * dt;
+      p.facing = moveDir;
+    } else {
+      if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
+      else p.vx -= Math.sign(p.vx) * friction * dt;
+    }
+    p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
+
+    if (inputTimers.jumpBuffer > 0) {
+      p.vy = -126;
+      p.onGround = false;
+      inputTimers.jumpBuffer = 0;
+      p.swimAnimTimer = 0.34;
+      AudioSys.sfx.swim();
+      game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 5, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
+    }
+    p.bubbleTimer = (p.bubbleTimer === undefined ? 0.9 : p.bubbleTimer) - dt;
+    if (p.bubbleTimer <= 0) {
+      p.bubbleTimer = 1.1 + Math.random() * 0.7;
+      game.particles.push({ x: p.x + (p.facing > 0 ? 10 : 2), y: p.y + 5, vx: 0, vy: -26, size: 3, color: '#BAE6FD', life: 1.05, grav: -8, bubble: true, wobble: Math.random() * 6 });
+    }
+    p.vy = Math.min(92, p.vy + 145 * dt);
+    if (!game.inBonusRoom && game.level.whirlpools) {
+      const pcx = p.x + p.w / 2;
+      for (const wp of game.level.whirlpools) {
+        if (pcx >= wp.c0 * TILE && pcx <= (wp.c1 + 1) * TILE) {
+          p.vy = Math.min(134, p.vy + 115 * dt);
+          break;
+        }
+      }
+    }
+  } else {
+    const maxSpeed = running ? 162 : 108;
+    const accel = p.onGround ? (running ? 560 : 440) : 340;
+    const friction = p.onGround ? 540 : 90;
+
+    if (moveDir !== 0 && !p.ducking) {
+      if (p.onGround && p.vx !== 0 && Math.sign(p.vx) !== moveDir) { p.skidding = Math.abs(p.vx) > 55; p.vx += moveDir * accel * 2.1 * dt; }
+      else p.vx += moveDir * accel * dt;
+      p.facing = moveDir;
+    } else {
+      if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
+      else p.vx -= Math.sign(p.vx) * friction * dt;
+    }
+    p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
+
+    if (p.onGround) { p.coyoteTimer = 0.095; p.stompCombo = 0; }
+    else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+
+    if (inputTimers.jumpBuffer > 0 && p.coyoteTimer > 0) {
+      p.vy = -(242 + Math.min(18, Math.abs(p.vx) * 0.11));
+      p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0;
+      AudioSys.sfx.jump(p.power > 0);
+      spawnParticles(p.x + 6, p.y + p.h, 'rgba(255,255,255,0.75)', 4, 40);
+    }
+
+    p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
+  }
+
+  const area = activeArea();
+  const maxX = area.width * TILE - p.w - 2;
+  const resolveHoriz = (dx) => {
+    if (dx === 0) return;
+    p.x += dx;
+    if (p.x < 2) { p.x = 2; p.vx = 0; }
+    if (p.x > maxX) { p.x = maxX; p.vx = 0; }
+    const topR = Math.floor((p.y + 1) / TILE), botR = Math.floor((p.y + p.h - 0.01) / TILE);
+    if (dx > 0) {
+      const rightC = Math.floor((p.x + p.w - 0.01) / TILE);
+      for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(rightC, r))) { p.x = rightC * TILE - p.w; p.vx = 0; break; }
+    } else {
+      const leftC = Math.floor(p.x / TILE);
+      for (let r = topR; r <= botR; r++) if (isSolidTile(getTile(leftC, r))) { p.x = (leftC + 1) * TILE; p.vx = 0; break; }
+    }
+  };
+  resolveHoriz(p.vx * dt);
+
+  const prevBottom = p.y + p.h, prevTop = p.y;
+  const wasOnGround = p.onGround;
+  p.y += p.vy * dt; p.onGround = false;
+  if (underwater && p.y < 14) { p.y = 14; if (p.vy < 0) p.vy = 0; }
+  const leftC = Math.floor((p.x + 1) / TILE), rightC = Math.floor((p.x + p.w - 1.01) / TILE);
+
+  if (p.vy >= 0) {
+    // Springboards (classic NES high-bounce red coil springs!)
+    let bouncedSpring = false;
+    if (!game.inBonusRoom && game.level.springs && game.level.springs.length > 0) {
+      for (const sp of game.level.springs) {
+        const sx = sp.col * TILE, syBase = sp.groundRow * TILE, syTop = syBase - 22;
+        if (p.x + p.w > sx + 1 && p.x < sx + 15 && prevBottom <= syTop + 10 && p.y + p.h >= syTop) {
+          p.y = syTop - p.h;
+          p.vy = (keys.jump || inputTimers.jumpBuffer > 0) ? -365 : -255;
+          p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0;
+          sp.comp = 1.0;
+          AudioSys.sfx.spring();
+          spawnParticles(sx + 8, syTop + 2, '#FFD54F', 6, 65);
+          bouncedSpring = true;
+          break;
+        }
+      }
+    }
+    if (!bouncedSpring) {
+      const footR = Math.floor((p.y + p.h - 0.01) / TILE);
+      for (let c = leftC; c <= rightC; c++) {
+        const ch = getTile(c, footR), tileTop = footR * TILE;
+        if (isSolidTile(ch) || (ch === '=' && prevBottom <= tileTop + 3)) { p.y = tileTop - p.h; p.vy = 0; p.onGround = true; break; }
+      }
+      if (area.platforms) {
+        for (const pl of area.platforms) {
+          const dyPl = Math.max(0, pl.y - pl.prevY);
+          const snapTol = wasOnGround ? (dyPl + 3) : 0;
+          if (p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 && prevBottom <= pl.prevY + 4 && p.y + p.h >= pl.y - snapTol) {
+            p.y = pl.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            if (pl.kind === 'fall' || pl.kind === 'cloud_ride') pl.triggered = true;
+            const dxPl = pl.x - pl.prevX;
+            if (dxPl !== 0) resolveHoriz(dxPl);
+            break;
+          }
+        }
+      }
+      if (!game.inBonusRoom) {
+        if (!p.onGround && game.level.pulleys) {
+          for (const pu of game.level.pulleys) {
+            const sides = [
+              { id: 'A', x: pu.xA, y: pu.yA, prevY: pu.prevYA },
+              { id: 'B', x: pu.xB, y: pu.yB, prevY: pu.prevYB },
+            ];
+            let landed = false;
+            for (const s of sides) {
+              const dyPu = Math.max(0, s.y - s.prevY);
+              const snapTol = wasOnGround ? (dyPu + 4) : 0;
+              if (p.x + p.w > s.x + 1 && p.x < s.x + pu.w - 1 && prevBottom <= s.prevY + 5 && p.y + p.h >= s.y - snapTol) {
+                p.y = s.y - p.h;
+                p.vy = 0;
+                p.onGround = true;
+                pu.rider = s.id;
+                landed = true;
+                break;
+              }
+            }
+            if (landed) break;
+          }
+        }
+      }
+    }
+  } else if (p.vy < 0) {
+    const headR = Math.floor(p.y / TILE), hitCols = [];
+    for (let c = leftC; c <= rightC; c++) {
+      const ch = getTile(c, headR);
+      if (isSolidTile(ch) || (isHiddenBlock(ch) && prevTop >= (headR + 1) * TILE - 3)) hitCols.push(c);
+    }
+    if (hitCols.length > 0) {
+      let nudged = false;
+      if (hitCols.length === 1 && !isHiddenBlock(getTile(hitCols[0], headR))) {
+        const c = hitCols[0], bL = c * TILE, bR = (c + 1) * TILE;
+        if (p.x + p.w - bL <= 4 && !isSolidTile(getTile(c - 1, headR))) { p.x = bL - p.w - 0.2; nudged = true; }
+        else if (bR - p.x <= 4 && !isSolidTile(getTile(c + 1, headR))) { p.x = bR + 0.2; nudged = true; }
+      }
+      if (!nudged) {
+        const cx = p.x + p.w / 2;
+        let bestC = hitCols[0], bestD = Infinity;
+        for (const c of hitCols) { const d = Math.abs(c * TILE + 8 - cx); if (d < bestD) { bestD = d; bestC = c; } }
+        p.y = (headR + 1) * TILE; p.vy = 18; hitBlockFromBelow(bestC, headR);
+      }
+    }
+  }
+
+  const pL = Math.floor(p.x / TILE), pR = Math.floor((p.x + p.w - 0.01) / TILE), pT = Math.floor(p.y / TILE), pB = Math.floor((p.y + p.h - 0.01) / TILE);
+  for (let r = pT; r <= pB; r++) for (let c = pL; c <= pR; c++) {
+    const ch = getTile(c, r);
+    if (ch === 'o') { setTile(c, r, '.'); addCoin(c * TILE + 8, r * TILE + 4); spawnParticles(c * TILE + 8, r * TILE + 8, '#FFD54F', 5, 60); }
+    else if (ch === 'L') { killPlayer(); return; }
+  }
+
+  if (p.y > VIEW_H + 24) {
+    if (game.inBonusRoom && game.bonusRoom && game.bonusRoom.isCloudHeaven) {
+      // Drop safely from Cloud Heaven back into main world ahead of the vine!
+      const retCol = game.bonusRoom.returnCol || 140;
+      game.inBonusRoom = false;
+      game.bonusRoom = null;
+      p.x = retCol * TILE;
+      p.y = -14;
+      p.vx = 35; p.vy = 24; p.onGround = false;
+      game.camX = Math.max(0, Math.min(game.level.width * TILE - viewport.w, p.x - viewport.w * 0.36));
+      AudioSys.startMusic(desiredTrack(game.level.theme));
+      return;
+    }
+    killPlayer();
+    return;
+  }
+  if (p.onGround && Math.abs(p.vx) > 8) p.animTimer += dt * (4.5 + Math.abs(p.vx) * 0.08);
+  else if (underwater && !p.onGround) p.animTimer += dt * (p.swimAnimTimer > 0 ? 11 : 4.5);
+  else p.animTimer = 0;
+}
+
+export function updateItems(dt) {
+  const p = game.player;
+  const growPlayerSafe = (targetPower) => {
+    if (p.power === 0) {
+      if (canStandHeight(p, 24)) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      else { p.ducking = true; }
+      p.growTimer = 0.42;
+    }
+    p.power = Math.max(p.power, targetPower);
+    uiHooks.updateHud();
+  };
+  for (let i = game.items.length - 1; i >= 0; i--) {
+    const it = game.items[i];
+    if (it.emerging) { it.y -= 24 * dt; if (it.y <= it.targetY) { it.y = it.targetY; it.emerging = false; } continue; }
+    if (it.type !== 'flower') {
+      it.vy = Math.min(320, it.vy + 620 * dt); it.x += it.vx * dt;
+      if (isSolidTile(getTile(it.vx > 0 ? Math.floor((it.x + it.w) / TILE) : Math.floor(it.x / TILE), Math.floor((it.y + 7) / TILE)))) it.vx = -it.vx;
+      it.y += it.vy * dt;
+      const fR = Math.floor((it.y + it.h) / TILE), c1 = Math.floor((it.x + 2) / TILE), c2 = Math.floor((it.x + it.w - 2) / TILE);
+      if (it.vy > 0 && (isSolidTile(getTile(c1, fR)) || isSolidTile(getTile(c2, fR)) || getTile(c1, fR) === '=' || getTile(c2, fR) === '=')) {
+        it.y = fR * TILE - it.h; it.vy = it.type === 'star' ? -225 : 0;
+      }
+    }
+    if (it.y > VIEW_H + 32) { game.items.splice(i, 1); continue; }
+    if (aabb(p, it)) {
+      if (it.type === 'mushroom') { growPlayerSafe(1); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'SUPER!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FF5252', 10, 90); }
+      else if (it.type === 'flower') { growPlayerSafe(2); AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FIRE!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFAB40', 12, 95); }
+      else if (it.type === 'star') { p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star'); addScore(1000, it.x + 7, it.y, 'STAR!'); spawnParticles(p.x + 6, p.y + p.h / 2, '#FFD54F', 14, 110); }
+      else if (it.type === 'oneup') { game.lives++; AudioSys.sfx.oneUp(); game.popups.push({ x: it.x + 7, y: it.y, text: '1-UP!', timer: 1.1, vy: -24, color: '#69F0AE' }); spawnParticles(it.x + 7, it.y + 7, '#69F0AE', 10, 85); }
+      game.items.splice(i, 1);
+    }
+  }
+}
+
+export function updateFireballs(dt) {
+  for (let i = game.fireballs.length - 1; i >= 0; i--) {
+    const fb = game.fireballs[i]; fb.life -= dt; fb.vy = Math.min(280, fb.vy + 700 * dt); fb.x += fb.vx * dt;
+    if (isSolidTile(getTile(fb.vx > 0 ? Math.floor((fb.x + fb.w) / TILE) : Math.floor(fb.x / TILE), Math.floor((fb.y + 3) / TILE)))) {
+      spawnParticles(fb.x + 3, fb.y + 3, '#FF7043', 5, 65); AudioSys.sfx.bump(); game.fireballs.splice(i, 1); continue;
+    }
+    fb.y += fb.vy * dt;
+    const rF = Math.floor((fb.y + fb.h) / TILE), cM = Math.floor((fb.x + 3) / TILE);
+    if (fb.vy > 0 && (isSolidTile(getTile(cM, rF)) || getTile(cM, rF) === '=')) { fb.y = rF * TILE - fb.h; fb.vy = -165; }
+    if (fb.life <= 0 || fb.y > VIEW_H + 16 || fb.x < game.camX - 32 || fb.x > game.camX + viewport.w + 32) { game.fireballs.splice(i, 1); continue; }
+    if (game.inBonusRoom) continue;
+    let hit = false;
+    for (const e of game.enemies) {
+      if (e.dead || (e.type === 'plant' && e.phase === 'hidden')) continue;
+      if (aabb(fb, e)) {
+        hit = true;
+        if (e.type === 'buzzy') {
+          // Classic NES rule: Buzzy Beetle's armored shell deflects fireballs harmlessly!
+          spawnParticles(fb.x + 3, fb.y + 3, '#93C5FD', 6, 70);
+          AudioSys.sfx.bump();
+        } else if (e.type === 'boss') {
+          e.hp--; e.hurtFlash = 0.2; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#FFAB40', 8, 80);
+          if (e.hp <= 0) {
+            if (e.falseBossType) {
+              e.unmaskedType = e.falseBossType;
+              game.popups.push({ x: e.x + 13, y: e.y - 12, text: 'FAKE BOWSER!', timer: 1.2, vy: -22, color: '#FFD54F' });
+            }
+            flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
+          }
+        } else {
+          const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
+          if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+          flipEnemy(e, pts);
+        }
+        break;
+      }
+    }
+    if (hit) game.fireballs.splice(i, 1);
+  }
+}
+
+export function updateBlastersAndBullets(dt) {
+  const p = game.player;
+  for (const bl of game.level.blasters) {
+    const bx = bl.c * TILE, by = bl.r * TILE;
+    if (bx < game.camX - 16 || bx > game.camX + viewport.w + 16) continue;
+    bl.timer -= dt;
+    if (bl.timer <= 0) {
+      bl.timer = Math.max(1.8, 3.0 - game.loopCount * 0.35);
+      // Classic rule: Bill Blaster never fires if Mario stands right next to it!
+      if (Math.abs((p.x + 6) - (bx + 8)) > 26) {
+        const dir = p.x < bx ? -1 : 1;
+        AudioSys.sfx.cannon();
+        spawnParticles(bx + (dir > 0 ? 16 : 0), by + 8, '#E2E8F0', 5, 55);
+        game.bullets.push({ x: bx + (dir > 0 ? 12 : -12), y: by + 1, w: 14, h: 12, vx: dir * (105 + game.loopCount * 14), vy: 0, dead: false });
+      }
+    }
+  }
+
+  for (let i = game.bullets.length - 1; i >= 0; i--) {
+    const b = game.bullets[i];
+    if (b.dead) {
+      b.vy += 580 * dt; b.y += b.vy * dt;
+      if (b.y > VIEW_H + 30) game.bullets.splice(i, 1);
+      continue;
+    }
+    b.x += b.vx * dt;
+    if (b.x < game.camX - 48 || b.x > game.camX + viewport.w + 48) { game.bullets.splice(i, 1); continue; }
+    if (aabb(p, b)) {
+      if (p.starTimer > 0) { b.dead = true; b.vy = -120; AudioSys.sfx.kick(); addScore(200, b.x, b.y); continue; }
+      if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= b.y + 8) {
+        p.vy = keys.jump ? -235 : -175; p.onGround = false;
+        b.dead = true; b.vy = 60; AudioSys.sfx.stomp(); addScore(200, b.x + 7, b.y);
+      } else {
+        hurtPlayer();
+      }
+    }
+  }
+}
+
+export function updateHammers(dt) {
+  const p = game.player;
+  for (let i = game.hammers.length - 1; i >= 0; i--) {
+    const hm = game.hammers[i];
+    hm.vy += 480 * dt;
+    hm.x += hm.vx * dt;
+    hm.y += hm.vy * dt;
+    hm.rot += dt * 14;
+    if (aabbRect(p, hm.x, hm.y, 9, 9)) hurtPlayer();
+    if (hm.y > VIEW_H + 24) game.hammers.splice(i, 1);
+  }
+}
+
+export function updateEnemies(dt) {
+  const p = game.player;
+  let livingLakitus = 0;
+  for (let i = game.enemies.length - 1; i >= 0; i--) {
+    const e = game.enemies[i];
+    if (e.dead && e.flipped) { e.vy += 580 * dt; e.x += e.vx * dt; e.y += e.vy * dt; if (e.y > VIEW_H + 40) game.enemies.splice(i, 1); continue; }
+    if (e.dead && e.squishTimer > 0) { e.squishTimer -= dt; if (e.squishTimer <= 0) game.enemies.splice(i, 1); continue; }
+    if (e.dead) { game.enemies.splice(i, 1); continue; }
+    if (e.type === 'lakitu' && !e.dead) {
+      livingLakitus++;
+      if (livingLakitus > 1) { game.enemies.splice(i, 1); continue; }
+    }
+    if (!e.active) { if (e.x < game.camX + viewport.w + 48) e.active = true; else continue; }
+
+    if (e.type === 'plant') {
+      e.timer -= dt; const near = Math.abs((p.x + 6) - (e.x + 8)) < 26;
+      if (e.phase === 'hidden') { e.y = e.baseY + 2; if (e.timer <= 0 && !near) { e.phase = 'rising'; e.timer = 0.65; } }
+      else if (e.phase === 'rising') { e.y -= 32 * dt; if (e.y <= e.baseY - 22) { e.y = e.baseY - 22; e.phase = 'exposed'; e.timer = 1.5; } }
+      else if (e.phase === 'exposed') { if (e.timer <= 0) { e.phase = 'lowering'; e.timer = 0.65; } }
+      else if (e.phase === 'lowering') { e.y += 32 * dt; if (e.y >= e.baseY + 2) { e.y = e.baseY + 2; e.phase = 'hidden'; e.timer = 1.6; } }
+      if (e.phase !== 'hidden' && aabbRect(p, e.x + 2, e.y + 2, e.w - 4, Math.max(4, e.baseY - e.y))) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
+      continue;
+    }
+
+    if (e.type === 'lakitu') {
+      const stopCol = game.level.flagCol > 0 ? (game.level.flagCol - 14) * TILE : (game.level.width - 20) * TILE;
+      const targetX = p.x < stopCol
+        ? Math.max(game.camX + 20, Math.min(game.camX + viewport.w - 36, p.x + p.facing * 42))
+        : stopCol - 64;
+      const dx = targetX - e.x;
+      e.vx += Math.max(-180, Math.min(180, dx * 3.2 - e.vx * 2.2)) * dt;
+      e.vx = Math.max(-125, Math.min(125, e.vx));
+      e.x += e.vx * dt;
+      e.y = 26 + Math.sin(game.tick * 2.4) * 5;
+      e.throwTimer -= dt;
+      const onScreen = e.x >= game.camX + 6 && e.x <= game.camX + viewport.w - 14;
+      if (e.throwTimer <= 0 && p.x < stopCol && onScreen) {
+        e.throwTimer = Math.max(1.65, 2.45 - game.loopCount * 0.22) + Math.random() * 0.55;
+        let nearbySpinies = 0;
+        for (const o of game.enemies) {
+          if (!o.dead && (o.type === 'spiny' || o.type === 'spiny_egg') && o.x >= game.camX - 48 && o.x <= game.camX + viewport.w + 48) {
+            nearbySpinies++;
+          }
+        }
+        if (nearbySpinies < 3) {
+          game.enemies.push({
+            type: 'spiny_egg', x: e.x + 3, y: e.y + 6, w: 12, h: 11,
+            vx: (p.x < e.x ? -28 : 28) + e.vx * 0.2, vy: -95, onGround: false,
+            dead: false, flipped: false, active: true
+          });
+        }
+      }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 800); game.lakituRespawnTimer = 7.5; continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
+          p.vy = keys.jump ? -235 : -175; p.onGround = false;
+          flipEnemy(e, 800); AudioSys.sfx.stomp();
+          game.lakituRespawnTimer = 7.5;
+        } else hurtPlayer();
+      }
+      continue;
+    }
+
+    if (e.type === 'cheep') {
+      if (e.mode === 'leap') {
+        e.vy += 320 * dt;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.y > VIEW_H + 28) { game.enemies.splice(i, 1); continue; }
+        if (aabb(p, e)) {
+          if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+          if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 8) {
+            p.vy = keys.jump ? -235 : -175; p.onGround = false;
+            flipEnemy(e, 200); AudioSys.sfx.stomp();
+          } else hurtPlayer();
+        }
+      } else {
+        // Underwater swimming Cheep-Cheep (Red faster, Gray slower)
+        e.x += e.vx * dt;
+        e.y = e.baseY + Math.sin(game.tick * 2.6 + e.phase) * 9;
+        const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+        if (e.x < 8 || e.x > game.level.width * TILE - 32 || isSolidTile(getTile(edgeC, Math.floor((e.y + 6) / TILE)))) {
+          e.vx = -e.vx;
+        }
+        if (aabb(p, e)) {
+          if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+          hurtPlayer();
+        }
+      }
+      continue;
+    }
+
+    if (e.type === 'blooper') {
+      e.timer -= dt;
+      if (e.state === 'drift') {
+        e.vx *= Math.max(0, 1 - 3.5 * dt);
+        e.vy = 20;
+        if (e.timer <= 0) {
+          e.state = 'dart';
+          e.timer = 0.42;
+          e.vx = (p.x < e.x ? -58 : 58);
+          e.vy = (e.y > p.y - 18) ? -72 : -46;
+        }
+      } else {
+        if (e.timer <= 0) {
+          e.state = 'drift';
+          e.timer = 0.65 + Math.random() * 0.45;
+        }
+      }
+      e.x += e.vx * dt;
+      e.y = Math.max(18, Math.min(11 * TILE - 2, e.y + e.vy * dt));
+      if (aabbRect(p, e.x + 2, e.y + 2, e.w - 4, e.h - 4)) {
+        if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+        hurtPlayer();
+      }
+      continue;
+    }
+
+    if (e.type === 'spiny_egg') {
+      e.vy = Math.min(310, e.vy + 560 * dt);
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      const cM = Math.floor((e.x + e.w / 2) / TILE);
+      if (e.vy > 0 && (isSolidTile(getTile(cM, fR)) || getTile(cM, fR) === '=')) {
+        e.type = 'spiny';
+        e.w = 14; e.h = 14;
+        e.y = fR * TILE - e.h;
+        e.vy = 0; e.onGround = true;
+        e.vx = (p.x < e.x ? -38 : 38) * (1 + game.loopCount * 0.14);
+      }
+      if (e.y > VIEW_H + 32) { game.enemies.splice(i, 1); continue; }
+      if (aabb(p, e)) { if (p.starTimer > 0) flipEnemy(e, 200); else hurtPlayer(); }
+      continue;
+    }
+
+    if (e.type === 'hammerbro') {
+      e.vy = Math.min(300, e.vy + 540 * dt);
+      e.x += e.vx * dt;
+      if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+      if (e.x >= e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
+      e.y += e.vy * dt;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      if (e.vy >= 0 && isSolidTile(getTile(Math.floor((e.x + 7) / TILE), fR))) { e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true; } else e.onGround = false;
+      e.jumpTimer -= dt;
+      if (e.jumpTimer <= 0 && e.onGround) { e.vy = -195; e.jumpTimer = 2.0 + Math.random() * 1.5; }
+      e.throwTimer -= dt;
+      if (e.throwTimer <= 0 && Math.abs(p.x - e.x) < 220) {
+        e.throwTimer = Math.max(0.95, 1.65 - game.loopCount * 0.2) + Math.random() * 0.7;
+        const dir = p.x < e.x ? -1 : 1;
+        game.hammers.push({ x: e.x + 4, y: e.y - 4, vx: dir * (78 + Math.random() * 28), vy: -220, rot: 0 });
+      }
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 1000); continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 11) {
+          p.vy = keys.jump ? -235 : -175; p.onGround = false;
+          flipEnemy(e, 1000); AudioSys.sfx.stomp();
+        } else hurtPlayer();
+      }
+      continue;
+    }
+
+    if (e.type === 'boss') {
+      if (e.hurtFlash > 0) e.hurtFlash -= dt;
+      e.facing = (p.x > e.x + 12) ? 1 : -1;
+      e.vy = Math.min(300, e.vy + 520 * dt); e.x += e.vx * dt;
+      if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+      if (e.x >= e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
+      e.y += e.vy * dt;
+      const fR = Math.floor((e.y + e.h) / TILE);
+      if (e.vy >= 0 && isSolidTile(getTile(Math.floor((e.x + 13) / TILE), fR))) { e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true; } else e.onGround = false;
+      e.jumpTimer -= dt; if (e.jumpTimer <= 0 && e.onGround) { e.vy = -185; e.jumpTimer = 1.8 + Math.random() * 1.4; }
+      e.fireTimer -= dt;
+      if (e.fireTimer <= 0 && Math.abs(p.x - e.x) < 280) {
+        e.fireTimer = Math.max(1.0, 2.1 - game.loopCount * 0.25) + Math.random() * 0.8; AudioSys.sfx.bowserFire();
+        const fDir = e.facing || -1;
+        const fx = fDir > 0 ? e.x + 22 : e.x - 10;
+        game.bossFlames.push({ x: fx, y: e.y + 8 + (Math.random() < 0.5 ? 0 : 8), w: 16, h: 8, vx: fDir * (110 + game.loopCount * 15), life: 3.4 });
+      }
+      if (e.throwsHammers) {
+        e.hammerTimer -= dt;
+        if (e.hammerTimer <= 0 && Math.abs(p.x - e.x) < 240) {
+          e.hammerTimer = 1.8 + Math.random() * 0.9;
+          const hDir = e.facing || -1;
+          game.hammers.push({ x: e.x + (hDir > 0 ? 18 : 2), y: e.y - 4, vx: hDir * (95 + Math.random() * 35), vy: -225, rot: 0 });
+        }
+      }
+      if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) { if (p.starTimer > 0) flipEnemy(e, 5000); else hurtPlayer(); }
+      continue;
+    }
+
+    // Red Hovering Paratroopa (vertical sine flight)
+    if (e.type === 'paratroopa' && e.color === 'red') {
+      e.y = e.baseY + Math.sin(game.tick * 2.3 + e.phase) * e.amp;
+      if (aabb(p, e)) {
+        if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+        if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
+          p.vy = keys.jump ? -235 : -175; p.onGround = false; p.stompCombo++;
+          addScore(400, e.x + 7, e.y); AudioSys.sfx.stomp();
+          e.type = 'koopa'; e.state = 'walk'; e.vx = (p.x < e.x ? 36 : -36); e.vy = 0;
+        } else hurtPlayer();
+      }
+      continue;
+    }
+
+    const isShellMob = e.type === 'koopa' || e.type === 'buzzy';
+    if (e.kickGrace > 0) e.kickGrace -= dt;
+    if (isShellMob && e.state === 'shell') {
+      e.shellTimer += dt;
+      if (e.shellTimer >= 6.5) {
+        const fullH = e.type === 'koopa' ? 20 : 14;
+        e.state = 'walk'; e.y -= (fullH - e.h); e.h = fullH;
+        e.vx = (p.x < e.x ? -36 : 36); e.shellTimer = 0;
+      }
+    }
+    e.vy = Math.min(340, e.vy + 640 * dt); e.x += e.vx * dt;
+    if (e.vx !== 0) {
+      const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
+      let hitWall = false, hitRow = -1;
+      for (let r = Math.floor((e.y + 2) / TILE); r <= Math.floor((e.y + e.h - 2) / TILE); r++) {
+        if (isSolidTile(getTile(edgeC, r))) { hitWall = true; hitRow = r; break; }
+      }
+      if (hitWall) {
+        e.x = e.vx > 0 ? edgeC * TILE - e.w : (edgeC + 1) * TILE;
+        e.vx = -e.vx;
+        if (isShellMob && e.state === 'slide') {
+          // Classic NES rule: kicked sliding shell activates ? blocks & smashes bricks sideways!
+          const hitCh = getTile(edgeC, hitRow);
+          if ('?MSC1BV'.includes(hitCh)) hitBlockFromBelow(edgeC, hitRow, true);
+          else AudioSys.sfx.bump();
+        }
+      }
+    }
+    e.y += e.vy * dt; e.onGround = false;
+    const fR = Math.floor((e.y + e.h) / TILE), cL = Math.floor((e.x + 2) / TILE), cR = Math.floor((e.x + e.w - 2) / TILE);
+    if (e.vy >= 0 && (isSolidTile(getTile(cL, fR)) || isSolidTile(getTile(cR, fR)) || getTile(cL, fR) === '=' || getTile(cR, fR) === '=')) {
+      e.y = fR * TILE - e.h; e.vy = 0; e.onGround = true;
+      if (e.type === 'paratroopa' && e.color === 'green') { e.vy = -205; e.onGround = false; }
+    }
+    if (e.type === 'koopa' && e.color === 'red' && e.state === 'walk' && e.onGround) {
+      const bCh = getTile(e.vx > 0 ? Math.floor((e.x + e.w + 2) / TILE) : Math.floor((e.x - 2) / TILE), Math.floor((e.y + e.h + 2) / TILE));
+      if (!isSolidTile(bCh) && bCh !== '=') e.vx = -e.vx;
+    }
+    if (e.y > VIEW_H + 36 || (e.type === 'spiny' && e.x < game.camX - 140)) { game.enemies.splice(i, 1); continue; }
+
+    if (isShellMob && e.state === 'slide') {
+      for (const other of game.enemies) {
+        if (other === e || other.dead || other.type === 'boss' || (other.type === 'plant' && other.phase === 'hidden')) continue;
+        if (aabb(e, other)) {
+          e.combo++; const pts = [200, 400, 800, 1000];
+          if (e.combo > pts.length) { game.lives++; AudioSys.sfx.oneUp(); flipEnemy(other, 0); game.popups.push({ x: other.x, y: other.y, text: '1-UP!', timer: 1.0, vy: -24, color: '#69F0AE' }); }
+          else flipEnemy(other, pts[e.combo - 1]);
+        }
+      }
+    }
+
+    if (aabb(p, e)) {
+      if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+      if (isShellMob && e.state === 'shell') {
+        if (e.kickGrace <= 0) { e.state = 'slide'; e.vx = (p.x + 6 < e.x + 7) ? 215 : -215; e.kickGrace = 0.16; e.combo = 0; AudioSys.sfx.kick(); addScore(400, e.x + 7, e.y); }
+        continue;
+      }
+      if (e.type === 'spiny') { hurtPlayer(); continue; }
+      if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + e.h * 0.58 + 4) {
+        p.vy = keys.jump ? -235 : -175; p.onGround = false; p.stompCombo++;
+        const ss = [100, 200, 400, 800, 1000];
+        if (p.stompCombo > ss.length) { game.lives++; AudioSys.sfx.oneUp(); game.popups.push({ x: e.x, y: e.y - 6, text: '1-UP!', timer: 1.0, vy: -24, color: '#69F0AE' }); }
+        else addScore(ss[p.stompCombo - 1], e.x + 7, e.y);
+        if (e.type === 'goomba') { e.dead = true; e.squishTimer = 0.45; e.vx = 0; AudioSys.sfx.stomp(); spawnParticles(e.x + 7, e.y + 10, '#D7CCC8', 5, 50); }
+        else if (e.type === 'paratroopa') { e.type = 'koopa'; e.state = 'walk'; e.vy = 0; AudioSys.sfx.stomp(); }
+        else if (isShellMob) {
+          const shellH = e.type === 'koopa' ? 13 : 10;
+          e.state = 'shell'; e.vx = 0; e.y += (e.h - shellH); e.h = shellH; e.shellTimer = 0; e.kickGrace = 0.18; AudioSys.sfx.stomp();
+        }
+      } else {
+        if (isShellMob && e.state === 'slide' && e.kickGrace > 0) continue;
+        hurtPlayer();
+      }
+    }
+  }
+
+  // Classic NES single-Lakitu respawn (never more than 1 Lakitu active at once!)
+  if (livingLakitus === 0 && game.lakituRespawnTimer > 0 && game.level) {
+    const stopCol = game.level.flagCol > 0 ? (game.level.flagCol - 18) * TILE : (game.level.width - 24) * TILE;
+    if (p.x < stopCol) {
+      game.lakituRespawnTimer -= dt;
+      if (game.lakituRespawnTimer <= 0) {
+        game.lakituRespawnTimer = 0;
+        game.enemies.push({
+          type: 'lakitu', x: game.camX + viewport.w + 18, y: 26, w: 16, h: 20, vx: -60, vy: 0,
+          throwTimer: 1.4, dead: false, flipped: false, active: true
+        });
+      }
+    } else {
+      game.lakituRespawnTimer = 0;
+    }
+  }
+
+  // Classic NES rule: walking ground enemies bounce off & reverse when colliding with each other!
+  const isWalker = (m) => !m.dead && m.active && (
+    m.type === 'goomba' || m.type === 'spiny' ||
+    ((m.type === 'koopa' || m.type === 'buzzy') && m.state === 'walk')
+  );
+  for (let i = 0; i < game.enemies.length; i++) {
+    const a = game.enemies[i];
+    if (!isWalker(a)) continue;
+    for (let j = i + 1; j < game.enemies.length; j++) {
+      const b = game.enemies[j];
+      if (!isWalker(b)) continue;
+      if (aabb(a, b)) {
+        if (a.x < b.x) { a.vx = -Math.abs(a.vx); b.vx = Math.abs(b.vx); a.x -= 0.6; b.x += 0.6; }
+        else { a.vx = Math.abs(a.vx); b.vx = -Math.abs(b.vx); a.x += 0.6; b.x -= 0.6; }
+      }
+    }
+  }
+}
+
+export function updateHazards(dt) {
+  const p = game.player, lvl = game.level;
+  for (const fb of lvl.fireBars) {
+    fb.angle += fb.speed * dt;
+    const cosA = Math.cos(fb.angle), sinA = Math.sin(fb.angle);
+    for (let k = 1; k <= fb.count; k++) {
+      if (aabbRect(p, fb.x + cosA * (k * 8.5) - 3.5, fb.y + sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
+      if (fb.doubleArm && aabbRect(p, fb.x - cosA * (k * 8.5) - 3.5, fb.y - sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
+    }
+  }
+  for (const pd of lvl.podoboos) {
+    if (pd.wait > 0) { pd.wait -= dt; if (pd.wait <= 0) { pd.y = pd.baseY; pd.vy = -315; } }
+    else { pd.vy += 470 * dt; pd.y += pd.vy * dt; if (pd.y >= pd.baseY && pd.vy > 0) { pd.y = pd.baseY; pd.wait = 1.1 + Math.random() * 0.9; } if (aabbRect(p, pd.x - 5, pd.y - 5, 10, 10)) hurtPlayer(); }
+  }
+  for (let i = game.bossFlames.length - 1; i >= 0; i--) {
+    const bf = game.bossFlames[i]; bf.x += bf.vx * dt; bf.life -= dt;
+    if (aabb(p, bf)) hurtPlayer();
+    if (bf.life <= 0) game.bossFlames.splice(i, 1);
+  }
+}
+
+export function checkGoals() {
+  const p = game.player, lvl = game.level;
+  if (lvl.checkpointCol > 0 && !game.checkpointReached && p.x + p.w >= lvl.checkpointCol * TILE && p.x <= lvl.checkpointCol * TILE + 16) {
+    game.checkpointReached = true; AudioSys.sfx.checkpoint(); addScore(500, lvl.checkpointCol * TILE + 8, p.y - 10, 'CHECKPOINT!'); spawnParticles(lvl.checkpointCol * TILE + 8, p.y, '#69F0AE', 12, 90);
+  }
+  if (lvl.flagCol > 0) {
+    const fx = lvl.flagCol * TILE + 6;
+    if (p.x + p.w >= fx && p.x <= fx + 8 && p.y + p.h >= 3 * TILE) {
+      if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      game.mode = 'flag_anim'; game.flagAnimPhase = 0; game.flagTimer = 0; p.x = fx - p.w + 4; p.vx = 0; p.vy = 0; p.facing = 1;
+      AudioSys.stopMusic(); AudioSys.sfx.flagpole();
+      const ratio = Math.max(0, Math.min(1, (11 * TILE - p.y) / (8 * TILE)));
+      const bonus = ratio > 0.85 ? 5000 : (ratio > 0.6 ? 2000 : (ratio > 0.35 ? 800 : 400));
+      if (ratio > 0.85) game.topFlagHit = true;
+      // Classic NES fireworks on timer last digit 1, 3, or 6!
+      const lastDigit = Math.ceil(game.timeLeft) % 10;
+      game.fireworksLeft = (lastDigit === 1 || lastDigit === 3 || lastDigit === 6) ? lastDigit : 2;
+      addScore(bonus, fx + 8, p.y, `+${bonus}`); return;
+    }
+  }
+  // Underground & Underwater Horizontal Exit Pipe -> Emerge into Authentic 1985 NES Outdoor Flagpole Yard (1-2, 2-2, 4-2, 7-2)!
+  if (lvl.exitGoalPipe && (p.onGround || activeTheme() === 'underwater')) {
+    const ex = lvl.exitGoalPipe;
+    const mouthX = ex.col * TILE;
+    const mouthTop = ex.topRow * TILE;
+    if (p.x + p.w >= mouthX - 3 && p.x <= mouthX + 6 && p.y + p.h <= (ex.topRow + 2) * TILE + 2 && p.y >= mouthTop - 10 && (keys.right || p.vx > 0)) {
+      if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+      game.mode = 'pipe_anim';
+      p.y = (ex.topRow + 2) * TILE - p.h;
+      p.vx = 40; p.vy = 0; p.facing = 1; p.onGround = true; p.ducking = false;
+      AudioSys.stopMusic();
+      AudioSys.sfx.pipe();
+      const yardTheme = lvl.exitYardTheme || (lvl.code === '7-2' ? 'night' : 'overworld');
+      game.pipeAnim = {
+        dir: 'right', timer: 0, duration: 0.62, hidePlayer: false,
+        onComplete: () => {
+          const yard = buildOutdoorFlagYard(yardTheme, lvl);
+          game.level = yard;
+          game.inBonusRoom = false;
+          game.bonusRoom = null;
+          game.enemies = []; game.items = []; game.fireballs = []; game.bossFlames = [];
+          game.bullets = []; game.hammers = []; game.vines = []; game.particles = []; game.bumps = [];
+          game.flagY = 3 * TILE + 6; game.flagAnimPhase = 0; game.flagTimer = 0;
+          const ep = yard.emergePipe;
+          const pipeTopY = ep.topRow * TILE;
+          p.x = ep.col * TILE + 10;
+          p.y = pipeTopY;
+          p.vx = 0; p.vy = 0; p.facing = 1; p.onGround = false;
+          game.camX = 0;
+          AudioSys.sfx.pipe();
+          AudioSys.startMusic(desiredTrack(yard.theme));
+          game.pipeAnim = {
+            dir: 'up', timer: 0, duration: p.h / 42, hidePlayer: false,
+            onComplete: () => {
+              p.y = pipeTopY - p.h;
+              p.onGround = true;
+              ensurePlayerNotStuck(p, game.level);
+              game.mode = 'playing';
+            }
+          };
+        }
+      };
+      return;
+    }
+  }
+  if (lvl.axePos && aabbRect(p, lvl.axePos.x - 2, lvl.axePos.y - 6, 18, 22)) {
+    if (p.ducking && p.power > 0) { p.y -= (24 - p.h); p.h = 24; p.ducking = false; }
+    game.mode = 'axe_anim'; game.axeTimer = 0; game.axeClearPlayed = false; game.axeGoalReached = false; game.rescueShown = false;
+    const axeCol = Math.floor(lvl.axePos.x / TILE);
+    game.bridgeCollapseCol = axeCol - 2;
+    let bStart = game.bridgeCollapseCol;
+    while (bStart > 0 && getTile(bStart - 1, 10) === 'T') bStart--;
+    game.bridgeStartCol = bStart;
+    p.vx = 0; p.vy = 0; game.bossFlames = []; game.hammers = [];
+    AudioSys.stopMusic(); AudioSys.sfx.bossCollapse(); game.shakeTimer = 0.45; lvl.axePos = null;
+  }
+}
+
+export function updateFlagAnimation(dt) {
+  const p = game.player;
+  const baseTopY = 11 * TILE;
+  const realGroundY = 12 * TILE;
+  const fx = game.level.flagCol * TILE + 6;
+
+  if (game.flagAnimPhase === 0) {
+    // Phase 0: Slide down flagpole in climb pose
+    p.vx = 0; p.vy = 0; p.onGround = false; p.facing = 1;
+    if (p.y + p.h < baseTopY) p.y = Math.min(baseTopY - p.h, p.y + 115 * dt);
+    if (game.flagY < baseTopY - 16) game.flagY = Math.min(baseTopY - 16, game.flagY + 125 * dt);
+    if (p.y + p.h >= baseTopY && game.flagY >= baseTopY - 16) {
+      game.flagAnimPhase = 1;
+      game.flagTimer = 0.16;
+      p.x = fx + 4;
+      p.facing = -1;
+    }
+  } else if (game.flagAnimPhase === 1) {
+    // Phase 1: Brief NES flip on opposite side of pole, then hop down onto ground
+    game.flagTimer -= dt;
+    if (game.flagTimer <= 0) {
+      game.flagAnimPhase = 2;
+      p.facing = 1;
+      p.vx = 58;
+      p.vy = -85;
+      p.onGround = false;
+      AudioSys.sfx.clear();
+    }
+  } else if (game.flagAnimPhase === 2) {
+    // Phase 2: Land on real cobblestone ground (12*TILE) & walk with full run animation to castle!
+    if (!p.onGround) {
+      p.vy = Math.min(340, p.vy + 650 * dt);
+      p.y += p.vy * dt;
+      if (p.y + p.h >= realGroundY) {
+        p.y = realGroundY - p.h;
+        p.vy = 0;
+        p.onGround = true;
+        p.vx = 68;
+      }
+    } else {
+      p.vx = 68;
+      p.animTimer += dt * 11;
+    }
+    p.x += p.vx * dt;
+    const maxCam = Math.max(0, game.level.width * TILE - viewport.w);
+    const targetCam = Math.max(0, Math.min(maxCam, p.x - viewport.w * 0.36));
+    game.camX += (targetCam - game.camX) * Math.min(1, dt * 6);
+
+    const doorX = (game.level.flagCol + 5) * TILE + 8;
+    if (p.x >= doorX && p.onGround) {
+      game.flagAnimPhase = 3;
+      game.timeTallyTimer = 0;
+      game.timeTallyTotal = 0;
+    }
+  } else if (game.flagAnimPhase === 3) {
+    // Phase 3: Classic NES Audible Timer-to-Score Tick-Down inside castle!
+    if (game.timeLeft > 0) {
+      const take = Math.min(game.timeLeft, Math.max(1, Math.ceil(420 * dt)));
+      game.timeLeft = Math.max(0, game.timeLeft - take);
+      const pts = Math.round(take) * 10;
+      game.timeTallyTotal += pts;
+      addScore(pts);
+      game.timeTallyTimer -= dt;
+      if (game.timeTallyTimer <= 0) {
+        AudioSys.sfx.tick();
+        game.timeTallyTimer = 0.048;
+      }
+    } else {
+      const doorX = (game.level.flagCol + 5) * TILE + 8;
+      if (game.timeTallyTotal > 0) {
+        game.popups.push({ x: doorX, y: 7 * TILE, text: `TIME +${game.timeTallyTotal}`, timer: 1.0, vy: -22, color: '#FFD54F' });
+      }
+      game.flagAnimPhase = 4;
+      game.flagTimer = 0.28;
+    }
+  } else {
+    // Phase 4: Classic NES Fireworks!
+    game.flagTimer -= dt;
+    if (game.flagTimer <= 0) {
+      if (game.fireworksLeft > 0) {
+        game.fireworksLeft--;
+        game.flagTimer = 0.34;
+        const bx = (game.level.flagCol + 3 + Math.random() * 5) * TILE;
+        const by = (2.5 + Math.random() * 3) * TILE;
+        AudioSys.sfx.firework();
+        spawnParticles(bx, by, ['#FFD54F', '#FF5252', '#38BDF8', '#4ADE80'][game.fireworksLeft % 4], 14, 105);
+        addScore(500, bx, by, '+500');
+      } else {
+        finishLevelSuccess();
+      }
+    }
+  }
+}
+
+export function updateAxeAnimation(dt) {
+  game.axeTimer += dt;
+  if (game.bridgeCollapseCol >= game.bridgeStartCol && game.axeTimer >= 0.06) {
+    game.axeTimer = 0; setTile(game.bridgeCollapseCol, 10, '.');
+    spawnParticles(game.bridgeCollapseCol * TILE + 8, 10 * TILE + 6, '#FFAB40', 5, 65); AudioSys.sfx.bump();
+    game.bridgeCollapseCol--;
+  }
+  const boss = game.enemies.find((e) => e.type === 'boss');
+  if (boss && !boss.dead) {
+    const bossCol = Math.floor((boss.x + boss.w / 2) / TILE);
+    if (bossCol > game.bridgeCollapseCol || game.bridgeCollapseCol < game.bridgeStartCol) {
+      boss.vy += 520 * dt; boss.y += boss.vy * dt;
+      if (boss.y > 13 * TILE) {
+        boss.dead = true; boss.flipped = true;
+        addScore(5000, boss.x + 12, 10 * TILE, '+5000');
+        spawnParticles(boss.x + 12, 12.5 * TILE, '#FF7043', 18, 130);
+        if (!game.axeClearPlayed) { game.axeClearPlayed = true; AudioSys.sfx.castleClear(); }
+      }
+    }
+  }
+  if (game.bridgeCollapseCol < game.bridgeStartCol) {
+    if (!game.axeClearPlayed && (!boss || boss.dead)) {
+      game.axeClearPlayed = true;
+      AudioSys.sfx.castleClear();
+    }
+    const p = game.player, goalX = (game.level.width - 13) * TILE;
+    if (p.x < goalX) {
+      p.facing = 1;
+      p.vx = 62;
+      p.x += p.vx * dt;
+      p.vy = Math.min(300, p.vy + 650 * dt); p.y += p.vy * dt;
+      const fR = Math.floor((p.y + p.h) / TILE);
+      if (isSolidTile(getTile(Math.floor((p.x + 6) / TILE), fR))) {
+        p.y = fR * TILE - p.h; p.vy = 0; p.onGround = true; p.animTimer += dt * 10;
+      } else {
+        p.onGround = false;
+      }
+      const maxCam = Math.max(0, game.level.width * TILE - viewport.w);
+      const targetCam = Math.max(0, Math.min(maxCam, p.x - viewport.w * 0.36));
+      game.camX += (targetCam - game.camX) * Math.min(1, dt * 6);
+    } else {
+      p.vx = 0; p.animTimer = 0;
+      if (!game.axeGoalReached) {
+        game.axeGoalReached = true;
+        game.rescueShown = true;
+        game.axeTimer = 0;
+        if (game.level.rescueNpc === 'princess') AudioSys.startMusic('ending', true);
+      }
+      const waitDur = game.level.rescueNpc === 'princess' ? 4.0 : (game.level.rescueNpc ? 2.5 : 0.9);
+      if (game.axeTimer >= waitDur) {
+        addScore(Math.floor(game.timeLeft) * 15);
+        finishLevelSuccess();
+      }
+    }
+  }
+}
+
+export function finishLevelSuccess() {
+  const id = game.level.id, ls = game.score - game.levelStartScore;
+  let stars = 1;
+  if (game.levelCoins >= 14 || ls >= 3800) stars = 2;
+  if (game.levelCoins >= 24 || game.topFlagHit || (!game.lostLifeInLevel && ls >= 6000)) stars = 3;
+  if (!game.debugLevel) {
+    const starsMap = getCampaignStarsMap();
+    const bestMap = getCampaignBestMap();
+    if (stars > (starsMap[id] || 0)) starsMap[id] = stars;
+    if (ls > (bestMap[id] || 0)) bestMap[id] = ls;
+    if (id + 1 <= WORLD_META.length) setCampaignUnlocked(id + 1);
+    if (id === WORLD_META.length) save.worldsCleared++;
+    if (game.score > save.bestScore) save.bestScore = game.score;
+    flushSave();
+  }
+  uiHooks.showResultScreen(true, stars);
+}

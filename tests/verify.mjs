@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/**
+ * Automated zero-dependency Node.js verification suite for Super Mario PWA.
+ * Run with: node tests/verify.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Lightweight in-memory localStorage mock for headless storage tests
+const memStore = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+  setItem: (k, v) => memStore.set(k, String(v)),
+  removeItem: (k) => memStore.delete(k),
+};
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+import { APP_VERSION, QUICKSAVE_KEY, TILE, VIEW_H, isSolidTile } from '../src/config.js';
+import { game, save, activeArea } from '../src/state.js';
+import { keys } from '../src/input.js';
+import { buildClassicLevel } from '../src/levels/classic.js';
+import { buildRemixLevel } from '../src/levels/remix.js';
+import { startLevel, startDebugLevel, update } from '../src/simulation.js';
+import { saveQuickState, loadQuickState } from '../src/storage.js';
+import '../src/renderer.js';
+import '../src/ui.js';
+
+function assert(cond, msg) {
+  if (!cond) throw new Error('ASSERTION FAILED: ' + msg);
+}
+
+// 1. Version markers & sw.js offline precache completeness
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+assert(sw.includes(`'mario-pwa-${APP_VERSION}'`), `sw.js CACHE_NAME must match ${APP_VERSION}`);
+assert(html.includes(`id="title-version">${APP_VERSION}<`), `#title-version must match ${APP_VERSION}`);
+assert(new RegExp(`id="settings-version"[^>]*>${APP_VERSION}<`).test(html), `#settings-version must match ${APP_VERSION}`);
+
+const walkJs = (dir, rel = '') => {
+  const out = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const r = rel ? `${rel}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) out.push(...walkJs(path.join(dir, ent.name), r));
+    else if (ent.name.endsWith('.js')) out.push(`./src/${r}`);
+  }
+  return out;
+};
+const allSrcModules = walkJs(path.join(ROOT, 'src'));
+assert(sw.includes("'./styles.css'"), 'sw.js must pre-cache ./styles.css');
+for (const mod of allSrcModules) {
+  assert(sw.includes(`'${mod}'`), `sw.js must pre-cache ${mod} for 100% offline PWA play`);
+}
+console.log(`✓ Version (${APP_VERSION}) & sw.js precache verified (${allSrcModules.length} JS modules + styles.css)`);
+
+// 2. Renderer zero per-frame gradient allocation check
+const rendererSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer.js'), 'utf8');
+const renderHot = rendererSrc.slice(rendererSrc.indexOf('export function render()'));
+assert(!/createLinearGradient|createRadialGradient/.test(renderHot), 'renderer.js must not allocate gradients inside render()/drawScenery()');
+console.log('✓ Zero per-frame Canvas gradient allocations verified in src/renderer.js');
+
+// 3. Build all 64 stages (32 Classic + 32 Remix B) & verify shared entity schemas
+let remixBlasters = 0;
+for (let i = 0; i < 32; i++) {
+  const c = buildClassicLevel(i);
+  const r = buildRemixLevel(i, 1985);
+  assert(c && c.grid && c.grid.length === 14, `Classic stage ${i} invalid`);
+  assert(r && r.grid && r.grid.length === 14, `Remix stage ${i} invalid`);
+  for (const bl of r.blasters) {
+    assert(typeof bl.c === 'number' && typeof bl.r === 'number', `Remix ${r.code} blaster missing {c,r}`);
+    remixBlasters++;
+  }
+}
+console.log(`✓ Built all 64 stages (32 Classic + 32 Remix B; ${remixBlasters} Remix Bill Blasters verified)`);
+
+// 4. Verify all 128 checkpoint restores (Classic + Remix B × Small & Super)
+function checkNoOverlap(p, area) {
+  const c0 = Math.floor(p.x / TILE), c1 = Math.floor((p.x + p.w - 0.01) / TILE);
+  const r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 0.01) / TILE);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const ch = (r >= 0 && r < area.height && c >= 0 && c < area.width) ? area.grid[r][c] : '.';
+      if (isSolidTile(ch) || ch === 'L') return { ok: false, ch, c, r };
+    }
+  }
+  if (p.x < 2 || p.x + p.w > area.width * TILE - 2 || p.y < 2 || p.y + p.h > 13 * TILE + 2) {
+    return { ok: false, ch: 'OOB', x: p.x, y: p.y, h: p.h };
+  }
+  return { ok: true };
+}
+
+let cpChecked = 0;
+for (const camp of ['classic', 'remix']) {
+  save.campaign = camp;
+  for (let w = 0; w < 32; w++) {
+    for (const pow of [0, 1]) {
+      startLevel(w, true, pow);
+      const res = checkNoOverlap(game.player, activeArea());
+      assert(res.ok, `Checkpoint stuck on ${camp} idx=${w} pow=${pow}: ${JSON.stringify(res)}`);
+      cpChecked++;
+    }
+  }
+}
+save.campaign = 'classic';
+console.log(`✓ Verified ${cpChecked} checkpoint spawns: 0 stuck`);
+
+// 5. Torture Quick Load anti-stuck rescue suite (12 scenarios × 30 physics frames each)
+const torture = [
+  { name: '1-1 ground', w: 0, p: 1, mut: (p) => { p.x = 12 * 16 + 2; p.y = 12 * 16 + 2; } },
+  { name: '1-1 pipe', w: 0, p: 1, mut: (p) => { p.x = 28 * 16 + 4; p.y = 11 * 16; } },
+  { name: '1-2 underground wall', w: 1, p: 1, mut: (p) => { p.x = 30 * 16; p.y = 12 * 16 + 2; }, check: (p) => assert(p.y >= 3 * 16, 'Escaped underground ceiling') },
+  { name: '1-4 lava pit', w: 3, p: 1, mut: (p, l) => { for (let c = 10; c < l.width - 20; c++) if (l.grid[13][c] === 'L' && l.grid[12][c] === '.') { p.x = c * 16 + 2; p.y = 12 * 16 + 12; break; } } },
+  { name: '8-4 lava pit', w: 31, p: 2, mut: (p, l) => { for (let c = 15; c < l.width - 25; c++) if (l.grid[13][c] === 'L' && l.grid[12][c] === '.') { p.x = c * 16 + 2; p.y = 13 * 16 + 4; break; } } },
+  { name: '6-3 snow canopy clip', w: 22, p: 1, mut: (p, l) => { for (let c = 15; c < l.width - 20; c++) for (let r = 5; r <= 11; r++) if (l.grid[r][c] === '=') { p.x = c * 16 + 2; p.y = r * 16 - p.h + 9; return; } } },
+  { name: '2-2 coral pillar', w: 5, p: 1, mut: (p, l) => { for (let c = 15; c < l.width - 20; c++) for (let r = 6; r <= 11; r++) if (isSolidTile(l.grid[r][c])) { p.x = c * 16 + 2; p.y = r * 16; return; } } },
+  { name: 'OOB & NaN', w: 0, p: 1, mut: (p) => { p.x = NaN; p.y = 260; p.h = 14; p.ducking = false; } },
+];
+for (const tc of torture) {
+  startLevel(tc.w, false, tc.p);
+  game.mode = 'playing';
+  saveQuickState();
+  const snap = JSON.parse(localStorage.getItem(QUICKSAVE_KEY));
+  tc.mut(snap.player, game.level);
+  localStorage.setItem(QUICKSAVE_KEY, JSON.stringify(snap));
+  assert(loadQuickState(), `loadQuickState failed: ${tc.name}`);
+  const res = checkNoOverlap(game.player, activeArea());
+  assert(res.ok, `Still stuck [${tc.name}]: ${JSON.stringify(res)}`);
+  assert(game.player.invulnTimer >= 2.7, `Missing spawn immortality [${tc.name}]`);
+  if (tc.check) tc.check(game.player);
+  for (let f = 0; f < 30; f++) update(1 / 60);
+  assert(game.mode === 'playing', `Died within 0.5s [${tc.name}]`);
+}
+console.log(`✓ Verified ${torture.length} Quick Load anti-stuck rescue torture cases`);
+
+// 6. Verify Vine Climbing Quick Save/Load fix (Bug #1) + Cloud Heaven Riding Cloud Lift
+startDebugLevel('cloud_vine', true);
+game.mode = 'playing';
+game.player.x = 15 * 16 + 2;
+game.player.y = 6 * 16;
+keys.jump = true;
+update(1 / 60);
+keys.jump = false;
+assert(game.player.climbingVine && game.player.climbingVine.col === 15, 'Should grab starter vine at col 15');
+saveQuickState();
+loadQuickState();
+assert(game.player.climbingVine && game.player.climbingVine.col === 15, 'Quick Load must restore main-world climbingVine!');
+
+// Climb into Cloud Heaven & ride Cloud Lift
+keys.jump = true;
+for (let f = 0; f < 180 && !game.inBonusRoom; f++) update(1 / 60);
+keys.jump = false;
+assert(game.inBonusRoom && game.bonusRoom.isCloudHeaven, 'Should enter Cloud Heaven via vine');
+const pl = game.bonusRoom.platforms[0];
+assert(pl && pl.kind === 'cloud_ride' && !pl.triggered, 'Cloud Lift should wait idle');
+game.player.x = pl.x + 12;
+game.player.y = pl.y - game.player.h - 2;
+game.player.vy = 20;
+const startPlX = pl.x;
+for (let f = 0; f < 100; f++) update(1 / 60);
+assert(pl.triggered && pl.x > startPlX + 60, 'Cloud Lift should glide rightward carrying Mario');
+
+// Also test Quick Save/Load while grabbing Cloud Heaven entry vine
+game.player.x = 3 * 16 + 2;
+game.player.y = 8 * 16;
+keys.jump = true;
+update(1 / 60);
+keys.jump = false;
+assert(game.player.climbingVine && game.player.climbingVine.col === 3, 'Should grab Cloud Heaven entry vine');
+saveQuickState();
+loadQuickState();
+assert(
+  game.player.climbingVine && game.player.climbingVine.col === 3 && Number.isFinite(game.player.climbingVine.baseY),
+  'Quick Load must restore Cloud Heaven entryVine with valid topY/baseY!'
+);
+console.log('✓ Verified main-world & Cloud Heaven vine Quick Save/Load + Riding Cloud Lift');
+
+// 7. Verify Remix B 4-2 vine + Sky Warp Zone & Castle Maze Loopbacks (4-4, 7-4, 8-4)
+const r42 = buildRemixLevel(13, 1985);
+assert(r42.grid[8][66] === 'V' && r42.grid[1][66] === '.' && r42.vineWarpZone.pipes.length === 3, 'Remix B 4-2 vine broken');
+for (const wIdx of [15, 27, 31]) {
+  startLevel(wIdx, false, 1);
+  game.mode = 'playing';
+  for (const ms of game.level.mazeSections) {
+    game.player.x = ms.checkCol * 16 + 2;
+    game.player.y = (ms.correctMaxY <= 8 * 16) ? (12 * 16 - game.player.h) : (7 * 16 - game.player.h);
+    update(1 / 60);
+    assert(checkNoOverlap(game.player, activeArea()).ok, `Castle maze loopback clipped on worldIdx=${wIdx}`);
+  }
+}
+console.log('✓ Verified Remix B 4-2 vine + 4-4/7-4/8-4 castle maze loopbacks');
+
+console.log('\nALL v42 MODULAR ARCHITECTURE & ENGINE TESTS PASSED!');

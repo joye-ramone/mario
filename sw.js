@@ -1,12 +1,26 @@
-const CACHE_NAME = 'mario-pwa-v41';
+const CACHE_NAME = 'mario-pwa-v42';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
   './rules.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
+  './src/config.js',
+  './src/state.js',
+  './src/audio.js',
+  './src/sprites.js',
+  './src/levels/builder.js',
+  './src/levels/classic.js',
+  './src/levels/remix.js',
+  './src/input.js',
+  './src/simulation.js',
+  './src/storage.js',
+  './src/renderer.js',
+  './src/ui.js',
+  './src/main.js',
 ];
 
 self.addEventListener('install', (event) => {
