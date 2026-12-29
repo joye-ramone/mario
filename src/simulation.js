@@ -1364,53 +1364,55 @@ export function updatePlayer(dt) {
   p.yoshiMountGrace = Math.max(0, (p.yoshiMountGrace || 0) - dt);
   if (p.onGround) p.yoshiFlutter = 0;
 
-  if (p.ridingYoshi && inputTimers.fireBuffer > 0 && p.yoshiTongueCooldown <= 0) {
-    inputTimers.fireBuffer = 0;
-    p.yoshiTongueTimer = 0.22;
-    p.yoshiTongueCooldown = 0.32;
-    if (p.yoshiMouthFire) {
-      // Classic SMW Red Koopa Fire Breath: 3-way blazing flame volley!
-      p.yoshiMouthFire = false;
-      AudioSys.sfx.bowserFire();
-      const fx = p.facing > 0 ? p.x + p.w + 4 : p.x - 10;
-      const fy = p.y + p.h - 14;
-      for (const vyOff of [-45, 0, 45]) {
-        game.fireballs.push({ x: fx, y: fy, w: 7, h: 7, vx: p.facing * 235, vy: vyOff, life: 1.8, ice: false });
-      }
-      spawnParticles(fx, fy, '#FF7043', 8, 85);
-      game.popups.push({ x: p.x + 8, y: p.y - 10, text: 'FIRE BREATH!', timer: 0.9, vy: -20, color: '#FFAB40' });
-    } else {
-      // Classic SMW Yoshi Tongue Attack: snatch & gulp enemies or items straight ahead!
-      AudioSys.sfx.yoshiTongue();
-      const reach = 38;
-      const tx = p.facing > 0 ? p.x + p.w : p.x - reach;
-      const ty = p.y + p.h - 16, tw = reach, th = 14;
-      let ate = false;
-      if (!game.inBonusRoom) {
-        for (const e of game.enemies) {
-          if (e.dead || e.type === 'boss' || e.type === 'thwomp' || e.type === 'boo' || e.type === 'angry_sun' || (e.type === 'plant' && e.phase === 'hidden')) continue;
-          if (aabbRect(e, tx, ty, tw, th)) {
-            ate = true;
-            e.dead = true; e.flipped = false;
-            if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
-            AudioSys.sfx.yoshiGulp();
-            spawnParticles(e.x + 7, e.y + 7, '#4ADE80', 8, 70);
-            if ((e.type === 'koopa' || e.type === 'paratroopa') && e.color === 'red') {
-              p.yoshiMouthFire = true;
-              addScore(400, e.x + 7, e.y, 'FIRE MOUTH!');
-            } else {
-              addScore(200, e.x + 7, e.y, 'GULP!');
+  if (p.ridingYoshi) {
+    if (inputTimers.fireBuffer > 0 && p.yoshiTongueCooldown <= 0) {
+      inputTimers.fireBuffer = 0;
+      p.yoshiTongueTimer = 0.22;
+      p.yoshiTongueCooldown = 0.32;
+      if (p.yoshiMouthFire) {
+        // Classic SMW Red Koopa Fire Breath: 3-way blazing flame volley!
+        p.yoshiMouthFire = false;
+        AudioSys.sfx.bowserFire();
+        const fx = p.facing > 0 ? p.x + p.w + 4 : p.x - 10;
+        const fy = p.y + p.h - 14;
+        for (const vyOff of [-45, 0, 45]) {
+          game.fireballs.push({ x: fx, y: fy, w: 7, h: 7, vx: p.facing * 235, vy: vyOff, life: 1.8, ice: false });
+        }
+        spawnParticles(fx, fy, '#FF7043', 8, 85);
+        game.popups.push({ x: p.x + 8, y: p.y - 10, text: 'FIRE BREATH!', timer: 0.9, vy: -20, color: '#FFAB40' });
+      } else {
+        // Classic SMW Yoshi Tongue Attack: snatch & gulp enemies or items straight ahead!
+        AudioSys.sfx.yoshiTongue();
+        const reach = 38;
+        const tx = p.facing > 0 ? p.x + p.w : p.x - reach;
+        const ty = p.y + p.h - 16, tw = reach, th = 14;
+        let ate = false;
+        if (!game.inBonusRoom) {
+          for (const e of game.enemies) {
+            if (e.dead || e.type === 'boss' || e.type === 'thwomp' || e.type === 'boo' || e.type === 'angry_sun' || (e.type === 'plant' && e.phase === 'hidden')) continue;
+            if (aabbRect(e, tx, ty, tw, th)) {
+              ate = true;
+              e.dead = true; e.flipped = false;
+              if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
+              AudioSys.sfx.yoshiGulp();
+              spawnParticles(e.x + 7, e.y + 7, '#4ADE80', 8, 70);
+              if ((e.type === 'koopa' || e.type === 'paratroopa') && e.color === 'red') {
+                p.yoshiMouthFire = true;
+                addScore(400, e.x + 7, e.y, 'FIRE MOUTH!');
+              } else {
+                addScore(200, e.x + 7, e.y, 'GULP!');
+              }
+              break;
             }
-            break;
           }
         }
-      }
-      if (!ate) {
-        for (const it of game.items) {
-          if (!it.emerging && it.type !== 'pswitch' && aabbRect(it, tx, ty, tw, th)) {
-            it.x = p.x + 2; it.y = p.y + 2;
-            AudioSys.sfx.yoshiGulp();
-            break;
+        if (!ate) {
+          for (const it of game.items) {
+            if (!it.emerging && it.type !== 'pswitch' && aabbRect(it, tx, ty, tw, th)) {
+              it.x = p.x + 2; it.y = p.y + 2;
+              AudioSys.sfx.yoshiGulp();
+              break;
+            }
           }
         }
       }

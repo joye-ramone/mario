@@ -2988,16 +2988,21 @@ const RUN_CYCLE = ['run1', 'run2', 'run3', 'run4'];
 
 function drawMario(p, camX) {
   if (p.invulnTimer > 0 && Math.floor(game.tick * 22) % 2 === 0) return;
+  const faceL = p.facing < 0;
+  const yStep = p.ridingYoshi
+    ? ((!p.onGround && (p.yoshiFlutter || 0) > 0)
+      ? (Math.floor(game.tick * 22) % 2)
+      : (Math.abs(p.vx) > 8 ? (Math.floor(p.animTimer) % 2) : 0))
+    : 0;
   const x = Math.floor(p.x - camX) - 2;
-  const saddleLift = p.ridingYoshi ? 7 : 0;
+  const marioX = p.ridingYoshi ? (x + (faceL ? 2 : -2)) : x;
+  const saddleLift = p.ridingYoshi ? (7 - yStep) : 0;
   const y = Math.floor(p.y) - saddleLift;
   const big = p.power > 0, fire = p.power === 2, raccoon = p.power === 3, ice = p.power === 4, hammer = p.power === 5, frog = p.power === 6;
 
   if (p.ridingYoshi) {
     const yx = x - 2, yy = Math.floor(p.y + p.h) - 19;
-    const faceL = p.facing < 0;
     const tongueOut = (p.yoshiTongueTimer || 0) > 0;
-    const yStep = Math.abs(p.vx) > 8 ? (Math.floor(p.animTimer) % 2) : 0;
     const palYo = p.yoshiMouthFire
       ? { K: '#000000', G: '#22C55E', W: '#FEF08A', R: '#EF4444', O: '#F97316' }
       : { K: '#000000', G: '#22C55E', W: '#FFFFFF', R: '#EF4444', O: '#F97316' };
@@ -3026,11 +3031,11 @@ function drawMario(p, camX) {
     pal = MARIO_PAL_STARS[idx];
   }
 
-  const spinFlip = (p.spinning || (p.groundPound && p.gpHang > 0)) && (Math.floor(game.tick * 30) % 2 === 1);
-  const tailSpinFlip = raccoon && p.tailTimer > 0 && (Math.floor(p.tailTimer * 28) % 2 === 1);
+  const spinFlip = !p.ridingYoshi && (p.spinning || (p.groundPound && p.gpHang > 0)) && (Math.floor(game.tick * 30) % 2 === 1);
+  const tailSpinFlip = !p.ridingYoshi && raccoon && p.tailTimer > 0 && (Math.floor(p.tailTimer * 28) % 2 === 1);
   const flipX = p.climbingVine
     ? (Math.floor(p.animTimer) % 2 === 1)
-    : (p.wallSlideDir ? (p.wallSlideDir > 0) : (((p.facing < 0) !== tailSpinFlip) !== spinFlip));
+    : ((!p.ridingYoshi && p.wallSlideDir) ? (p.wallSlideDir > 0) : (((p.facing < 0) !== tailSpinFlip) !== spinFlip));
   const step = Math.floor(p.animTimer) % 4;
   const underwater = activeTheme() === 'underwater' || activeTheme() === 'shipwreck';
 
@@ -3047,16 +3052,22 @@ function drawMario(p, camX) {
   if (showSmall) {
     let frame = 'idle';
     if (game.mode === 'dying') frame = 'die';
+    else if (p.ridingYoshi) frame = 'idle'; // Seated on Yoshi's saddle — Yoshi's legs animate below!
     else if (onClimb) frame = 'climb';
     else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
     else if (p.skidding) frame = 'skid';
     else if (Math.abs(p.vx) > 8) frame = RUN_CYCLE[step];
     const rows = MARIO_SMALL[frame];
     const sy = y + p.h - rows.length;
-    dm(`ms_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
+    dm(`ms_${palKey}_${frame}`, rows, pal, marioX, sy, flipX, false);
   } else {
     let frame = 'idle';
-    if (onClimb) frame = 'climb';
+    if (p.ridingYoshi) {
+      // Seated cleanly on Yoshi's saddle: duck when ducking, point forward during tongue attack, otherwise seated idle!
+      if (p.ducking) frame = 'duck';
+      else if ((p.yoshiTongueTimer || 0) > 0) frame = 'fire';
+      else frame = 'idle';
+    } else if (onClimb) frame = 'climb';
     else if (p.ducking) frame = 'duck';
     else if ((fire || ice) && p.fireCooldown > 0.14 && p.onGround) frame = 'fire';
     else if (!p.onGround) frame = underwater ? swimFrame() : 'jump';
@@ -3071,7 +3082,7 @@ function drawMario(p, camX) {
       const tailWag = (p.flutterTimer > 0 || p.flyTimer > 0)
         ? (Math.floor(game.tick * 24) % 2 === 0 ? -2 : 2)
         : (Math.abs(p.vx) > 10 ? (step % 2 === 0 ? -1 : 1) : 0);
-      const baseTx = dir > 0 ? (x - 4) : (x + 14);
+      const baseTx = dir > 0 ? (marioX - 4) : (marioX + 14);
       const baseTy = sy + (p.ducking ? 12 : 15) + tailWag;
       ctx.fillStyle = '#000000';
       ctx.fillRect(baseTx - 1, baseTy - 1, 8, 6);
@@ -3084,14 +3095,14 @@ function drawMario(p, camX) {
       ctx.fillRect(dir > 0 ? baseTx : baseTx + 5, baseTy + 1, 1, 2);
     }
 
-    dm(`mb_${palKey}_${frame}`, rows, pal, x, sy, flipX, false);
+    dm(`mb_${palKey}_${frame}`, rows, pal, marioX, sy, flipX, false);
 
     // Raccoon Mario pointed ears on cap + dynamic sweeping tail-whip arc
     if (raccoon) {
       const bounceY = (frame === 'run2' || frame === 'run4') ? 1 : 0;
       const earY = sy + bounceY - 2;
-      const earX1 = flipX ? x + 5 : x + 4;
-      const earX2 = flipX ? x + 9 : x + 8;
+      const earX1 = flipX ? marioX + 5 : marioX + 4;
+      const earX2 = flipX ? marioX + 9 : marioX + 8;
       for (const ex of [earX1, earX2]) {
         ctx.fillStyle = '#000000';
         ctx.fillRect(ex, earY, 3, 3);

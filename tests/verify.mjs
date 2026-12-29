@@ -642,6 +642,19 @@ console.log('✓ Verified World 9 biomes (Desert, Ghost, Airship, Volcano), 6 ne
   inputTimers.fireBuffer = 0.1;
   update(1 / 60);
   assert(game.fireballs.length >= 3 && !game.player.yoshiMouthFire, 'Yoshi Fire Breath must spit 3-way fireballs');
+  // Rapid Fire presses during Yoshi tongue cooldown must NEVER fall through to Mario's own Fire/Ice/Hammer/Tail power!
+  for (const pow of [2, 3, 4, 5]) {
+    game.player.power = pow;
+    game.player.yoshiTongueCooldown = 0.25;
+    game.player.fireCooldown = 0;
+    game.player.tailCooldown = 0;
+    game.player.tailTimer = 0;
+    game.fireballs = [];
+    inputTimers.fireBuffer = 0.1;
+    update(1 / 60);
+    assert(game.fireballs.length === 0 && game.player.tailTimer === 0, `Rapid Fire on Yoshi during cooldown must not trigger Mario power=${pow}`);
+  }
+  game.player.power = 1;
   // Quick Save & Load preserves mounted Yoshi
   saveQuickState();
   game.player.ridingYoshi = false;
