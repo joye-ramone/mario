@@ -10,6 +10,7 @@ import {
 import { AudioSys } from './audio.js';
 
 export const TOAD_HOUSE_POOL = [
+  { id: 'tanooki_suit', icon: '🦝', label: 'Tanooki Suit' },
   { id: 'leaf', icon: '🍃', label: 'Super Leaf' },
   { id: 'ice', icon: '❄️', label: 'Ice Flower' },
   { id: 'hammer_suit', icon: '🔨', label: 'Hammer Suit' },

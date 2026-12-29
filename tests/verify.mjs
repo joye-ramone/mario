@@ -28,7 +28,7 @@ import { startNewRun, startLevel, startDebugLevel, update, hitBlockFromBelow, hu
 import { saveQuickState, loadQuickState } from '../src/storage.js';
 import {
   MARIO_SMALL, MARIO_BIG, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT,
-  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT, SPR_TANOOKI_SUIT,
   SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
@@ -54,7 +54,7 @@ for (const pose of ['idle', 'run1', 'run2', 'run3', 'run4', 'jump', 'skid', 'duc
   for (const r of MARIO_BIG[pose]) assert(r.length === 16 && /^[.RBDSHYWK]+$/.test(r), `MARIO_BIG.${pose} bad row: ${r}`);
 }
 for (const [name, spr] of Object.entries({
-  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_LEAF, SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT, SPR_TANOOKI_SUIT,
   SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
@@ -765,8 +765,33 @@ console.log('✓ Verified Chunk 2: 3 Star Coins (1-UP & bitmask) + Secret Red Fl
   for (let f = 0; f < 10; f++) update(1 / 60);
   keys.right = false;
   assert(game.player.vx > 105, `Frog Suit must swim fast underwater (got vx=${game.player.vx})`);
+
+  // 16f. SMB3 Tanooki Suit (power=7): Tail Whip + Down+Fire Invincible Stone Statue + falling Spiny crush!
+  startNewRun(0);
+  game.mode = 'playing';
+  game.yoshis = []; game.player.ridingYoshi = false;
+  game.items.push({ type: 'tanooki_suit', x: game.player.x, y: game.player.y, w: 14, h: 14, vx: 0, vy: 0, emerging: false, inBonus: false });
+  update(1 / 60);
+  assert(game.player.power === 7, 'Collecting Tanooki Suit must set power=7');
+  // Down + Fire transforms into invincible Jizo Stone Statue!
+  keys.down = true;
+  inputTimers.fireBuffer = 0.1;
+  update(1 / 60);
+  assert(game.player.statueTimer > 3.5, 'Down + Fire as Tanooki Mario must activate Stone Statue');
+  game.player.invulnTimer = 0;
+  hurtPlayer();
+  assert(game.player.power === 7 && game.player.statueTimer > 0, 'Stone Statue must be completely invincible to hurtPlayer()');
+  // Falling Stone Statue crushes Spiny underneath!
+  const stSpiny = { type: 'spiny', x: game.player.x, y: 12 * TILE - 14, w: 14, h: 14, vx: 0, vy: 0, onGround: true, dead: false, flipped: false, active: true };
+  game.enemies = [stSpiny];
+  game.player.y = stSpiny.y - game.player.h + 2;
+  game.player.vy = 120;
+  game.player.onGround = false;
+  update(1 / 60);
+  keys.down = false;
+  assert(stSpiny.dead && game.player.power === 7, 'Falling Tanooki Stone Statue must crush Spiny safely');
 }
-console.log('✓ Verified Chunk 3: Spin Jump, Wall-Jump, Ground Pound, Hammer Suit & Frog Suit');
+console.log('✓ Verified Chunk 3: Spin Jump, Wall-Jump, Ground Pound, Hammer Suit, Frog Suit & Tanooki Suit');
 
 // 17. Chunks 4 & 5: World 10 Iconic Biomes (Jungle, Giant Land 2x, Shipwreck, Star Road) + Boss Variety
 {

@@ -198,8 +198,8 @@ export function ensurePlayerNotStuck(p, area) {
   return true;
 }
 
-const POWER_RANK = { mushroom: 1, flower: 2, leaf: 3, ice: 3, frog_suit: 3, hammer_suit: 4 };
-const powerToReserveKey = (pow) => (pow === 1 ? 'mushroom' : pow === 2 ? 'flower' : pow === 3 ? 'leaf' : pow === 4 ? 'ice' : pow === 5 ? 'hammer_suit' : pow === 6 ? 'frog_suit' : null);
+const POWER_RANK = { mushroom: 1, flower: 2, leaf: 3, ice: 3, frog_suit: 3, hammer_suit: 4, tanooki_suit: 4 };
+const powerToReserveKey = (pow) => (pow === 1 ? 'mushroom' : pow === 2 ? 'flower' : pow === 3 ? 'leaf' : pow === 4 ? 'ice' : pow === 5 ? 'hammer_suit' : pow === 6 ? 'frog_suit' : pow === 7 ? 'tanooki_suit' : null);
 
 export function storeReserveItem(itemKey) {
   if (!isExtraPowerupsEnabled() || !itemKey) return;
@@ -713,7 +713,7 @@ export function hitBlockFromBelow(c, r, forceBreak = false) {
       } else if (activeTheme() === 'underwater' || activeTheme() === 'shipwreck') {
         kind = p.power === 6 ? 'ice' : 'frog_suit';
       } else {
-        const pool = ['leaf', 'ice', 'hammer_suit', 'flower'];
+        const pool = ['leaf', 'ice', 'hammer_suit', 'tanooki_suit', 'flower'];
         let idx = (game.worldIdx + Math.floor(c / 10)) % pool.length;
         const curKey = powerToReserveKey(p.power);
         if (pool[idx] === curKey) idx = (idx + 1) % pool.length;
@@ -762,7 +762,7 @@ export function hitBlockFromBelow(c, r, forceBreak = false) {
 
 export function hurtPlayer() {
   const p = game.player;
-  if (p.invulnTimer > 0 || p.starTimer > 0 || game.mode !== 'playing') return;
+  if (p.invulnTimer > 0 || p.starTimer > 0 || (p.statueTimer || 0) > 0 || game.mode !== 'playing') return;
   if (p.ridingYoshi) {
     // Classic SMW Yoshi Hit Shield: Mario leaps off safely while Yoshi flees back & forth so Mario can hop back on!
     p.ridingYoshi = false;
@@ -1362,7 +1362,22 @@ export function updatePlayer(dt) {
   p.yoshiTongueTimer = Math.max(0, (p.yoshiTongueTimer || 0) - dt);
   p.yoshiTongueCooldown = Math.max(0, (p.yoshiTongueCooldown || 0) - dt);
   p.yoshiMountGrace = Math.max(0, (p.yoshiMountGrace || 0) - dt);
+  p.statueCooldown = Math.max(0, (p.statueCooldown || 0) - dt);
   if (p.onGround) p.yoshiFlutter = 0;
+
+  if (p.statueTimer > 0) {
+    p.statueTimer = Math.max(0, p.statueTimer - dt);
+    const exitEarly = p.power !== 7 || p.ridingYoshi || (!keys.down && p.statueTimer < 3.95) || (inputTimers.fireBuffer > 0 && p.statueCooldown <= 0);
+    if (p.statueTimer <= 0 || exitEarly) {
+      if (inputTimers.fireBuffer > 0 && p.statueCooldown <= 0) inputTimers.fireBuffer = 0;
+      p.statueTimer = 0;
+      p.statueCooldown = 0.28;
+      spawnParticles(p.x + 6, p.y + p.h * 0.5, '#E2E8F0', 8, 65);
+      AudioSys.sfx.statueTransform();
+    }
+  }
+
+  const hasTail = (p.power === 3 || p.power === 7);
 
   if (p.ridingYoshi) {
     if (inputTimers.fireBuffer > 0 && p.yoshiTongueCooldown <= 0) {
@@ -1417,6 +1432,19 @@ export function updatePlayer(dt) {
         }
       }
     }
+  } else if (p.power === 7 && keys.down && inputTimers.fireBuffer > 0 && p.statueCooldown <= 0 && !p.climbingVine && p.statueTimer <= 0) {
+    // Classic SMB3 Tanooki Suit Jizo Stone Statue: Down + Run/Fire -> invincible stone form!
+    inputTimers.fireBuffer = 0;
+    p.statueTimer = 4.2;
+    p.statueCooldown = 0.28;
+    p.vx = 0;
+    p.groundPound = false;
+    p.spinning = false;
+    AudioSys.sfx.statueTransform();
+    spawnParticles(p.x + 6, p.y + p.h * 0.5, '#CBD5E1', 12, 75);
+    game.popups.push({ x: p.x + 6, y: p.y - 10, text: 'STATUE!', timer: 0.85, vy: -18, color: '#E2E8F0' });
+  } else if (p.statueTimer > 0) {
+    // Frozen as Jizo Stone Statue — ignore normal firing actions
   } else if (p.power === 2 && inputTimers.fireBuffer > 0 && p.fireCooldown <= 0 && game.fireballs.length < 2) {
     inputTimers.fireBuffer = 0; p.fireCooldown = 0.22; AudioSys.sfx.fireball();
     game.fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 6, y: p.y + (p.ducking ? 4 : 8), w: 6, h: 6, vx: p.facing * 225, vy: 40, life: 2.2, ice: false });
@@ -1430,7 +1458,7 @@ export function updatePlayer(dt) {
       x: p.facing > 0 ? p.x + p.w : p.x - 8, y: p.y + 4, w: 10, h: 10,
       vx: p.facing * 112, vy: -228, life: 2.4, ice: false, hammer: true, rot: 0,
     });
-  } else if (p.power === 3 && inputTimers.fireBuffer > 0 && p.tailCooldown <= 0 && !p.ducking) {
+  } else if (hasTail && inputTimers.fireBuffer > 0 && p.tailCooldown <= 0 && !p.ducking) {
     // SMB3 Raccoon Tail Whip! Knocks out adjacent enemies, kicks shells/ice blocks, and hits side bricks/blocks!
     inputTimers.fireBuffer = 0;
     p.tailTimer = 0.24;
@@ -1547,7 +1575,11 @@ export function updatePlayer(dt) {
     const accel = p.onGround ? (running ? 560 : 440) : 340;
     const friction = p.onGround ? 540 : 90;
 
-    if (p.groundPound) {
+    if (p.statueTimer > 0) {
+      p.vx = 0;
+      p.vy = Math.min(380, p.vy + 820 * dt);
+      p.pMeter = 0;
+    } else if (p.groundPound) {
       p.vx = 0;
       if (p.gpHang > 0) {
         p.gpHang -= dt;
@@ -1566,8 +1598,8 @@ export function updatePlayer(dt) {
       }
       p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
 
-      // SMB3 Raccoon P-Meter sprint build-up
-      if (p.power === 3) {
+      // SMB3 Raccoon / Tanooki P-Meter sprint build-up
+      if (hasTail) {
         if (p.onGround && running && Math.abs(p.vx) >= 132) p.pMeter = Math.min(1, (p.pMeter || 0) + dt * 0.82);
         else if (p.flyTimer > 0) p.pMeter = Math.max(0, p.flyTimer / 3.2);
         else p.pMeter = Math.max(0, (p.pMeter || 0) - dt * 0.52);
@@ -1611,7 +1643,7 @@ export function updatePlayer(dt) {
         AudioSys.sfx.jump(p.power > 0);
         spawnParticles(p.x + (kickDir > 0 ? 0 : p.w), p.y + p.h * 0.5, '#FFFFFF', 6, 65);
       } else if (inputTimers.jumpBuffer > 0 && p.coyoteTimer > 0) {
-        const pBoost = (p.power === 3 && p.pMeter >= 0.96);
+        const pBoost = (hasTail && p.pMeter >= 0.96);
         const frogBoost = (p.power === 6) ? 268 : 242;
         p.vy = -(pBoost ? 270 : (frogBoost + Math.min(18, Math.abs(p.vx) * 0.11)));
         p.onGround = false; p.coyoteTimer = 0; inputTimers.jumpBuffer = 0; p.spinning = false;
@@ -1622,8 +1654,8 @@ export function updatePlayer(dt) {
         }
         AudioSys.sfx.jump(p.power > 0);
         spawnParticles(p.x + 6, p.y + p.h, 'rgba(255,255,255,0.75)', 4, 40);
-      } else if (p.power === 3 && !p.onGround) {
-        // Raccoon Mario Mid-Air Flap (P-Flight) or Slow-Fall Hover!
+      } else if (hasTail && !p.onGround) {
+        // Raccoon / Tanooki Mario Mid-Air Flap (P-Flight) or Slow-Fall Hover!
         if (p.flyTimer > 0 && inputTimers.jumpBuffer > 0) {
           p.vy = -168;
           p.flutterTimer = 0.22;
@@ -1652,7 +1684,7 @@ export function updatePlayer(dt) {
       }
 
       p.vy = Math.min(360, p.vy + ((p.vy < 0 && keys.jump) ? 360 : 720) * dt);
-      if (p.power === 3 && p.flutterTimer > 0 && p.vy > 38) p.vy = 38;
+      if (hasTail && p.flutterTimer > 0 && p.vy > 38) p.vy = 38;
     }
   }
 
@@ -1961,6 +1993,10 @@ export function updateItems(dt) {
         setPlayerPowerSafe(6, true);
         AudioSys.sfx.powerUp(); addScore(1000, it.x + 7, it.y, 'FROG SUIT!');
         spawnParticles(p.x + 6, p.y + p.h / 2, '#22C55E', 14, 95);
+      } else if (it.type === 'tanooki_suit') {
+        setPlayerPowerSafe(7, true);
+        AudioSys.sfx.leafTransform(); addScore(1000, it.x + 7, it.y, 'TANOOKI!');
+        spawnParticles(p.x + 6, p.y + p.h / 2, '#B45309', 14, 95);
       } else if (it.type === 'star') {
         p.starTimer = 10.5; AudioSys.sfx.powerUp(); AudioSys.startMusic('star');
         addScore(1000, it.x + 7, it.y, 'STAR!');
@@ -2912,6 +2948,10 @@ export function updateEnemies(dt) {
 
     if (aabb(p, e)) {
       if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+      if (p.statueTimer > 0) {
+        if (p.vy > 40) { flipEnemy(e, 200); AudioSys.sfx.stomp(); }
+        continue;
+      }
       if (isShellMob && e.state === 'shell') {
         if (e.kickGrace <= 0) { e.state = 'slide'; e.vx = (p.x + 6 < e.x + 7) ? 215 : -215; e.kickGrace = 0.16; e.combo = 0; AudioSys.sfx.kick(); addScore(400, e.x + 7, e.y); }
         continue;

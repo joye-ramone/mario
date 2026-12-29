@@ -20,7 +20,7 @@ import {
 
 const dom = {};
 const hudCache = { score: -1, coins: -1, world: '', time: -1, lives: -1, power: '', reserve: '__init__', extraOn: null };
-const RESERVE_ICONS = { mushroom: '🍄', flower: '🔥', leaf: '🍃', ice: '❄️', hammer_suit: '🔨', frog_suit: '🐸' };
+const RESERVE_ICONS = { mushroom: '🍄', flower: '🔥', leaf: '🍃', ice: '❄️', hammer_suit: '🔨', frog_suit: '🐸', tanooki_suit: '🦝' };
 let actionToastTimer = null;
 let deferredInstall = null;
 let swReg = null;
@@ -68,7 +68,7 @@ export function updateHud() {
   }
   if (dom.hudPower && game.player) {
     const pw = game.player.power;
-    const baseLabel = pw === 6 ? 'FROG' : (pw === 5 ? 'HAMMER' : (pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL')))));
+    const baseLabel = pw === 7 ? 'TANOOKI' : (pw === 6 ? 'FROG' : (pw === 5 ? 'HAMMER' : (pw === 4 ? 'ICE' : (pw === 3 ? 'RACCOON' : (pw === 2 ? 'FIRE' : (pw === 1 ? 'SUPER' : 'SMALL'))))));
     const powerStr = isPermStarActive()
       ? '★ STAR ∞'
       : (game.player.starTimer > 0 ? '★ STAR' : baseLabel);

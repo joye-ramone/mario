@@ -105,6 +105,7 @@ export const createPlayer = (x, y, power = 0) => ({
   tailTimer: 0, tailCooldown: 0, pMeter: 0, flyTimer: 0, flutterTimer: 0,
   ridingYoshi: false, yoshiTongueTimer: 0, yoshiTongueCooldown: 0, yoshiMouthFire: false, yoshiMountGrace: 0, yoshiFlutter: 0,
   spinning: false, wallSlideDir: 0, groundPound: false, gpHang: 0,
+  statueTimer: 0, statueCooldown: 0,
 });
 
 export const activeArea = () => (game.inBonusRoom ? game.bonusRoom : game.level);

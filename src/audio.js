@@ -298,6 +298,11 @@ export const AudioSys = (() => {
       tone(320, 0.06, 'p25', 0.08, 0, 160, false);
       noise(0.05, 0.07, 0, 'bandpass', 950, 350);
     },
+    // SMB3 Tanooki Jizo Stone Statue poof & resonant thud
+    statueTransform() {
+      noise(0.09, 0.12, 0, 'lowpass', 720, 140);
+      tone(196, 0.14, 'triangle', 0.14, 0, 98, true);
+    },
     // Ghost House creaky door open & chime
     door() {
       tone(240, 0.14, 'p25', 0.06, 0, 340, false);

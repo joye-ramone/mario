@@ -13,7 +13,7 @@ const {
   PAL_TREE_CANOPY, PAL_SNOW_CANOPY, COIN_SEQ, COIN_PALS,
   MARIO_SMALL, MARIO_BIG,
   SPR_MUSHROOM, SPR_FLOWER, SPR_STAR, SPR_LEAF, SPR_PSWITCH, SPR_PSWITCH_FLAT, SPR_COIN,
-  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT,
+  SPR_STAR_COIN_1, SPR_STAR_COIN_2, SPR_SECRET_KEY, SPR_HAMMER_SUIT, SPR_FROG_SUIT, SPR_TANOOKI_SUIT,
   SPR_YOSHI_EGG, SPR_YOSHI_1, SPR_YOSHI_2, SPR_YOSHI_MOUTH,
   SPR_ANGRY_SUN, SPR_POKEY_HEAD, SPR_POKEY_BODY, SPR_BOO_CHASE, SPR_BOO_SHY,
   SPR_BOBOMB_1, SPR_BOBOMB_2, SPR_THWOMP_IDLE, SPR_THWOMP_MAD,
@@ -1025,7 +1025,7 @@ export function render() {
         ctx.fillText('★', scX + 9 + i * 13, scY + 10);
       }
     }
-    if (game.player && game.player.power === 3 && (game.player.pMeter > 0.08 || game.player.flyTimer > 0)) {
+    if (game.player && (game.player.power === 3 || game.player.power === 7) && (game.player.pMeter > 0.08 || game.player.flyTimer > 0)) {
       const px = 8, py = 8;
       const filled = Math.min(6, Math.round(game.player.pMeter * 6));
       const full = game.player.pMeter >= 0.96 || game.player.flyTimer > 0;
@@ -2596,6 +2596,10 @@ function drawItem(it, camX) {
     dm('item_fsuit', SPR_FROG_SUIT, {
       K: '#000000', G: '#22C55E', W: '#FEF9C3'
     }, x, y + 1);
+  } else if (it.type === 'tanooki_suit') {
+    dm('item_tsuit', SPR_TANOOKI_SUIT, {
+      K: '#000000', B: '#9A4B16', L: '#D97706', T: '#FDE68A'
+    }, x, y + 1);
   } else if (it.type === 'pswitch') {
     if (it.pressed) {
       dm('item_psw_flat', SPR_PSWITCH_FLAT, {
@@ -2972,11 +2976,12 @@ function drawHazards(lvl, camX) {
   }
 }
 
-const MARIO_PAL_NORM   = { R: '#E52521', B: '#1E52DC', D: '#12349C', S: '#FCB870', H: '#6E3008', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
-const MARIO_PAL_FIRE   = { R: '#FFFFFF', B: '#E52521', D: '#A81410', S: '#FCB870', H: '#7C380C', Y: '#FFD038', W: '#FFE8B8', K: '#000000' };
-const MARIO_PAL_ICE    = { R: '#38BDF8', B: '#E0F2FE', D: '#93C5FD', S: '#FCB870', H: '#0C4A6E', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
-const MARIO_PAL_HAMMER = { R: '#1E293B', B: '#0F172A', D: '#334155', S: '#FCB870', H: '#0F172A', Y: '#E2E8F0', W: '#FFFFFF', K: '#000000' };
-const MARIO_PAL_FROG   = { R: '#22C55E', B: '#15803D', D: '#166534', S: '#FCB870', H: '#14532D', Y: '#FEF08A', W: '#FEF9C3', K: '#000000' };
+const MARIO_PAL_NORM    = { R: '#E52521', B: '#1E52DC', D: '#12349C', S: '#FCB870', H: '#6E3008', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_FIRE    = { R: '#FFFFFF', B: '#E52521', D: '#A81410', S: '#FCB870', H: '#7C380C', Y: '#FFD038', W: '#FFE8B8', K: '#000000' };
+const MARIO_PAL_ICE     = { R: '#38BDF8', B: '#E0F2FE', D: '#93C5FD', S: '#FCB870', H: '#0C4A6E', Y: '#FFD038', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_HAMMER  = { R: '#1E293B', B: '#0F172A', D: '#334155', S: '#FCB870', H: '#0F172A', Y: '#E2E8F0', W: '#FFFFFF', K: '#000000' };
+const MARIO_PAL_FROG    = { R: '#22C55E', B: '#15803D', D: '#166534', S: '#FCB870', H: '#14532D', Y: '#FEF08A', W: '#FEF9C3', K: '#000000' };
+const MARIO_PAL_TANOOKI = { R: '#9A4B16', B: '#B45309', D: '#78350F', S: '#FCB870', H: '#5C2808', Y: '#FDE68A', W: '#FEF3C7', K: '#000000' };
 const MARIO_PAL_STARS = [
   { R: '#FFD54F', B: '#16A34A', D: '#117A38', S: '#FFE4B5', H: '#9A3412', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
   { R: '#38BDF8', B: '#E52521', D: '#A81410', S: '#FDE68A', H: '#1E3A8A', Y: '#FFFFFF', W: '#FFFFFF', K: '#000000' },
@@ -2998,7 +3003,42 @@ function drawMario(p, camX) {
   const marioX = p.ridingYoshi ? (x + (faceL ? 2 : -2)) : x;
   const saddleLift = p.ridingYoshi ? (7 - yStep) : 0;
   const y = Math.floor(p.y) - saddleLift;
-  const big = p.power > 0, fire = p.power === 2, raccoon = p.power === 3, ice = p.power === 4, hammer = p.power === 5, frog = p.power === 6;
+
+  // Classic SMB3 Tanooki Suit Jizo Stone Statue!
+  if ((p.statueTimer || 0) > 0) {
+    const warnBlink = p.statueTimer < 0.9 && Math.floor(game.tick * 18) % 2 === 0;
+    const sx = x + 1, sy = Math.floor(p.y + p.h) - 22;
+    const stoneDark = warnBlink ? '#475569' : '#334155';
+    const stoneMid  = warnBlink ? '#CBD5E1' : '#94A3B8';
+    const stoneHi   = warnBlink ? '#FFFFFF' : '#E2E8F0';
+    // Carved stone outline + rounded Jizo head & body
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(sx + 2, sy, 10, 8);
+    ctx.fillRect(sx + 1, sy + 7, 12, 11);
+    ctx.fillRect(sx, sy + 18, 14, 4);
+    // Stone body fill & bevel highlights
+    ctx.fillStyle = stoneMid;
+    ctx.fillRect(sx + 3, sy + 1, 8, 6);
+    ctx.fillRect(sx + 2, sy + 8, 10, 9);
+    ctx.fillRect(sx + 1, sy + 19, 12, 2);
+    ctx.fillStyle = stoneHi;
+    ctx.fillRect(sx + 3, sy + 1, 3, 5);
+    ctx.fillRect(sx + 2, sy + 8, 3, 8);
+    ctx.fillRect(sx + 1, sy + 19, 10, 1);
+    // Serene closed stone eyes + classic red Jizo scarf bib!
+    ctx.fillStyle = stoneDark;
+    ctx.fillRect(sx + 4, sy + 4, 2, 1);
+    ctx.fillRect(sx + 8, sy + 4, 2, 1);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(sx + 3, sy + 8, 8, 3);
+    ctx.fillRect(sx + 4, sy + 11, 6, 1);
+    ctx.fillStyle = '#FCA5A5';
+    ctx.fillRect(sx + 4, sy + 8, 3, 1);
+    return;
+  }
+
+  const big = p.power > 0, fire = p.power === 2, raccoon = p.power === 3, ice = p.power === 4, hammer = p.power === 5, frog = p.power === 6, tanooki = p.power === 7;
+  const hasRaccoon = raccoon || tanooki;
 
   if (p.ridingYoshi) {
     const yx = x - 2, yy = Math.floor(p.y + p.h) - 19;
@@ -3022,8 +3062,8 @@ function drawMario(p, camX) {
     dm(yKey, tongueOut ? SPR_YOSHI_MOUTH : (yStep ? SPR_YOSHI_2 : SPR_YOSHI_1), palYo, yx, yy, faceL);
   }
 
-  let palKey = hammer ? 'ham' : (frog ? 'frog' : (fire ? 'fire' : (ice ? 'ice' : 'norm')));
-  let pal = hammer ? MARIO_PAL_HAMMER : (frog ? MARIO_PAL_FROG : (fire ? MARIO_PAL_FIRE : (ice ? MARIO_PAL_ICE : MARIO_PAL_NORM)));
+  let palKey = tanooki ? 'tan' : (hammer ? 'ham' : (frog ? 'frog' : (fire ? 'fire' : (ice ? 'ice' : 'norm'))));
+  let pal = tanooki ? MARIO_PAL_TANOOKI : (hammer ? MARIO_PAL_HAMMER : (frog ? MARIO_PAL_FROG : (fire ? MARIO_PAL_FIRE : (ice ? MARIO_PAL_ICE : MARIO_PAL_NORM))));
 
   if (p.starTimer > 0) {
     const idx = Math.floor(game.tick * 16) % 4;
@@ -3032,7 +3072,7 @@ function drawMario(p, camX) {
   }
 
   const spinFlip = !p.ridingYoshi && (p.spinning || (p.groundPound && p.gpHang > 0)) && (Math.floor(game.tick * 30) % 2 === 1);
-  const tailSpinFlip = !p.ridingYoshi && raccoon && p.tailTimer > 0 && (Math.floor(p.tailTimer * 28) % 2 === 1);
+  const tailSpinFlip = !p.ridingYoshi && hasRaccoon && p.tailTimer > 0 && (Math.floor(p.tailTimer * 28) % 2 === 1);
   const flipX = p.climbingVine
     ? (Math.floor(p.animTimer) % 2 === 1)
     : ((!p.ridingYoshi && p.wallSlideDir) ? (p.wallSlideDir > 0) : (((p.facing < 0) !== tailSpinFlip) !== spinFlip));
@@ -3076,40 +3116,44 @@ function drawMario(p, camX) {
     const rows = MARIO_BIG[frame];
     const sy = y + p.h - rows.length;
 
-    // Raccoon Mario striped tail drawn behind Mario (wags up/down when fluttering/flying!)
-    if (raccoon) {
+    // Raccoon / Tanooki striped tail drawn behind Mario (wags up/down when fluttering/flying!)
+    if (hasRaccoon) {
       const dir = flipX ? -1 : 1;
       const tailWag = (p.flutterTimer > 0 || p.flyTimer > 0)
         ? (Math.floor(game.tick * 24) % 2 === 0 ? -2 : 2)
         : (Math.abs(p.vx) > 10 ? (step % 2 === 0 ? -1 : 1) : 0);
-      const baseTx = dir > 0 ? (marioX - 4) : (marioX + 14);
-      const baseTy = sy + (p.ducking ? 12 : 15) + tailWag;
+      const baseTx = dir > 0 ? (marioX - 5) : (marioX + 14);
+      const baseTy = sy + (p.ducking ? 12 : 14) + tailWag;
       ctx.fillStyle = '#000000';
-      ctx.fillRect(baseTx - 1, baseTy - 1, 8, 6);
-      ctx.fillStyle = '#EA580C';
-      ctx.fillRect(baseTx, baseTy, 6, 4);
+      ctx.fillRect(baseTx - 1, baseTy - 1, 9, 7);
+      ctx.fillStyle = '#D97706';
+      ctx.fillRect(baseTx, baseTy, 7, 5);
       ctx.fillStyle = '#5C2406';
-      ctx.fillRect(baseTx + 1, baseTy, 2, 4);
-      ctx.fillRect(baseTx + 4, baseTy, 2, 4);
+      ctx.fillRect(baseTx + 1, baseTy, 2, 5);
+      ctx.fillRect(baseTx + 4, baseTy, 2, 5);
       ctx.fillStyle = '#FDE68A';
-      ctx.fillRect(dir > 0 ? baseTx : baseTx + 5, baseTy + 1, 1, 2);
+      ctx.fillRect(dir > 0 ? baseTx : baseTx + 6, baseTy + 1, 1, 3);
     }
 
     dm(`mb_${palKey}_${frame}`, rows, pal, marioX, sy, flipX, false);
 
-    // Raccoon Mario pointed ears on cap + dynamic sweeping tail-whip arc
-    if (raccoon) {
+    // Clearly visible pointed SMB3 Raccoon / Tanooki ears (4×5 triangles) + sweeping tail-whip arc
+    if (hasRaccoon) {
       const bounceY = (frame === 'run2' || frame === 'run4') ? 1 : 0;
-      const earY = sy + bounceY - 2;
-      const earX1 = flipX ? marioX + 5 : marioX + 4;
+      const earY = sy + bounceY - 4;
+      const earX1 = flipX ? marioX + 4 : marioX + 3;
       const earX2 = flipX ? marioX + 9 : marioX + 8;
       for (const ex of [earX1, earX2]) {
+        // Pointed triangular black outline
         ctx.fillStyle = '#000000';
-        ctx.fillRect(ex, earY, 3, 3);
+        ctx.fillRect(ex + 1, earY, 2, 1);
+        ctx.fillRect(ex, earY + 1, 4, 4);
+        // Warm raccoon brown outer fur
         ctx.fillStyle = '#B45309';
-        ctx.fillRect(ex + 1, earY + 1, 1, 2);
-        ctx.fillStyle = '#FDE68A';
-        ctx.fillRect(ex + 1, earY + 2, 1, 1);
+        ctx.fillRect(ex + 1, earY + 1, 2, 4);
+        // Bright cream inner ear highlight
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(ex + 1, earY + 3, 2, 2);
       }
       if (p.tailTimer > 0) {
         // Golden-brown whipping swoosh arc across front/back of Mario
