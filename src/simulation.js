@@ -420,8 +420,21 @@ export function continueRun() {
   uiHooks.showActionToast(`▶ Continued World ${game.level.code} (∞)`);
 }
 
+function shrinkOrDefeatPokey(e) {
+  if ((e.segments || 1) > 1) {
+    e.segments--;
+    e.y += 11;
+    e.h = e.segments * 11;
+    AudioSys.sfx.kick();
+    addScore(100, e.x + 7, e.y);
+    spawnParticles(e.x + 7, e.y, '#FACC15', 7, 75);
+  } else {
+    flipEnemy(e, 400);
+  }
+}
+
 export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
-  const carryYoshi = !!(keepPower !== null && keepPower > 0 && game.player && game.player.ridingYoshi);
+  const carryYoshi = !!(keepPower !== null && game.player && game.player.ridingYoshi);
   game.pSwitchTimer = 0;
   game.pSwitchTickAccum = 0;
   game.pSwitchSwapped = [];
@@ -1483,11 +1496,19 @@ export function updatePlayer(dt) {
             spawnParticles(e.x + 7, e.y + 12, '#F8FAFC', 6, 65);
           } else if (e.type === 'bobomb') {
             e.state = 'lit'; e.vx = p.facing * 180; e.fuseTimer = Math.min(e.fuseTimer || 2.0, 1.6); e.kickGrace = 0.2; AudioSys.sfx.kick(); addScore(200, e.x + 7, e.y);
+          } else if (e.type === 'pokey') {
+            shrinkOrDefeatPokey(e);
           } else {
             const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
             if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
             flipEnemy(e, pts);
           }
+        }
+      }
+      for (const b of game.bullets) {
+        if (!b.dead && aabbRect(b, tx, ty, tw, th)) {
+          b.dead = true; b.vy = -120; AudioSys.sfx.kick(); addScore(200, b.x + 7, b.y);
+          spawnParticles(b.x + 7, b.y + 6, '#FDE68A', 5, 60);
         }
       }
       for (const ib of game.iceBlocks) {
@@ -2170,7 +2191,7 @@ export function updateFireballs(dt) {
       if (aabb(fb, e)) {
         hit = true;
         if (fb.hammer) {
-          // SMB3 Hammer Suit pierces armored shells, Thwomps, Boos, Dry Bones & deals 2 damage to Bowser!
+          // SMB3 Hammer Suit pierces armored shells, Thwomps, Boos, Dry Bones, shrinks Pokeys & deals 2 damage to Bosses/Chuck!
           if (e.type === 'boss') {
             e.hp -= 2; e.hurtFlash = 0.25; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#CBD5E1', 9, 85);
             if (e.hp <= 0) {
@@ -2180,6 +2201,11 @@ export function updateFireballs(dt) {
               }
               flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
             }
+          } else if (e.type === 'pokey') {
+            shrinkOrDefeatPokey(e);
+          } else if (e.type === 'chuck') {
+            e.hp = (e.hp || 3) - 2; e.hurtFlash = 0.3; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#CBD5E1', 8, 80);
+            if (e.hp <= 0) flipEnemy(e, 1000);
           } else {
             const pts = e.type === 'thwomp' || e.type === 'angry_sun' ? 1000 : 400;
             if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
@@ -2191,6 +2217,8 @@ export function updateFireballs(dt) {
           if (e.type === 'thwomp' || e.type === 'boo') {
             spawnParticles(fb.x + 3, fb.y + 3, '#BAE6FD', 6, 70);
             AudioSys.sfx.bump();
+          } else if (e.type === 'pokey') {
+            shrinkOrDefeatPokey(e);
           } else if (e.type === 'boss') {
             e.hp--; e.hurtFlash = 0.24; AudioSys.sfx.freeze(); spawnParticles(fb.x, fb.y, '#7DD3FC', 9, 85);
             if (e.hp <= 0) {
@@ -2229,22 +2257,26 @@ export function updateFireballs(dt) {
             flipEnemy(e, 5000); AudioSys.sfx.bossCollapse();
           }
         } else if (e.type === 'pokey') {
-          if ((e.segments || 1) > 1) {
-            e.segments--;
-            e.y += 11;
-            e.h = e.segments * 11;
-            AudioSys.sfx.kick();
-            addScore(100, e.x + 7, e.y);
-            spawnParticles(e.x + 7, e.y, '#FACC15', 7, 75);
-          } else {
-            flipEnemy(e, 400);
-          }
+          shrinkOrDefeatPokey(e);
+        } else if (e.type === 'chuck') {
+          e.hp = (e.hp || 3) - 1; e.hurtFlash = 0.25; AudioSys.sfx.kick(); spawnParticles(fb.x, fb.y, '#FFAB40', 7, 75);
+          if (e.hp <= 0) flipEnemy(e, 1000);
+          else addScore(100, e.x + 8, e.y - 6, `${e.hp} LEFT!`);
         } else {
           const pts = e.type === 'hammerbro' ? 1000 : (e.type === 'lakitu' ? 800 : 200);
           if (e.type === 'lakitu') game.lakituRespawnTimer = 7.5;
           flipEnemy(e, pts);
         }
         break;
+      }
+    }
+    if (!hit && fb.hammer) {
+      for (const b of game.bullets) {
+        if (!b.dead && aabb(fb, b)) {
+          hit = true; b.dead = true; b.vy = -120; AudioSys.sfx.kick(); addScore(200, b.x + 7, b.y);
+          spawnParticles(b.x + 7, b.y + 6, '#CBD5E1', 6, 70);
+          break;
+        }
       }
     }
     if (hit) game.fireballs.splice(i, 1);
@@ -2280,6 +2312,10 @@ export function updateBlastersAndBullets(dt) {
     if (b.x < game.camX - 48 || b.x > game.camX + viewport.w + 48) { game.bullets.splice(i, 1); continue; }
     if (aabb(p, b)) {
       if (p.starTimer > 0) { b.dead = true; b.vy = -120; AudioSys.sfx.kick(); addScore(200, b.x, b.y); continue; }
+      if (p.statueTimer > 0) {
+        if (p.vy > 40) { b.dead = true; b.vy = 60; AudioSys.sfx.stomp(); addScore(200, b.x + 7, b.y); }
+        continue;
+      }
       if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= b.y + 8) {
         p.vy = keys.jump ? -235 : -175; p.onGround = false;
         b.dead = true; b.vy = 60; AudioSys.sfx.stomp(); addScore(200, b.x + 7, b.y);
@@ -2457,6 +2493,7 @@ export function updateEnemies(dt) {
       }
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 1000); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 1000); AudioSys.sfx.stomp(); } continue; }
         if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 11) {
           p.vy = keys.jump ? -235 : -175; p.onGround = false;
           flipEnemy(e, 1000); AudioSys.sfx.stomp();
@@ -2528,6 +2565,7 @@ export function updateEnemies(dt) {
       if (e.y > VIEW_H + 40) { game.enemies.splice(i, 1); continue; }
       if (aabbRect(p, e.x + 1, e.y + 2, e.w - 2, e.h - 2)) {
         if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 400); AudioSys.sfx.stomp(); } continue; }
         if ((p.ridingYoshi || p.spinning) && p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
           p.vy = keys.jump ? -235 : -180; p.onGround = false; AudioSys.sfx.stomp();
           spawnParticles(e.x + 7, e.y + 2, '#FACC15', 5, 55);
@@ -2614,6 +2652,7 @@ export function updateEnemies(dt) {
       }
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 200); AudioSys.sfx.stomp(); } continue; }
         if (e.state === 'lit') {
           if (e.kickGrace <= 0) {
             e.vx = (p.x + p.w / 2 < e.x + e.w / 2) ? 185 : -185;
@@ -2699,6 +2738,7 @@ export function updateEnemies(dt) {
       if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 400); AudioSys.sfx.stomp(); } continue; }
         if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
           p.vy = keys.jump ? -235 : -175; p.onGround = false;
           e.state = 'crumbled'; e.vx = 0; e.crumbleTimer = 3.6;
@@ -2730,6 +2770,7 @@ export function updateEnemies(dt) {
       if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 400); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 400); AudioSys.sfx.stomp(); } continue; }
         if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 10) {
           p.vy = keys.jump ? -235 : -180; p.onGround = false; AudioSys.sfx.stomp();
           if (!e.angry) {
@@ -2756,14 +2797,15 @@ export function updateEnemies(dt) {
       continue;
     }
 
-    // 🏈 CHARGIN' CHUCK (SMW Star Road Football Koopa — charges Mario, takes 3 stomps!)
+    // 🏈 CHARGIN' CHUCK (SMW Star Road Football Koopa — charges faster after each hit, takes 3 stomps!)
     if (e.type === 'chuck') {
       if (e.hurtFlash > 0) e.hurtFlash -= dt;
       e.vy = Math.min(320, e.vy + 620 * dt);
       if (Math.abs(p.x - e.x) < 160) {
         e.charging = true;
         const dir = p.x < e.x ? -1 : 1;
-        e.vx += (dir * 86 - e.vx) * Math.min(1, 3.5 * dt);
+        const chuckSpd = 76 + (3 - Math.max(1, e.hp || 3)) * 28;
+        e.vx += (dir * chuckSpd - e.vx) * Math.min(1, 3.5 * dt);
       }
       e.x += e.vx * dt;
       const edgeC = e.vx > 0 ? Math.floor((e.x + e.w) / TILE) : Math.floor(e.x / TILE);
@@ -2781,6 +2823,7 @@ export function updateEnemies(dt) {
       if (e.y > VIEW_H + 36) { game.enemies.splice(i, 1); continue; }
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 1000); continue; }
+        if (p.statueTimer > 0) { if (p.vy > 40) { flipEnemy(e, 1000); AudioSys.sfx.stomp(); } continue; }
         if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 11) {
           p.vy = keys.jump ? -245 : -190; p.onGround = false;
           e.hp = (e.hp || 3) - 1; e.hurtFlash = 0.35; e.vy = -125;
@@ -2886,6 +2929,10 @@ export function updateEnemies(dt) {
       e.y = e.baseY + Math.sin(game.tick * 2.3 + e.phase) * e.amp;
       if (aabb(p, e)) {
         if (p.starTimer > 0) { flipEnemy(e, 200); continue; }
+        if (p.statueTimer > 0) {
+          if (p.vy > 40) { flipEnemy(e, 200); AudioSys.sfx.stomp(); }
+          continue;
+        }
         if (p.vy > 0 && (p.y + p.h - p.vy * dt) <= e.y + 12) {
           p.vy = keys.jump ? -235 : -175; p.onGround = false; p.stompCombo++;
           addScore(400, e.x + 7, e.y); AudioSys.sfx.stomp();
@@ -2900,7 +2947,7 @@ export function updateEnemies(dt) {
     if (isShellMob && e.state === 'shell') {
       e.shellTimer += dt;
       if (e.shellTimer >= 6.5) {
-        const fullH = e.type === 'koopa' ? 20 : 14;
+        const fullH = e.type === 'koopa' ? (e.giant ? 40 : 20) : 14;
         e.state = 'walk'; e.y -= (fullH - e.h); e.h = fullH;
         e.vx = (p.x < e.x ? -36 : 36); e.shellTimer = 0;
       }
@@ -2972,7 +3019,7 @@ export function updateEnemies(dt) {
         if (e.type === 'goomba') { e.dead = true; e.squishTimer = 0.45; e.vx = 0; AudioSys.sfx.stomp(); spawnParticles(e.x + 7, e.y + 10, '#D7CCC8', 5, 50); }
         else if (e.type === 'paratroopa') { e.type = 'koopa'; e.state = 'walk'; e.vy = 0; AudioSys.sfx.stomp(); }
         else if (isShellMob) {
-          const shellH = e.type === 'koopa' ? 13 : 10;
+          const shellH = e.type === 'koopa' ? (e.giant ? 26 : 13) : 10;
           e.state = 'shell'; e.vx = 0; e.y += (e.h - shellH); e.h = shellH; e.shellTimer = 0; e.kickGrace = 0.18; AudioSys.sfx.stomp();
         }
       } else {

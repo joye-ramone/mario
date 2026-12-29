@@ -1,4 +1,4 @@
-# Super Mario — Gameplay Guide & Reference (`v53`)
+# Super Mario — Gameplay Guide & Reference (`v54`)
 
 > **Gameplay Single Source of Truth** — all controls, moves, Mario forms, Yoshi mechanics, power-ups, active items, biomes, stages, enemies, bosses, World Map, and Toad Houses.  
 > **Play Online / Install Offline App:** https://joye-ramone.github.io/mario/  
@@ -134,7 +134,7 @@
 | **W6** | `6-1` Spiny Night · `6-2` Pipes · `6-3` Frosted Tops · `6-4` Keep | Night, Frosted Treetops, Castle | **Koopaling** (Toad) |
 | **W7** | `7-1` Cannons · `7-2` Abyss · `7-3` Bridge Express · `7-4` Citadel | Overworld, Underwater, Bridge, Twin Maze | **King Bowser** (Toad) |
 | **W8** | `8-1` Marathon · `8-2` Canyon · `8-3` Ramparts · `8-4` Royal Keep | Overworld, Water Castle Maze | **True King Bowser** (Princess Peach) |
-| **★9** | `9-1` Desert · `9-2` Ghost House · `9-3` Sky Airship · `9-4` Volcano | Desert, Ghost, Airship, Volcano | **Koopaling** (`9-3`), **Volcanic Bowser** (`9-4`) |
+| **★9** | `9-1` Desert · `9-2` Ghost House · `9-3` Sky Airship · `9-4` Volcano | Desert, Ghost, Airship, Volcano | **King Boo** (`9-2`), **Koopaling** (`9-3`), **Volcanic Bowser** (`9-4`) |
 | **★10** | `10-1` Jungle · `10-2` Giant 2× · `10-3` Shipwreck · `10-4` Star Road | Jungle, Giant Land, Shipwreck, Star Road | **Boom Boom** (`10-4` Summit) |
 
 ---
@@ -187,7 +187,7 @@
 | **King Bowser** | `1-4`, `7-4`, `8-4`, `9-4` | Leaps and breathes **Bowser Flames** (plus hammers in late keeps). Early castles feature classic **False Bowsers** that unmask when defeated by projectiles! | Touch the **Castle Axe** behind him, land 5 Fireballs, or 3 **Hammer Suit** hits. |
 | **Boom Boom** | `2-4`, `5-4`, `10-4` | Aggressive leaping fortress brawler who retracts into a **spiked spinning shell** and dashes after each stomp. | **3 Stomps** (avoid spiked shell spin), Fireballs, **Hammer Suit**, or Castle Axe. |
 | **Koopaling** | `3-4`, `6-4`, `9-3` | Casts glowing purple/cyan **Arcane Magic Wisps** and spins rapidly in a shell after each stomp. | **3 Stomps**, Fireballs, **Hammer Suit**, or Castle Axe. |
-| **King Boo** | `4-4`, `9-2` | Crowned floating ghost boss firing **Arcane Magic Wisps** across the arena. | Fireballs, **Hammer Suit**, or Castle Axe. |
+| **King Boo** | `4-4`, `9-2` | Crowned floating ghost boss firing **Arcane Magic Wisps** across the arena (pauses briefly when faced!). | **Spin Jump / Yoshi** bounce, Fireballs, **Ice Balls**, **Hammer Suit**, or Castle Axe. |
 
 - **Castle Hazards:** Single- and double-arm spinning **Fire Bars**, leaping lava **Podoboos**, classic **Castle Loop Mazes** (`4-4`, `7-4`, `8-4`), and balanced off-screen boss flame intervals.
 

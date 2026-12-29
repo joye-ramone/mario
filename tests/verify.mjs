@@ -874,4 +874,151 @@ console.log('✓ Verified Chunks 4 & 5: World 10 Biomes (Jungle, Giant 2x, Shipw
 }
 console.log('✓ Verified Chunk 6: Pixel World Map & Toad House Bonus Chests (claim, persist, carry into Reserve Box)');
 
+// 19. v54 mario.md Gameplay-vs-Code Alignment Verification
+{
+  // 19a. 9-2 Boo Mansion has King Boo in both Classic and Remix B
+  for (const camp of ['classic', 'remix']) {
+    save.campaign = camp;
+    startNewRun(33); // 9-2
+    assert(game.level.code === '9-2' && game.level.theme === 'ghost', `${camp} 9-2 must be Ghost House`);
+    const kb = game.enemies.find((e) => e.type === 'boss' && e.bossKind === 'kingboo');
+    assert(kb, `${camp} 9-2 Boo Mansion must contain King Boo boss`);
+  }
+  save.campaign = 'classic';
+
+  // 19b. Small Mario (power=0) riding Yoshi carries Yoshi into next stage on clear!
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.power = 0;
+  game.player.ridingYoshi = true;
+  startLevel(1, false, 0);
+  assert(game.player.ridingYoshi === true && game.player.power === 0, 'Small Mario riding Yoshi must keep Yoshi across stage clear');
+
+  // 19c. Bullet Bill knocked out by Tail Whip, Hammer Suit, and falling Tanooki Stone Statue
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.ridingYoshi = false;
+  game.player.power = 3; // Raccoon Tail Whip
+  game.player.facing = 1;
+  game.player.fireCooldown = 0;
+  game.bullets = [{ x: game.player.x + 14, y: game.player.y + 4, w: 14, h: 12, vx: -95, vy: 0, dead: false }];
+  inputTimers.fireBuffer = 0.1;
+  update(1 / 60);
+  assert(game.bullets.length === 0 || game.bullets[0].dead, 'Tail Whip must knock out Bullet Bill');
+
+  // Hammer Suit vs Bullet Bill (placed along the hammer's parabolic arc apex)
+  game.player.power = 5;
+  game.player.fireCooldown = 0;
+  game.fireballs = [];
+  const bbHam = { x: game.player.x + 52, y: game.player.y - 34, w: 14, h: 12, vx: -10, vy: 0, dead: false };
+  game.bullets = [bbHam];
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 55 && !bbHam.dead; f++) update(1 / 60);
+  assert(bbHam.dead, 'Hammer Suit hammer must knock out Bullet Bill');
+
+  // Falling Tanooki Stone Statue vs Bullet Bill (mid-air drop)
+  game.player.power = 7;
+  keys.down = true;
+  game.player.statueTimer = 3.0;
+  game.player.y = 8 * TILE;
+  const bbStat = { x: game.player.x, y: game.player.y + game.player.h - 2, w: 14, h: 12, vx: -40, vy: 0, dead: false };
+  game.bullets = [bbStat];
+  game.player.vy = 120;
+  game.player.onGround = false;
+  update(1 / 60);
+  keys.down = false;
+  assert(bbStat.dead && game.player.statueTimer > 0, 'Falling Tanooki Stone Statue must crush Bullet Bill');
+
+  // 19d. Pokey shrinks segment-by-segment on Tail Whip, Ice Ball, and Hammer Suit
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.ridingYoshi = false;
+  game.player.facing = 1;
+  const pk = { type: 'pokey', x: game.player.x + 16, y: 12 * TILE - 44, w: 14, h: 44, segments: 4, vx: 0, vy: 0, dead: false, flipped: false, active: true };
+  game.enemies = [pk];
+  // Tail Whip removes 1 segment
+  game.player.power = 3; game.player.fireCooldown = 0;
+  inputTimers.fireBuffer = 0.1;
+  update(1 / 60);
+  assert(!pk.dead && pk.segments === 3 && pk.h === 33, `Tail Whip must shrink Pokey to 3 segments (got segs=${pk.segments}, h=${pk.h})`);
+  // Ice Ball removes 1 segment
+  game.player.power = 4; game.player.fireCooldown = 0; game.fireballs = [];
+  pk.x = game.player.x + 26;
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 25 && pk.segments === 3; f++) update(1 / 60);
+  assert(!pk.dead && pk.segments === 2 && pk.h === 22, `Ice Ball must shrink Pokey to 2 segments (got segs=${pk.segments})`);
+  // Hammer Suit removes 1 segment (placed on descending hammer arc)
+  game.player.power = 5; game.player.fireCooldown = 0; game.fireballs = [];
+  pk.x = game.player.x + 88;
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 65 && pk.segments === 2; f++) update(1 / 60);
+  assert(!pk.dead && pk.segments === 1 && pk.h === 11, `Hammer Suit must shrink Pokey to 1 segment (got segs=${pk.segments})`);
+
+  // 19e. Giant Koopa (10-2) preserves 2x shell (h=26) & wake-up (h=40) heights
+  startNewRun(37); // 10-2
+  game.mode = 'playing';
+  const gk = game.enemies.find((e) => e.type === 'koopa' && e.giant);
+  assert(gk && gk.h === 40, 'Giant Koopa starts at h=40');
+  gk.active = true; gk.vx = 0;
+  game.player.x = gk.x + 6; game.player.y = gk.y - game.player.h + 4; game.player.vy = 80;
+  update(1 / 60);
+  assert(gk.state === 'shell' && gk.h === 26, `Stomped Giant Koopa shell must have h=26 (got state=${gk.state}, h=${gk.h})`);
+  gk.shellTimer = 6.5;
+  game.player.x = gk.x + 90; // move Mario away so no collision on wake
+  update(1 / 60);
+  assert(gk.state === 'walk' && gk.h === 40, `Awakened Giant Koopa must restore h=40 (got state=${gk.state}, h=${gk.h})`);
+
+  // 19f. Chargin' Chuck takes 1 HP from Fireball, 2 HP from Hammer Suit, and accelerates as HP drops
+  startNewRun(39); // 10-4
+  game.mode = 'playing';
+  game.player.ridingYoshi = false;
+  const ch = game.enemies.find((e) => e.type === 'chuck');
+  assert(ch && ch.hp === 3, 'Chargin Chuck starts with 3 HP');
+  ch.active = true;
+  ch.x = game.player.x + 48; ch.y = game.player.y - 4;
+  game.enemies = [ch];
+  update(1 / 60);
+  const spd3 = Math.abs(ch.vx);
+  // Fireball deals 1 HP (3 -> 2)
+  game.player.power = 2; game.player.facing = 1; game.player.fireCooldown = 0; game.fireballs = [];
+  ch.x = game.player.x + 30; ch.y = game.player.y - 2;
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 30 && ch.hp === 3; f++) update(1 / 60);
+  assert(!ch.dead && ch.hp === 2, `Fireball must deal 1 HP to Chargin Chuck (got hp=${ch.hp}, dead=${ch.dead})`);
+  ch.x = game.player.x + 70;
+  update(1 / 60);
+  const spd2 = Math.abs(ch.vx);
+  assert(spd2 > spd3, `Chargin Chuck must charge faster at 2 HP (${spd2}) than 3 HP (${spd3})`);
+  // Hammer Suit deals 2 HP (2 -> 0 -> defeated)
+  game.player.power = 5; game.player.facing = 1; game.player.fireCooldown = 0; game.fireballs = [];
+  ch.x = game.player.x + 150; ch.y = game.player.y - 4; ch.vx = 0;
+  inputTimers.fireBuffer = 0.1;
+  for (let f = 0; f < 65 && !ch.dead; f++) update(1 / 60);
+  assert(ch.dead, `Hammer Suit must deal 2 HP and defeat 2-HP Chargin Chuck (hp=${ch.hp})`);
+
+  // 19g. Falling Tanooki Stone Statue crushes specialized mobs (Hammer Bro, Dry Bones, Wiggler, Red Paratroopa)
+  startNewRun(0);
+  game.mode = 'playing';
+  game.player.ridingYoshi = false;
+  game.player.power = 7;
+  const mobs = [
+    { type: 'hammerbro', x: game.player.x, y: 12 * TILE - 22, w: 16, h: 22, vx: 0, vy: 0, throwTimer: 2, jumpTimer: 2, minX: 0, maxX: 999, dead: false, active: true },
+    { type: 'drybones', x: game.player.x, y: 12 * TILE - 20, w: 15, h: 20, vx: 0, vy: 0, state: 'walk', crumbleTimer: 0, dead: false, active: true },
+    { type: 'wiggler', x: game.player.x, y: 12 * TILE - 16, w: 26, h: 16, vx: 0, vy: 0, angry: false, dead: false, active: true },
+    { type: 'paratroopa', color: 'red', baseY: 12 * TILE - 20, amp: 0, phase: 0, x: game.player.x, y: 12 * TILE - 20, w: 14, h: 20, vx: 0, vy: 0, dead: false, active: true },
+  ];
+  keys.down = true;
+  for (const m of mobs) {
+    game.enemies = [m];
+    game.player.statueTimer = 3.0;
+    game.player.y = m.y - game.player.h + 3;
+    game.player.vy = 120;
+    game.player.onGround = false;
+    update(1 / 60);
+    assert(m.dead && game.player.statueTimer > 0, `Falling Tanooki Stone Statue must crush ${m.type}`);
+  }
+  keys.down = false;
+}
+console.log('✓ Verified v54 Doc-Alignment Fixes: 9-2 King Boo, Small+Yoshi carry, Bullet Bill counters, Pokey shrink, Giant Koopa 2x shell, Chargin Chuck HP/speed & Stone Statue crush');
+
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

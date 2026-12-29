@@ -1173,7 +1173,8 @@ export function buildClassicLevel(worldIdx) {
       { type: 'drybones', x: 96 * 16, y: 12 * 16 - 20 },
       { type: 'boo', x: 108 * 16, y: 7.5 * 16 },
       { type: 'drybones', x: 118 * 16, y: 12 * 16 - 20 },
-      { type: 'boo', x: 126 * 16, y: 5.0 * 16 }
+      { type: 'boo', x: 126 * 16, y: 5.0 * 16 },
+      { type: 'boss', bossKind: 'kingboo', hp: 3, x: 116 * 16, y: 4.5 * 16, minX: 90 * 16, maxX: 138 * 16 }
     );
     // Haunted lift carrying Mario up to the high balcony rafters!
     platforms.push({ x: 112 * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 36, dir: -1, kind: 'std' });

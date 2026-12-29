@@ -581,7 +581,7 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
     rect(bal1 - 12, 10, 4, 1, 'X');
     rect(bal1 - 6, 8, 4, 1, 'X');
     rect(bal1, 7, 11, 1, 'X');
-    set(bal1 - 4, 5, 'P');
+    set(bal1 - 4, 5, '?');
     for (let c = bal1 + 1; c <= bal1 + 4; c++) set(c, 5, 'o');
     const c1UpperWins = rnd() < 0.7;
     doors.push(
@@ -601,6 +601,9 @@ export function buildRemixLevel(worldIdx, seed = 1985) {
       { type: 'drybones', x: (wall2 - 22) * 16, y: 12 * 16 - 20 },
       { type: 'boo', x: (wall2 - 14) * 16, y: 5 * 16 }
     );
+    if (meta.code === '9-2') {
+      enemies.push({ type: 'boss', bossKind: 'kingboo', hp: 3, x: (mid2 + 8) * 16, y: 4.5 * 16, minX: (wall1 + 16) * 16, maxX: (wall2 - 10) * 16 });
+    }
     const bal2 = wall2 - 20;
     platforms.push({ x: (bal2 - 7) * 16, y: 9.5 * 16, w: 48, h: 8, axis: 'y', min: 6.5 * 16, max: 10.5 * 16, speed: 36, dir: -1, kind: 'std' });
     rect(bal2, 7, 17, 1, 'X');

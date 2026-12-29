@@ -189,10 +189,10 @@ function drawWorldMap() {
     }
   }
 
-  // Secret Exit rainbow shortcut arc if X-1 secret exit was discovered!
+  // Secret Exit rainbow shortcut arc if X-1 or 9-2 secret exit was discovered!
   const firstStage = metaList[baseIdx];
-  if (firstStage && secMap[firstStage.id]) {
-    const a = MAP_NODES[0], b = MAP_NODES[3];
+  const secondStage = metaList[baseIdx + 1];
+  const drawRainbowArc = (a, b) => {
     for (let s = 1; s < 14; s++) {
       const t = s / 14;
       const px = Math.round(a.x + (b.x - a.x) * t);
@@ -200,7 +200,9 @@ function drawWorldMap() {
       ctx.fillStyle = (Math.floor(mapTick * 8 + s) % 2 === 0) ? '#FDE047' : '#F472B6';
       ctx.fillRect(px, py, 2, 2);
     }
-  }
+  };
+  if (firstStage && secMap[firstStage.id]) drawRainbowArc(MAP_NODES[0], MAP_NODES[3]);
+  if (secondStage && secMap[secondStage.id]) drawRainbowArc(MAP_NODES[1], MAP_NODES[4]);
 
   // 3. Draw 5 Interactive Nodes
   for (const node of MAP_NODES) {
