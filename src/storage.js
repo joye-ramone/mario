@@ -104,6 +104,7 @@ export function saveQuickState() {
     iceBlocks: game.iceBlocks || [],
     yoshis: game.yoshis || [],
     starCoins: game.starCoins || [],
+    secretKey: game.secretKey || null,
     secretGoal: game.secretGoal || null,
     fireballs: game.fireballs,
     bossFlames: game.bossFlames,
@@ -207,6 +208,7 @@ export function loadQuickState() {
   game.iceBlocks = Array.isArray(snap.iceBlocks) ? snap.iceBlocks : [];
   game.yoshis = Array.isArray(snap.yoshis) ? snap.yoshis : [];
   game.starCoins = Array.isArray(snap.starCoins) ? snap.starCoins : [];
+  game.secretKey = snap.secretKey || null;
   game.secretGoal = snap.secretGoal || null;
   game.reserveItem = snap.reserveItem || null;
   game.pSwitchTimer = Number.isFinite(snap.pSwitchTimer) ? snap.pSwitchTimer : 0;

@@ -1,4 +1,4 @@
-# Super Mario — Technical Reference & Architecture (`v55`)
+# Super Mario — Technical Reference & Architecture (`v56`)
 
 A **100% offline-ready, zero-dependency, zero-build HTML5/JavaScript retro platformer PWA** built with native ES Modules, layered `<canvas>` rendering, and a procedural Web Audio 2A03 chiptune engine.
 
@@ -15,7 +15,7 @@ Zero bundlers, zero external runtime dependencies — native browser ES Modules 
 ```text
 ├── index.html               # Semantic HTML shell, HUD, overlays, World Map & Settings/Install modals
 ├── styles.css               # Responsive portrait/landscape layout, 6 themes, multi-touch gamepad
-├── sw.js                    # Offline-first PWA Service Worker (cache mario-pwa-v55)
+├── sw.js                    # Offline-first PWA Service Worker (cache mario-pwa-v56)
 ├── manifest.json            # Web App Manifest (portrait + landscape, never locked to landscape)
 ├── rules.html               # Standalone rules & controls reference
 ├── mario.md                 # Gameplay single source of truth (biomes, items, mobs, bosses, sprites)

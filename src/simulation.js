@@ -319,20 +319,54 @@ function spawnLevelBonusExtras(lvl) {
     }
   });
 
-  // 2. Place SMW Secret Red Flag / Keyhole Exit on elevated secret perches on Worlds X-1 & 9-2!
+  // 2. True SMW Secret Exit (2-Step Key + Locked Keyhole) on Worlds X-1 & 9-2!
   const hasSecretExit = !game.debugLevel && !lvl.axePos && (lvl.code.endsWith('-1') || lvl.code === '9-2');
   if (hasSecretExit) {
-    const secBase = Math.max(30, Math.min(W - 34, Math.floor(W * 0.68)));
+    // 2a. Place the Locked Red Flag / Keyhole Exit on an elevated perch (~68-78% into stage)
+    const secBase = Math.max(38, Math.min(W - 34, Math.floor(W * 0.70)));
     for (let dc = 0; dc <= 20; dc++) {
       const c = secBase + dc;
       if (c >= W - 26) break;
-      // Place high floating golden Keyhole Exit on row 5 above clear air (reachable via blocks, Raccoon fly, Yoshi, or Wall-Jump!)
       if (lvl.grid[5][c] === '.' && lvl.grid[4][c] === '.' && lvl.grid[3][c] === '.') {
         game.secretGoal = {
-          x: c * TILE, y: 4 * TILE, w: 16, h: 32,
-          triggered: false,
+          x: c * TILE, y: 3 * TILE, w: 16, h: 32,
+          triggered: false, hintCooldown: 0,
         };
         break;
+      }
+    }
+
+    // 2b. Hide the Golden Key earlier (~28-54%) high above an elevated brick/platform/pipe so it's never bumped accidentally!
+    if (game.secretGoal) {
+      const keyMinC = Math.max(16, Math.floor(W * 0.28));
+      const keyMaxC = Math.min(Math.floor(game.secretGoal.x / TILE) - 16, Math.floor(W * 0.54));
+      let keyPlaced = false;
+      // Pass 1: Prefer a high secret spot 3 tiles above an upper block/ledge/pipe (rows 2..4)
+      for (let c = keyMinC; c <= keyMaxC && !keyPlaced; c++) {
+        for (let r = 5; r <= 8; r++) {
+          const ch = lvl.grid[r] ? lvl.grid[r][c] : '.';
+          if (isSolidTile(ch) || ch === '=') {
+            const kr = Math.max(2, Math.min(4, r - 3));
+            if (lvl.grid[kr][c] === '.' && lvl.grid[kr - 1][c] === '.') {
+              game.secretKey = {
+                x: c * TILE + 2, y: kr * TILE + 2, w: 12, h: 12,
+                collected: false,
+              };
+              keyPlaced = true;
+              break;
+            }
+          }
+        }
+      }
+      // Pass 2 fallback: High aerial sky spot (row 3) reachable via blocks, Raccoon/Tanooki flight, Yoshi, or Wall-Jump
+      for (let c = keyMinC; c <= keyMaxC && !keyPlaced; c++) {
+        if (lvl.grid[3][c] === '.' && lvl.grid[2][c] === '.') {
+          game.secretKey = {
+            x: c * TILE + 2, y: 3 * TILE + 2, w: 12, h: 12,
+            collected: false,
+          };
+          keyPlaced = true;
+        }
       }
     }
   }
@@ -441,6 +475,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   game.iceBlocks = [];
   game.yoshis = [];
   game.starCoins = [];
+  game.secretKey = null;
   game.secretGoal = null;
   const lvl = buildActiveLevelForStart(worldIdx);
   game.worldIdx = worldIdx;
@@ -3129,25 +3164,44 @@ export function checkGoals() {
       }
     }
   }
-  // 2. SMW Secret Keyhole / Red Flag Exit: awards +5000 + 1-UP, records 🔑 badge & clears stage!
+  // 2a. Collect Hidden SMW Golden Key (carried behind Mario to unlock the Secret Keyhole Exit!)
+  if (game.secretKey && !game.secretKey.collected && aabb(p, game.secretKey)) {
+    game.secretKey.collected = true;
+    p.hasSecretKey = true;
+    AudioSys.sfx.starCoin(3);
+    addScore(1000, game.secretKey.x + 6, game.secretKey.y - 6, '🔑 GOT SECRET KEY!');
+    spawnParticles(game.secretKey.x + 6, game.secretKey.y + 6, '#FACC15', 14, 95);
+    spawnParticles(game.secretKey.x + 6, game.secretKey.y + 6, '#FFFFFF', 6, 70);
+  }
+  // 2b. SMW Secret Keyhole / Red Flag Exit: LOCKED until Mario brings the Golden Key (never accidental!)
   if (game.secretGoal && !game.secretGoal.triggered && aabb(p, game.secretGoal)) {
-    game.secretGoal.triggered = true;
-    clearAllInputs();
-    AudioSys.stopMusic();
-    AudioSys.sfx.secretExit();
-    game.lives++;
-    addScore(5000, game.secretGoal.x + 8, game.secretGoal.y - 6, '🔑 SECRET EXIT! +5000');
-    spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#EF4444', 14, 110);
-    spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#FFD54F', 14, 95);
-    if (!game.debugLevel && lvl) {
-      const secMap = getCampaignSecretExitsMap();
-      secMap[lvl.id] = true;
-      // Secret Exit bonus shortcut: unlock up to 2 stages ahead on Worlds 1-8!
-      if (lvl.id <= 31) setCampaignUnlocked(Math.min(32, lvl.id + 2));
-      flushSave();
+    if (!p.hasSecretKey) {
+      if ((game.tick - (game.secretGoal.lastHintTick || -10)) >= 1.5) {
+        game.secretGoal.lastHintTick = game.tick;
+        AudioSys.sfx.bump();
+        game.popups.push({ x: game.secretGoal.x + 8, y: game.secretGoal.y - 6, text: '🔒 NEED GOLDEN KEY!', timer: 1.35, vy: -20, color: '#FDE047' });
+        spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#94A3B8', 6, 55);
+      }
+    } else {
+      p.hasSecretKey = false;
+      game.secretGoal.triggered = true;
+      clearAllInputs();
+      AudioSys.stopMusic();
+      AudioSys.sfx.secretExit();
+      game.lives++;
+      addScore(5000, game.secretGoal.x + 8, game.secretGoal.y - 6, '🔑 SECRET EXIT! +5000');
+      spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#EF4444', 14, 110);
+      spawnParticles(game.secretGoal.x + 8, game.secretGoal.y + 12, '#FFD54F', 14, 95);
+      if (!game.debugLevel && lvl) {
+        const secMap = getCampaignSecretExitsMap();
+        secMap[lvl.id] = true;
+        // Secret Exit bonus shortcut: unlock up to 2 stages ahead on Worlds 1-8!
+        if (lvl.id <= 31) setCampaignUnlocked(Math.min(32, lvl.id + 2));
+        flushSave();
+      }
+      finishLevelSuccess();
+      return;
     }
-    finishLevelSuccess();
-    return;
   }
   if (lvl.checkpointCol > 0 && !game.checkpointReached && p.x + p.w >= lvl.checkpointCol * TILE && p.x <= lvl.checkpointCol * TILE + 16) {
     game.checkpointReached = true; AudioSys.sfx.checkpoint(); addScore(500, lvl.checkpointCol * TILE + 8, p.y - 10, 'CHECKPOINT!'); spawnParticles(lvl.checkpointCol * TILE + 8, p.y, '#69F0AE', 12, 90);

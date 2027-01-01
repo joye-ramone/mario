@@ -986,29 +986,67 @@ export function render() {
       ctx.restore();
     }
   }
+  // Draw Hidden SMW Golden Key (off the main path!)
+  if (!game.inBonusRoom && game.secretKey && !game.secretKey.collected) {
+    const sk = game.secretKey;
+    const kx = Math.floor(sk.x - camX), ky = Math.floor(sk.y + Math.sin(game.tick * 5) * 2.5);
+    if (kx >= -24 && kx <= viewport.w + 24) {
+      const kGlow = getCachedGlow('skey_gl', 13, [
+        [0, 'rgba(253, 224, 71, 0.52)'], [0.6, 'rgba(245, 158, 11, 0.18)'], [1, 'rgba(245, 158, 11, 0)'],
+      ]);
+      ctx.drawImage(kGlow, kx - 7, ky - 7);
+      dm('skey', SPR_SECRET_KEY, { K: '#78350F', Y: '#FACC15', H: '#FEF9C3' }, kx, ky);
+    }
+  }
+  // Draw SMW Secret Red Flag / Keyhole Exit (LOCKED iron keyhole until Mario carries the Golden Key!)
   if (!game.inBonusRoom && game.secretGoal && !game.secretGoal.triggered) {
     const sg = game.secretGoal;
     const gx = Math.floor(sg.x - camX), gy = Math.floor(sg.y);
     if (gx >= -24 && gx <= viewport.w + 24) {
-      // Secret Red Flagpole + hovering golden SMW Key!
+      const hasKey = !!(game.player && game.player.hasSecretKey);
+      if (hasKey) {
+        const uGlow = getCachedGlow('sgoal_gl', 18, [
+          [0, 'rgba(253, 224, 71, 0.45)'], [0.6, 'rgba(239, 68, 68, 0.16)'], [1, 'rgba(239, 68, 68, 0)'],
+        ]);
+        ctx.drawImage(uGlow, gx - 10, gy - 4);
+      }
+      // Secret Red Flagpole + waving red pennant
       ctx.fillStyle = '#0F172A'; ctx.fillRect(gx + 6, gy + 4, 4, 28);
-      ctx.fillStyle = '#F8FAFC'; ctx.fillRect(gx + 7, gy + 4, 2, 28);
-      const wave = Math.sin(game.tick * 9) * 1.5;
-      ctx.fillStyle = '#EF4444';
+      ctx.fillStyle = hasKey ? '#FEF08A' : '#CBD5E1'; ctx.fillRect(gx + 7, gy + 4, 2, 28);
+      const wave = Math.sin(game.tick * (hasKey ? 10 : 5)) * 1.5;
+      ctx.fillStyle = hasKey ? '#EF4444' : '#991B1B';
       ctx.fillRect(gx - 5, gy + 6 + Math.round(wave), 12, 8);
-      ctx.fillStyle = '#FDE047';
+      ctx.fillStyle = hasKey ? '#FDE047' : '#CBD5E1';
       ctx.fillRect(gx - 2, gy + 8 + Math.round(wave), 4, 4);
-      const kbob = Math.round(Math.sin(game.tick * 5) * 2);
-      dm('skey', SPR_SECRET_KEY, { K: '#78350F', Y: '#FACC15', H: '#FEF9C3' }, gx + 2, gy - 10 + kbob);
+      // Keyhole Gate Lock Emblem on pole (dark iron when locked, glowing gold when unlocked!)
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(gx + 3, gy + 18, 10, 11);
+      ctx.fillStyle = hasKey ? '#FACC15' : '#64748B';
+      ctx.fillRect(gx + 4, gy + 19, 8, 9);
+      // Classic keyhole silhouette
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(gx + 6, gy + 21, 4, 3);
+      ctx.fillRect(gx + 7, gy + 24, 2, 3);
     }
   }
 
   // Draw Mario (normal foreground)
   if (!marioBehindPipe && game.player && !(game.mode === 'flag_anim' && game.flagAnimPhase >= 3)) {
     drawMario(game.player, camX);
+    // Carried SMW Golden Key bobbing behind Mario's shoulder!
+    if (game.player.hasSecretKey) {
+      const p = game.player;
+      const kx = Math.floor(p.x - camX + (p.facing < 0 ? p.w + 3 : -13));
+      const ky = Math.floor(p.y - 2 + Math.sin(game.tick * 7) * 2);
+      const kGlow = getCachedGlow('skey_gl', 13, [
+        [0, 'rgba(253, 224, 71, 0.52)'], [0.6, 'rgba(245, 158, 11, 0.18)'], [1, 'rgba(245, 158, 11, 0)'],
+      ]);
+      ctx.drawImage(kGlow, kx - 7, ky - 7);
+      dm('skey', SPR_SECRET_KEY, { K: '#78350F', Y: '#FACC15', H: '#FEF9C3' }, kx, ky);
+    }
   }
 
-  // Compact in-canvas SMB3 P-Meter, 3-Star-Coin tracker, & P-Switch countdown badge
+  // Compact in-canvas SMB3 P-Meter, 3-Star-Coin tracker, carried Key badge, & P-Switch countdown badge
   if (game.mode === 'playing') {
     if (!game.inBonusRoom && game.starCoins && game.starCoins.length === 3) {
       const scX = viewport.w - (game.pSwitchTimer > 0 ? 114 : 52), scY = 8;
@@ -1023,6 +1061,14 @@ export function render() {
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';
         ctx.fillText('★', scX + 9 + i * 13, scY + 10);
+      }
+      if (game.player && game.player.hasSecretKey) {
+        const kbX = scX - 20;
+        ctx.fillStyle = 'rgba(15,23,42,0.78)';
+        ctx.fillRect(kbX, scY, 17, 13);
+        ctx.strokeStyle = '#FACC15';
+        ctx.strokeRect(kbX + 0.5, scY + 0.5, 16, 12);
+        dm('skey', SPR_SECRET_KEY, { K: '#78350F', Y: '#FACC15', H: '#FEF9C3' }, kbX + 3, scY + 1);
       }
     }
     if (game.player && (game.player.power === 3 || game.player.power === 7) && (game.player.pMeter > 0.08 || game.player.flyTimer > 0)) {

@@ -667,7 +667,7 @@ console.log('✓ Verified World 9 biomes (Desert, Ghost, Airship, Volcano), 6 ne
 }
 console.log('✓ Verified Chunk 1: Yoshi Companion (Mount, Tongue Gulp, 3-Way Fire Breath, Shield Dismount & Quick Save)');
 
-// 15. Chunk 2: 3 Golden Star Coins per Stage + Secret Red Flag / Keyhole Exits
+// 15. Chunk 2: 3 Golden Star Coins per Stage + True SMW 2-Step Golden Key & Locked Keyhole Exit
 {
   save.campaign = 'classic';
   save.starCoinsByLevel = {};
@@ -675,7 +675,9 @@ console.log('✓ Verified Chunk 1: Yoshi Companion (Mount, Tongue Gulp, 3-Way Fi
   startNewRun(0);
   game.mode = 'playing';
   assert(game.starCoins.length === 3, '1-1 must spawn 3 oversized Golden Star Coins');
-  assert(game.secretGoal && !game.secretGoal.triggered, '1-1 must spawn SMW Secret Red Flag / Keyhole Exit');
+  assert(game.secretKey && !game.secretKey.collected, '1-1 must hide an SMW Golden Key off the main path');
+  assert(game.secretGoal && !game.secretGoal.triggered, '1-1 must spawn a locked SMW Secret Red Flag / Keyhole Exit');
+  assert(game.secretKey.x < game.secretGoal.x && game.secretKey.y <= 5 * TILE, 'Hidden Golden Key must sit elevated and earlier than the Keyhole Exit');
   const startLives = game.lives;
   for (const sc of game.starCoins) {
     game.player.x = sc.x;
@@ -685,15 +687,42 @@ console.log('✓ Verified Chunk 1: Yoshi Companion (Mount, Tongue Gulp, 3-Way Fi
   assert(game.starCoins.every((s) => s.collected), 'All 3 Star Coins must be collectible');
   assert(save.starCoinsByLevel[1] === 7, `Collecting all 3 Star Coins must persist bitmask 7 (got ${save.starCoinsByLevel[1]})`);
   assert(game.lives === startLives + 1, 'Collecting 3/3 Star Coins must award 1-UP');
-  // Touch Secret Goal -> triggers instant secret clear, marks secretExitsByLevel[1] = true, & unlocks 2-stage shortcut!
+
+  // Touching Secret Goal WITHOUT Golden Key must NOT clear stage (locked, never accidental!)
   save.highestUnlocked = 1;
   const sg = game.secretGoal;
   game.player.x = sg.x;
   game.player.y = sg.y + 4;
   update(1 / 60);
-  assert(sg.triggered && save.secretExitsByLevel[1] === true && game.mode === 'result' && save.highestUnlocked >= 3, 'Touching Secret Exit must trigger secret clear, persist 🔑 badge & unlock 2-stage shortcut');
+  assert(!sg.triggered && !save.secretExitsByLevel[1] && game.mode === 'playing', 'Touching Secret Keyhole WITHOUT Golden Key must remain locked and never end the stage');
+
+  // Grab Hidden Golden Key -> persists across Quick Save / Quick Load -> unlocks Secret Exit!
+  game.player.x = game.secretKey.x;
+  game.player.y = game.secretKey.y;
+  update(1 / 60);
+  assert(game.secretKey.collected && game.player.hasSecretKey === true, 'Picking up hidden Golden Key must set hasSecretKey=true');
+  saveQuickState();
+  game.player.hasSecretKey = false;
+  loadQuickState();
+  assert(game.player.hasSecretKey === true && game.secretKey.collected === true, 'Quick Load must restore carried Golden Key');
+
+  // Now touch Secret Keyhole WITH Golden Key -> triggers secret clear, 🔑 badge & 2-stage shortcut!
+  game.player.x = game.secretGoal.x;
+  game.player.y = game.secretGoal.y + 4;
+  update(1 / 60);
+  assert(game.secretGoal.triggered && save.secretExitsByLevel[1] === true && game.mode === 'result' && save.highestUnlocked >= 3, 'Touching Secret Keyhole WITH Golden Key must unlock secret clear, persist 🔑 badge & 2-stage shortcut');
+
+  // Verify every X-1 & 9-2 stage across Classic & Remix B spawns both Golden Key & Locked Keyhole cleanly
+  for (const camp of ['classic', 'remix']) {
+    save.campaign = camp;
+    for (const idx of [0, 4, 8, 12, 16, 20, 24, 28, 32, 33, 36]) {
+      startNewRun(idx);
+      assert(game.secretKey && game.secretGoal && game.secretKey.x < game.secretGoal.x, `${camp} idx=${idx} (${game.level.code}) must spawn both Golden Key and Locked Keyhole`);
+    }
+  }
+  save.campaign = 'classic';
 }
-console.log('✓ Verified Chunk 2: 3 Star Coins (1-UP & bitmask) + Secret Red Flag / Keyhole Exits');
+console.log('✓ Verified Chunk 2: 3 Star Coins (1-UP & bitmask) + True SMW 2-Step Golden Key & Locked Keyhole Exits');
 
 // 16. Chunk 3: SMW Spin Jump, NSMB Wall-Jump, Ground Pound, SMB3 Hammer Suit & Frog Suit
 {

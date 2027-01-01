@@ -1,4 +1,4 @@
-# Super Mario — Gameplay Guide & Reference (`v55`)
+# Super Mario — Gameplay Guide & Reference (`v56`)
 
 > **Gameplay Single Source of Truth** — all controls, moves, Mario forms, Yoshi mechanics, power-ups, active items, biomes, stages, enemies, bosses, World Map, and Toad Houses.  
 > **Play Online / Install Offline App:** https://joye-ramone.github.io/mario/  
@@ -86,7 +86,7 @@
 ### Active Stage Items & Mechanisms
 - **Blue P-Switch:** Stomp to temporarily swap all Bricks ↔ Coins with an on-screen countdown timer.
 - **3 Golden Star Coins per Stage:** Hidden at early, mid, and late positions in every stage (`+1000` each; collecting all 3 in one run awards a **1-UP** and marks `🪙3/3` on the stage card).
-- **Secret Red Flag / Keyhole Exit:** Elevated secret goal on `X-1` stages and `9-2`. Grants `+5000`, a **1-UP**, a `🔑` badge, an instant stage clear, a **2-stage unlock shortcut**, and a rainbow shortcut trail on the World Map.
+- **Secret Red Flag / Keyhole Exit (2-Step Key + Keyhole):** Appears on `X-1` stages and `9-2`. First find the **hidden Golden Key** perched high off the main path (~28–54% into the stage) — it follows behind Mario's shoulder once grabbed — then carry it to the **locked Red Flag / Keyhole Exit** ahead (~70% into the stage). Touching the Keyhole without the key shows `"🔒 NEED GOLDEN KEY!"` so it can never be triggered accidentally. Unlocking it grants `+5000`, a **1-UP**, a `🔑` badge, an instant stage clear, a **2-stage unlock shortcut**, and a rainbow shortcut trail on the World Map.
 - **Mid-Stage Checkpoints:** Turns green when touched (`+500`); respawns Mario safely with brief invulnerability.
 - **Warp Pipes & Warp Zones:** Enter Coin Bonus Rooms underground, or climb above `1-2` and `4-2` to reach classic multi-world **Warp Zones**.
 - **Beanstalk Vines & Cloud Heaven:** Hit hidden Vine blocks to climb into sky bonus rooms with coin trails and a rideable **Cloud Lift**.
