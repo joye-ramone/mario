@@ -1021,4 +1021,52 @@ console.log('✓ Verified Chunk 6: Pixel World Map & Toad House Bonus Chests (cl
 }
 console.log('✓ Verified v54 Doc-Alignment Fixes: 9-2 King Boo, Small+Yoshi carry, Bullet Bill counters, Pokey shrink, Giant Koopa 2x shell, Chargin Chuck HP/speed & Stone Statue crush');
 
+// 20. v55 Underwater Swim Animation (Normal rapid-tap + Frog Suit continuous cycle + bubbles + 10-3 mid-water exit pipe)
+{
+  const SWIM_CYCLE = ['swim1', 'swim2', 'swim3', 'swim2'];
+
+  // 20a. Normal Mario rapid-tapping Jump in 2-2 Coral Reef must cycle through ALL 3 swim poses (never stuck on swim2!)
+  startNewRun(5); // 2-2 Underwater
+  game.mode = 'playing';
+  game.player.y = 6 * TILE;
+  game.player.onGround = false;
+  const seenNormal = new Set();
+  for (let f = 0; f < 45; f++) {
+    if (f % 6 === 0) inputTimers.jumpBuffer = 0.1; // rapid 10 taps/sec swimming
+    update(1 / 60);
+    seenNormal.add(SWIM_CYCLE[Math.floor(game.player.animTimer) % 4]);
+  }
+  assert(seenNormal.has('swim1') && seenNormal.has('swim2') && seenNormal.has('swim3'), `Normal rapid underwater swimming must cycle swim1/swim2/swim3 (got ${[...seenNormal].join(',')})`);
+
+  // 20b. Frog Suit holding Jump + Right in 10-3 Shipwreck must cycle through ALL 3 swim poses & emit bubbles!
+  startNewRun(38); // 10-3 Shipwreck
+  game.mode = 'playing';
+  game.player.power = 6;
+  game.player.y = 6 * TILE;
+  game.player.onGround = false;
+  game.particles = [];
+  keys.jump = true; keys.right = true;
+  const seenFrog = new Set();
+  for (let f = 0; f < 60; f++) {
+    update(1 / 60);
+    seenFrog.add(SWIM_CYCLE[Math.floor(game.player.animTimer) % 4]);
+  }
+  keys.jump = false; keys.right = false;
+  assert(seenFrog.has('swim1') && seenFrog.has('swim2') && seenFrog.has('swim3'), `Frog Suit swimming while holding Jump must cycle swim1/swim2/swim3 (got ${[...seenFrog].join(',')})`);
+  assert(game.particles.some((pt) => pt.bubble), 'Frog Suit underwater swimming must spawn bubble particles');
+
+  // 20c. 10-3 Shipwreck mid-water exitGoalPipe entry works while swimming off the floor!
+  const ex = game.level.exitGoalPipe;
+  assert(ex, '10-3 Shipwreck must have exitGoalPipe');
+  game.player.x = ex.col * TILE - game.player.w + 2;
+  game.player.y = ex.topRow * TILE;
+  game.player.onGround = false;
+  game.player.vx = 80;
+  keys.right = true;
+  update(1 / 60);
+  keys.right = false;
+  assert(game.mode === 'pipe_anim', `10-3 mid-water exit pipe must trigger pipe_anim (got mode=${game.mode})`);
+}
+console.log('✓ Verified v55 Underwater Swim Animation: rapid-tap breaststroke, Frog Suit continuous swim & bubbles, and 10-3 mid-water exit pipe');
+
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

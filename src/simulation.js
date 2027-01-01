@@ -1549,9 +1549,22 @@ export function updatePlayer(dt) {
       if (moveDir !== 0) { p.vx = moveDir * fSpd; p.facing = moveDir; }
       else p.vx *= 0.82;
       const vDir = (keys.down ? 1 : 0) - (keys.jump ? 1 : 0);
-      if (vDir !== 0) { p.vy = vDir * 128; p.swimAnimTimer = 0.25; }
+      if (vDir !== 0) { p.vy = vDir * 128; }
       else p.vy *= 0.80;
-      if (inputTimers.jumpBuffer > 0) { inputTimers.jumpBuffer = 0; AudioSys.sfx.swim(); }
+      if (moveDir !== 0 || vDir !== 0) {
+        p.swimAnimTimer = Math.max(p.swimAnimTimer, 0.18);
+      }
+      if (inputTimers.jumpBuffer > 0) {
+        inputTimers.jumpBuffer = 0;
+        p.swimAnimTimer = 0.34;
+        AudioSys.sfx.swim();
+        game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 6, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
+      }
+      p.bubbleTimer = (p.bubbleTimer === undefined ? 0.8 : p.bubbleTimer) - dt;
+      if (p.bubbleTimer <= 0) {
+        p.bubbleTimer = (moveDir !== 0 || vDir !== 0) ? (0.45 + Math.random() * 0.35) : (1.1 + Math.random() * 0.6);
+        game.particles.push({ x: p.x + (p.facing > 0 ? 10 : 2), y: p.y + 5, vx: 0, vy: -28, size: 3, color: '#BAE6FD', life: 1.0, grav: -8, bubble: true, wobble: Math.random() * 6 });
+      }
     } else {
       // Authentic 1985 NES Underwater Swimming Physics + Trench Whirlpool Suction!
       const maxSpeed = p.onGround ? 70 : (running ? 98 : 82);
@@ -1570,7 +1583,7 @@ export function updatePlayer(dt) {
         p.vy = -126;
         p.onGround = false;
         inputTimers.jumpBuffer = 0;
-        p.swimAnimTimer = 0.34;
+        p.swimAnimTimer = 0.36;
         AudioSys.sfx.swim();
         game.particles.push({ x: p.x + (p.facing > 0 ? 11 : 1), y: p.y + 4, vx: p.facing * 5, vy: -34, size: 4, color: '#E0F2FE', life: 0.85, grav: -10, bubble: true, wobble: Math.random() * 6 });
       }
@@ -1894,7 +1907,12 @@ export function updatePlayer(dt) {
     return;
   }
   if (p.onGround && Math.abs(p.vx) > 8) p.animTimer += dt * (3.2 + Math.abs(p.vx) * 0.068);
-  else if (underwater && !p.onGround) p.animTimer += dt * (p.swimAnimTimer > 0 ? 11 : 4.5);
+  else if (underwater && !p.onGround) {
+    const swimSpeed = (p.swimAnimTimer > 0)
+      ? 10.5
+      : ((Math.abs(p.vx) > 18 || Math.abs(p.vy) > 18) ? 7.2 : 4.2);
+    p.animTimer += dt * swimSpeed;
+  }
   else p.animTimer = 0;
 }
 
@@ -3151,8 +3169,8 @@ export function checkGoals() {
       addScore(bonus, fx + 8, p.y, `+${bonus}`); return;
     }
   }
-  // Underground & Underwater Horizontal Exit Pipe -> Emerge into Authentic 1985 NES Outdoor Flagpole Yard (1-2, 2-2, 4-2, 7-2)!
-  if (lvl.exitGoalPipe && (p.onGround || activeTheme() === 'underwater')) {
+  // Underground & Underwater Horizontal Exit Pipe -> Emerge into Authentic 1985 NES Outdoor Flagpole Yard (1-2, 2-2, 4-2, 7-2, 10-3)!
+  if (lvl.exitGoalPipe && (p.onGround || activeTheme() === 'underwater' || activeTheme() === 'shipwreck')) {
     const ex = lvl.exitGoalPipe;
     const mouthX = ex.col * TILE;
     const mouthTop = ex.topRow * TILE;

@@ -1,4 +1,4 @@
-# Super Mario — Gameplay Guide & Reference (`v54`)
+# Super Mario — Gameplay Guide & Reference (`v55`)
 
 > **Gameplay Single Source of Truth** — all controls, moves, Mario forms, Yoshi mechanics, power-ups, active items, biomes, stages, enemies, bosses, World Map, and Toad Houses.  
 > **Play Online / Install Offline App:** https://joye-ramone.github.io/mario/  

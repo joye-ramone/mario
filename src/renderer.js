@@ -3081,13 +3081,8 @@ function drawMario(p, camX) {
 
   const showSmall = !big || (p.growTimer > 0 && Math.floor(p.growTimer * 28) % 2 === 1);
   const onClimb = !!p.climbingVine || (game.mode === 'flag_anim' && (game.flagAnimPhase === 0 || game.flagAnimPhase === 1));
-  const swimFrame = () => {
-    if (p.swimAnimTimer > 0.22) return 'swim2';      // Reach forward & tuck knees
-    if (p.swimAnimTimer > 0.10) return 'swim3';      // Power wide breaststroke kick
-    if (p.swimAnimTimer > 0) return 'swim1';         // Streamlined follow-through glide
-    if (Math.abs(p.vx) > 18) return ['swim1', 'swim2', 'swim3', 'swim1'][Math.floor(game.tick * 6.5) % 4];
-    return (Math.floor(game.tick * 4) % 2 === 0) ? 'swim1' : 'swim2';
-  };
+  const SWIM_CYCLE = ['swim1', 'swim2', 'swim3', 'swim2'];
+  const swimFrame = () => SWIM_CYCLE[Math.floor(p.animTimer) % 4];
 
   if (showSmall) {
     let frame = 'idle';
