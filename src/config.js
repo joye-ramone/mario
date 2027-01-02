@@ -3,7 +3,7 @@
  * Zero DOM dependencies — safe to import in both browser and Node.js test suites.
  */
 
-export const APP_VERSION = 'v57';
+export const APP_VERSION = 'v58';
 export const STORAGE_KEY = 'mario_pwa_state_v1';
 export const QUICKSAVE_KEY = 'mario_pwa_quicksave_v1';
 
@@ -13,6 +13,30 @@ export const STEP = 1 / 60;
 
 export const isSolidTile = (ch) => 'GBC?MSUXT[]{}KkEVQ'.includes(ch);
 export const isHiddenBlock = (ch) => ch === '1' || ch === 'H';
+
+export const DIFFICULTY_ORDER = ['easy', 'normal', 'hard', 'extreme'];
+export const DIFFICULTIES = {
+  easy: {
+    id: 'easy', label: 'Easy', badge: '🌿 Easy',
+    desc: 'Fewer mobs, slower foes, rare flying hazards & 5 starting lives',
+    startLives: 5, mobDensity: 0.65, speedMult: 0.84, dangerInterval: 1.55, bossHpDelta: -1, timeBonus: 60,
+  },
+  normal: {
+    id: 'normal', label: 'Normal', badge: '🍄 Normal',
+    desc: 'Balanced classic arcade enemy counts & hazard pacing',
+    startLives: 3, mobDensity: 1.0, speedMult: 1.0, dangerInterval: 1.0, bossHpDelta: 0, timeBonus: 0,
+  },
+  hard: {
+    id: 'hard', label: 'Hard', badge: '🔥 Hard',
+    desc: 'More mobs, faster foes, brisker flying dangers & +2 boss HP',
+    startLives: 3, mobDensity: 1.32, speedMult: 1.16, dangerInterval: 0.72, bossHpDelta: 2, timeBonus: 0,
+  },
+  extreme: {
+    id: 'extreme', label: 'Extreme', badge: '💀 Extreme',
+    desc: 'Dense mob packs, relentless flying hazards, +4 boss HP & 2 lives',
+    startLives: 2, mobDensity: 1.60, speedMult: 1.30, dangerInterval: 0.54, bossHpDelta: 4, timeBonus: -30,
+  },
+};
 
 export const THEMES = {
   midnight: { name: 'Midnight', bg: '#151724', surface: '#202438', text: '#E6ECFA' },

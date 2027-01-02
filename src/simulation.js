@@ -8,7 +8,7 @@ import {
 } from './config.js';
 import {
   game, save, viewport, selection, uiHooks,
-  createPlayer, activeArea, activeTheme, isPermStarActive, isExtraPowerupsEnabled, desiredTrack,
+  createPlayer, activeArea, activeTheme, isPermStarActive, isExtraPowerupsEnabled, desiredTrack, getDifficultyConfig,
   getActiveMetaList, setCampaignUnlocked, getCampaignStarsMap, getCampaignBestMap, getCampaignStarCoinsMap, getCampaignSecretExitsMap,
   flushSave, getTile, setTile, aabb, aabbRect, markDirty,
 } from './state.js';
@@ -430,7 +430,8 @@ export function startNewRun(worldIdx) {
   game.reserveItem = isExtraPowerupsEnabled() ? (game.toadHouseGift || null) : null;
   game.toadHouseGift = null;
   selection.worldIdx = worldIdx;
-  game.score = 0; game.coins = 0; game.lives = 3; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
+  const diff = getDifficultyConfig();
+  game.score = 0; game.coins = 0; game.lives = diff.startLives; game.loopCount = 0; game.continuesUsed = 0; game.checkpointReached = false;
   startLevel(worldIdx, false, 0);
 }
 
@@ -448,7 +449,7 @@ export function startDebugLevel(biomeKey, forcePermStar = true) {
 }
 
 export function continueRun() {
-  game.lives = 3;
+  game.lives = getDifficultyConfig().startLives;
   game.continuesUsed = (game.continuesUsed || 0) + 1;
   startLevel(game.worldIdx, game.checkpointReached, 0);
   uiHooks.showActionToast(`▶ Continued World ${game.level.code} (∞)`);
@@ -469,6 +470,7 @@ function shrinkOrDefeatPokey(e) {
 
 export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   const carryYoshi = !!(keepPower !== null && game.player && game.player.ridingYoshi);
+  const diff = getDifficultyConfig();
   game.pSwitchTimer = 0;
   game.pSwitchTickAccum = 0;
   game.pSwitchSwapped = [];
@@ -486,16 +488,16 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
   game.mode = 'intro';
   game.introTimer = 0.95;
   game.hurryTriggered = false;
-  game.cheepSpawnTimer = 1.4;
-  game.bulletStormTimer = 2.0;
-  game.bowserApproachTimer = 4.2;
+  game.cheepSpawnTimer = 1.4 * diff.dangerInterval;
+  game.bulletStormTimer = 2.0 * diff.dangerInterval;
+  game.bowserApproachTimer = 4.2 * diff.dangerInterval;
   game.timeTallyTimer = 0;
   game.timeTallyTotal = 0;
   game.lakituRespawnTimer = 0;
   game.rescueShown = false;
   AudioSys.setHurry(false);
   AudioSys.stopMusic();
-  game.timeLeft = Math.max(240, lvl.timeLimit - game.loopCount * 40);
+  game.timeLeft = Math.max(200, lvl.timeLimit + (diff.timeBonus || 0) - game.loopCount * 40);
   if (!fromCheckpoint) {
     game.levelCoins = 0; game.levelStartScore = game.score;
     game.checkpointReached = false; game.lostLifeInLevel = false; game.topFlagHit = false;
@@ -556,17 +558,61 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
     return 'bowser';
   };
 
-  const sm = 1 + game.loopCount * 0.16;
-  game.enemies = lvl.enemies.map((e) => {
+  const sm = (1 + game.loopCount * 0.16) * diff.speedMult;
+  const PROTECTED_MOBS = new Set(['boss', 'lakitu', 'angry_sun', 'thwomp', 'chuck']);
+  const CLONEABLE_MOBS = new Set(['goomba', 'koopa', 'paratroopa', 'buzzy', 'cheep', 'blooper', 'boo', 'bobomb', 'drybones', 'wiggler', 'torpedo']);
+  const isOutdoorTheme = !['underwater', 'shipwreck', 'castle', 'underground', 'ghost'].includes(lvl.theme);
+
+  // Abstract difficulty mob-count scaling (thin packs on Easy, reinforce safe packs on Hard/Extreme)
+  let rawEnemies = lvl.enemies;
+  if (diff.mobDensity < 0.99) {
+    const typeCounts = new Map();
+    for (const e of rawEnemies) typeCounts.set(e.type, (typeCounts.get(e.type) || 0) + 1);
+    const seenByType = new Map();
+    let regularIdx = 0;
+    rawEnemies = rawEnemies.filter((e) => {
+      if (PROTECTED_MOBS.has(e.type)) return true;
+      const seen = seenByType.get(e.type) || 0;
+      seenByType.set(e.type, seen + 1);
+      // Always preserve at least 1 of every mob type in the stage
+      if (seen === 0 || (typeCounts.get(e.type) || 0) <= 1) return true;
+      regularIdx++;
+      return (regularIdx % 3) !== 1; // ~66% mob density on Easy
+    });
+  } else if (diff.mobDensity > 1.01) {
+    const targetExtras = Math.max(2, Math.round(rawEnemies.length * (diff.mobDensity - 1.0)));
+    const clonePool = rawEnemies.filter((e) => CLONEABLE_MOBS.has(e.type) && e.x > Math.max(128, game.player.x + 110));
+    const extras = [];
+    const step = Math.max(1, Math.floor(clonePool.length / Math.max(1, targetExtras)));
+    for (let idx = 0; idx < clonePool.length && extras.length < targetExtras; idx += step) {
+      const src = clonePool[idx];
+      const offX = ((extras.length % 2 === 0) ? 22 : -22);
+      const nx = Math.max(128, Math.min((lvl.width - 18) * TILE, src.x + offX));
+      const nc = Math.floor(nx / TILE), nr = Math.floor(src.y / TILE);
+      if (lvl.grid[nr] && isSolidTile(lvl.grid[nr][nc])) continue;
+      const clone = { ...src, x: nx };
+      // On Extreme, promote every 2nd added outdoor walker into a leaping Green Paratroopa for aerial danger!
+      if (diff.id === 'extreme' && isOutdoorTheme && (src.type === 'goomba' || src.type === 'koopa') && (extras.length % 2 === 1)) {
+        clone.type = 'paratroopa';
+        clone.color = 'green';
+        clone.y = Math.max(3 * TILE, src.y - 6);
+      }
+      extras.push(clone);
+    }
+    rawEnemies = rawEnemies.concat(extras);
+  }
+
+  game.enemies = rawEnemies.map((e) => {
     if (e.type === 'boss') {
       const bKind = e.bossKind || autoBossKind(lvl.code);
-      const bHp = e.bossKind ? (e.hp || 4) : (bKind === 'bowser' ? (e.hp || 5) : 3);
+      const baseHp = e.bossKind ? (e.hp || 4) : (bKind === 'bowser' ? (e.hp || 5) : 3);
+      const bHp = Math.max(2, baseHp + (diff.bossHpDelta || 0));
       return {
         type: 'boss', bossKind: bKind, x: e.x, y: e.y, w: 26, h: 26,
         vx: (bKind === 'boomboom' ? -58 : -34) * sm, vy: 0, onGround: false,
         minX: e.minX, maxX: e.maxX, hp: bHp, maxHp: bHp,
-        fireTimer: e.fireTimer || 1.5, jumpTimer: e.jumpTimer || 2.0,
-        throwsHammers: !!e.throwsHammers, hammerTimer: e.hammerTimer || 2.2,
+        fireTimer: (e.fireTimer || 1.5) * diff.dangerInterval, jumpTimer: e.jumpTimer || 2.0,
+        throwsHammers: !!e.throwsHammers, hammerTimer: (e.hammerTimer || 2.2) * diff.dangerInterval,
         falseBossType: bKind === 'bowser' ? (e.falseBossType || null) : null, unmaskedType: null,
         shellSpinTimer: 0, shy: false,
         dead: false, flipped: false, hurtFlash: 0, active: false
@@ -575,7 +621,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
     if (e.type === 'hammerbro') {
       return {
         type: 'hammerbro', x: e.x, y: e.y, w: 14, h: 20, vx: -28 * sm, vy: 0, onGround: false,
-        minX: e.minX, maxX: e.maxX, throwTimer: e.throwTimer || 1.2, jumpTimer: e.jumpTimer || 2.4,
+        minX: e.minX, maxX: e.maxX, throwTimer: (e.throwTimer || 1.2) * diff.dangerInterval, jumpTimer: e.jumpTimer || 2.4,
         dead: false, flipped: false, active: false
       };
     }
@@ -598,7 +644,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
     if (e.type === 'lakitu') {
       return {
         type: 'lakitu', x: e.x, y: e.y, w: 16, h: 20, vx: 0, vy: 0,
-        throwTimer: e.throwTimer || 1.8, dead: false, flipped: false, active: false
+        throwTimer: (e.throwTimer || 1.8) * diff.dangerInterval, dead: false, flipped: false, active: false
       };
     }
     if (e.type === 'cheep') {
@@ -624,7 +670,7 @@ export function startLevel(worldIdx, fromCheckpoint = false, keepPower = null) {
     if (e.type === 'angry_sun') {
       return {
         type: 'angry_sun', x: e.x, y: 26, w: 16, h: 16, vx: 0, vy: 0,
-        state: 'hover', timer: 3.4, side: 1, swoopT: 0, startX: e.x, targetX: e.x,
+        state: 'hover', timer: 3.4 * diff.dangerInterval, side: 1, swoopT: 0, startX: e.x, targetX: e.x,
         dead: false, flipped: false, active: true
       };
     }
@@ -1030,45 +1076,50 @@ export function update(dt) {
         if (sp.comp > 0) sp.comp = Math.max(0, sp.comp - dt * 5.2);
       }
     }
-    // World 2-3 Starlight Bridge: periodic leaping Red Cheep-Cheeps from the moonlit river!
+    // World 2-3 / 7-3 Bridge: periodic leaping Red Cheep-Cheeps scaled by difficulty!
+    const diff = getDifficultyConfig();
     if (game.level.cheepSpawner && game.player.x > 18 * TILE && game.player.x < 152 * TILE) {
       game.cheepSpawnTimer -= dt;
       if (game.cheepSpawnTimer <= 0) {
-        game.cheepSpawnTimer = Math.max(0.85, 1.35 - game.loopCount * 0.15) + Math.random() * 0.85;
-        const spawnX = Math.max(game.camX + 16, Math.min(game.camX + viewport.w - 24, game.player.x - 36 + Math.random() * 140));
-        const dir = Math.random() < 0.65 ? 1 : -1;
-        game.enemies.push({
-          type: 'cheep', color: 'red', mode: 'leap',
-          x: spawnX, y: VIEW_H + 4, baseY: VIEW_H, phase: 0, w: 14, h: 12,
-          vx: dir * (44 + Math.random() * 44) + game.player.vx * 0.25,
-          vy: -(278 + Math.random() * 54), dead: false, flipped: false, active: true
-        });
+        game.cheepSpawnTimer = (Math.max(0.85, 1.35 - game.loopCount * 0.15) + Math.random() * 0.85) * diff.dangerInterval;
+        const spawnCount = (diff.id === 'extreme' && Math.random() < 0.5) || (diff.id === 'hard' && Math.random() < 0.28) ? 2 : 1;
+        for (let k = 0; k < spawnCount; k++) {
+          const spawnX = Math.max(game.camX + 16, Math.min(game.camX + viewport.w - 24, game.player.x - 36 + Math.random() * 140));
+          const dir = Math.random() < 0.65 ? 1 : -1;
+          game.enemies.push({
+            type: 'cheep', color: 'red', mode: 'leap',
+            x: spawnX, y: VIEW_H + 4 + k * 14, baseY: VIEW_H, phase: 0, w: 14, h: 12,
+            vx: (dir * (44 + Math.random() * 44) * diff.speedMult) + game.player.vx * 0.25,
+            vy: -(278 + Math.random() * 54), dead: false, flipped: false, active: true
+          });
+        }
       }
     }
-    // World 3-1 Frosty Plains: Classic NES Bullet Bill Storm from off-screen right!
+    // Bullet Bill Storm from off-screen right, scaled by difficulty!
     if (game.level.bulletStorm && game.player.x > 16 * TILE && game.player.x < (game.level.flagCol - 18) * TILE) {
       game.bulletStormTimer -= dt;
       if (game.bulletStormTimer <= 0) {
-        game.bulletStormTimer = Math.max(1.45, 2.5 - game.loopCount * 0.28) + Math.random() * 1.1;
+        game.bulletStormTimer = (Math.max(1.45, 2.5 - game.loopCount * 0.28) + Math.random() * 1.1) * diff.dangerInterval;
         AudioSys.sfx.cannon();
         const by = Math.max(3 * TILE, Math.min(10.5 * TILE, game.player.y - 16 + (Math.random() - 0.5) * 64));
         game.bullets.push({
           x: game.camX + viewport.w + 10, y: by, w: 14, h: 12,
-          vx: -(118 + game.loopCount * 14), vy: 0, dead: false
+          vx: -(118 + game.loopCount * 14) * diff.speedMult, vy: 0, dead: false
         });
       }
     }
-    // Classic NES Off-Screen Bowser Fire Breath: only during the final approach before Bowser's bridge, max 1 flame at a time!
+    // Classic NES Off-Screen Bowser Fire Breath scaled by difficulty!
     const approachStartX = Math.max(92 * TILE, (game.level.width - 96) * TILE);
+    const maxApproachFlames = diff.id === 'extreme' ? 2 : 1;
     if (game.level.bowserFireApproach && game.player.x > approachStartX && game.player.x < (game.level.width - 48) * TILE) {
       game.bowserApproachTimer -= dt;
-      if (game.bowserApproachTimer <= 0 && game.bossFlames.length === 0) {
-        game.bowserApproachTimer = Math.max(3.6, 5.2 - game.loopCount * 0.35) + Math.random() * 1.8;
+      if (game.bowserApproachTimer <= 0 && game.bossFlames.length < maxApproachFlames) {
+        game.bowserApproachTimer = (Math.max(3.6, 5.2 - game.loopCount * 0.35) + Math.random() * 1.8) * diff.dangerInterval;
         AudioSys.sfx.bowserFire();
         const fy = Math.max(3.5 * TILE, Math.min(10.5 * TILE, game.player.y + (Math.random() < 0.5 ? 0 : 12)));
         game.bossFlames.push({
           x: game.camX + viewport.w + 8, y: fy, w: 16, h: 8,
-          vx: -(96 + game.loopCount * 12), life: 4.2
+          vx: -(96 + game.loopCount * 12) * diff.speedMult, life: 4.2
         });
       }
     }
@@ -2338,18 +2389,19 @@ export function updateFireballs(dt) {
 
 export function updateBlastersAndBullets(dt) {
   const p = game.player;
+  const diff = getDifficultyConfig();
   for (const bl of game.level.blasters) {
     const bx = bl.c * TILE, by = bl.r * TILE;
     if (bx < game.camX - 16 || bx > game.camX + viewport.w + 16) continue;
     bl.timer -= dt;
     if (bl.timer <= 0) {
-      bl.timer = Math.max(1.8, 3.0 - game.loopCount * 0.35);
+      bl.timer = Math.max(1.1, (3.0 - game.loopCount * 0.35) * diff.dangerInterval);
       // Classic rule: Bill Blaster never fires if Mario stands right next to it!
       if (Math.abs((p.x + 6) - (bx + 8)) > 26) {
         const dir = p.x < bx ? -1 : 1;
         AudioSys.sfx.cannon();
         spawnParticles(bx + (dir > 0 ? 16 : 0), by + 8, '#E2E8F0', 5, 55);
-        game.bullets.push({ x: bx + (dir > 0 ? 12 : -12), y: by + 1, w: 14, h: 12, vx: dir * (105 + game.loopCount * 14), vy: 0, dead: false });
+        game.bullets.push({ x: bx + (dir > 0 ? 12 : -12), y: by + 1, w: 14, h: 12, vx: dir * (105 + game.loopCount * 14) * diff.speedMult, vy: 0, dead: false });
       }
     }
   }
@@ -2429,14 +2481,16 @@ export function updateEnemies(dt) {
       e.throwTimer -= dt;
       const onScreen = e.x >= game.camX + 6 && e.x <= game.camX + viewport.w - 14;
       if (e.throwTimer <= 0 && p.x < stopCol && onScreen) {
-        e.throwTimer = Math.max(1.65, 2.45 - game.loopCount * 0.22) + Math.random() * 0.55;
+        const diff = getDifficultyConfig();
+        e.throwTimer = (Math.max(1.65, 2.45 - game.loopCount * 0.22) + Math.random() * 0.55) * diff.dangerInterval;
         let nearbySpinies = 0;
         for (const o of game.enemies) {
           if (!o.dead && (o.type === 'spiny' || o.type === 'spiny_egg') && o.x >= game.camX - 48 && o.x <= game.camX + viewport.w + 48) {
             nearbySpinies++;
           }
         }
-        if (nearbySpinies < 3) {
+        const maxSpinies = diff.id === 'easy' ? 2 : (diff.id === 'extreme' ? 4 : 3);
+        if (nearbySpinies < maxSpinies) {
           game.enemies.push({
             type: 'spiny_egg', x: e.x + 3, y: e.y + 6, w: 12, h: 11,
             vx: (p.x < e.x ? -28 : 28) + e.vx * 0.2, vy: -95, onGround: false,
@@ -2540,7 +2594,7 @@ export function updateEnemies(dt) {
       if (e.jumpTimer <= 0 && e.onGround) { e.vy = -195; e.jumpTimer = 2.0 + Math.random() * 1.5; }
       e.throwTimer -= dt;
       if (e.throwTimer <= 0 && Math.abs(p.x - e.x) < 220) {
-        e.throwTimer = Math.max(0.95, 1.65 - game.loopCount * 0.2) + Math.random() * 0.7;
+        e.throwTimer = (Math.max(0.95, 1.65 - game.loopCount * 0.2) + Math.random() * 0.7) * getDifficultyConfig().dangerInterval;
         const dir = p.x < e.x ? -1 : 1;
         game.hammers.push({ x: e.x + 4, y: e.y - 4, vx: dir * (78 + Math.random() * 28), vy: -220, rot: 0 });
       }
@@ -2584,7 +2638,7 @@ export function updateEnemies(dt) {
         if (t >= 1) {
           e.state = 'hover';
           e.side = -e.side;
-          e.timer = 2.6 + Math.random() * 1.1;
+          e.timer = (2.6 + Math.random() * 1.1) * getDifficultyConfig().dangerInterval;
         }
       }
       if (aabbRect(p, e.x + 2, e.y + 2, e.w - 4, e.h - 4)) {
@@ -2912,9 +2966,10 @@ export function updateEnemies(dt) {
         }
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && Math.abs(p.x - e.x) < 260) {
-          e.fireTimer = 2.1 + Math.random() * 0.8; AudioSys.sfx.bowserFire();
+          const diff = getDifficultyConfig();
+          e.fireTimer = (2.1 + Math.random() * 0.8) * diff.dangerInterval; AudioSys.sfx.bowserFire();
           const fDir = e.facing || -1;
-          game.bossFlames.push({ x: e.x + 8, y: e.y + 10, w: 14, h: 8, vx: fDir * 105, life: 3.2, magic: true });
+          game.bossFlames.push({ x: e.x + 8, y: e.y + 10, w: 14, h: 8, vx: fDir * 105 * diff.speedMult, life: 3.2, magic: true });
         }
         if (aabbRect(p, e.x + 3, e.y + 3, e.w - 6, e.h - 4)) {
           if (p.starTimer > 0) { flipEnemy(e, 5000); continue; }
@@ -2944,16 +2999,17 @@ export function updateEnemies(dt) {
       if (bKind !== 'boomboom') {
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.shellSpinTimer <= 0 && Math.abs(p.x - e.x) < 280) {
-          e.fireTimer = Math.max(1.1, 2.1 - game.loopCount * 0.25) + Math.random() * 0.8; AudioSys.sfx.bowserFire();
+          const diff = getDifficultyConfig();
+          e.fireTimer = (Math.max(1.1, 2.1 - game.loopCount * 0.25) + Math.random() * 0.8) * diff.dangerInterval; AudioSys.sfx.bowserFire();
           const fDir = e.facing || -1;
           const fx = fDir > 0 ? e.x + 22 : e.x - 10;
-          game.bossFlames.push({ x: fx, y: e.y + 8 + (Math.random() < 0.5 ? 0 : 8), w: 16, h: 8, vx: fDir * (110 + game.loopCount * 15), life: 3.4, magic: bKind === 'koopaling' });
+          game.bossFlames.push({ x: fx, y: e.y + 8 + (Math.random() < 0.5 ? 0 : 8), w: 16, h: 8, vx: fDir * (110 + game.loopCount * 15) * diff.speedMult, life: 3.4, magic: bKind === 'koopaling' });
         }
       }
       if (bKind === 'bowser' && e.throwsHammers) {
         e.hammerTimer -= dt;
         if (e.hammerTimer <= 0 && Math.abs(p.x - e.x) < 240) {
-          e.hammerTimer = 1.8 + Math.random() * 0.9;
+          e.hammerTimer = (1.8 + Math.random() * 0.9) * getDifficultyConfig().dangerInterval;
           const hDir = e.facing || -1;
           game.hammers.push({ x: e.x + (hDir > 0 ? 18 : 2), y: e.y - 4, vx: hDir * (95 + Math.random() * 35), vy: -225, rot: 0 });
         }
@@ -3128,9 +3184,10 @@ export function updateHazards(dt) {
       if (fb.doubleArm && aabbRect(p, fb.x - cosA * (k * 8.5) - 3.5, fb.y - sinA * (k * 8.5) - 3.5, 7, 7)) hurtPlayer();
     }
   }
+  const podoInterval = getDifficultyConfig().dangerInterval;
   for (const pd of lvl.podoboos) {
     if (pd.wait > 0) { pd.wait -= dt; if (pd.wait <= 0) { pd.y = pd.baseY; pd.vy = -315; } }
-    else { pd.vy += 470 * dt; pd.y += pd.vy * dt; if (pd.y >= pd.baseY && pd.vy > 0) { pd.y = pd.baseY; pd.wait = 1.1 + Math.random() * 0.9; } if (aabbRect(p, pd.x - 5, pd.y - 5, 10, 10)) hurtPlayer(); }
+    else { pd.vy += 470 * dt; pd.y += pd.vy * dt; if (pd.y >= pd.baseY && pd.vy > 0) { pd.y = pd.baseY; pd.wait = (1.1 + Math.random() * 0.9) * podoInterval; } if (aabbRect(p, pd.x - 5, pd.y - 5, 10, 10)) hurtPlayer(); }
   }
   for (let i = game.bossFlames.length - 1; i >= 0; i--) {
     const bf = game.bossFlames[i]; bf.x += bf.vx * dt; bf.life -= dt;

@@ -2,10 +2,10 @@
  * UI controller: cached DOM references, diff-cached HUD, overlays, World Grid,
  * Settings modal, Install Guide (Android/iOS), Fullscreen Landscape, and PWA in-app updater.
  */
-import { APP_VERSION, THEMES, DEBUG_BIOMES, WORLD_META, QUICKSAVE_KEY } from './config.js';
+import { APP_VERSION, THEMES, DEBUG_BIOMES, WORLD_META, QUICKSAVE_KEY, DIFFICULTIES } from './config.js';
 import {
   game, save, selection, defaultSave, resetSaveState, flushSave,
-  createPlayer, isPermStarActive, isExtraPowerupsEnabled, desiredTrack, getActiveMetaList,
+  createPlayer, isPermStarActive, isExtraPowerupsEnabled, desiredTrack, getDifficultyConfig, getActiveMetaList,
   getCampaignUnlocked, getCampaignStarsMap, getCampaignStarCoinsMap, getCampaignSecretExitsMap, markDirty, registerUIHooks,
 } from './state.js';
 import { AudioSys } from './audio.js';
@@ -193,10 +193,12 @@ export function renderWorldGrid() {
   selection.worldGroup = Math.floor(Math.max(0, Math.min(metaList.length - 1, selection.worldIdx)) / 4);
 
   const campLabel = save.campaign === 'remix' ? `Remix B #${save.remixSeed}` : 'Classic NES';
+  const diffCfg = getDifficultyConfig();
+  const diffTag = diffCfg.id !== 'normal' ? ` · ${diffCfg.badge}` : '';
   if (dom.titleBestLine) {
     dom.titleBestLine.textContent = save.bestScore > 0
-      ? `${campLabel} · Best ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars}`
-      : `${campLabel} · ${metaList.length} Stages (1-1 to 10-4) · World ${selection.worldGroup + 1}/${numWorlds}`;
+      ? `${campLabel}${diffTag} · Best ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars}`
+      : `${campLabel}${diffTag} · ${metaList.length} Stages (1-1 to 10-4) · World ${selection.worldGroup + 1}/${numWorlds}`;
   }
   const selStage = metaList[selection.worldIdx];
   if (dom.btnStart && selStage) {
@@ -327,6 +329,18 @@ export function syncExtraPowerupsUI() {
   dom.togExtraPowerups.classList.toggle('on', on);
 }
 
+export function syncDifficultyUI() {
+  const cfg = getDifficultyConfig();
+  if (dom.diffBar) {
+    dom.diffBar.querySelectorAll('.diff-btn').forEach((btn) => {
+      const active = btn.dataset.diff === cfg.id;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+  }
+  if (dom.difficultyDesc) dom.difficultyDesc.textContent = cfg.desc;
+}
+
 export function syncDebugUI() {
   const on = game.debugLevel ? !!game.permStar : (save.debugPermStar !== false);
   if (dom.togPermStar) {
@@ -382,7 +396,9 @@ export function setPaused(paused) {
     AudioSys.stopMusic();
     AudioSys.sfx.pause();
     const prefix = game.debugLevel ? 'Debug · ' : (save.campaign === 'remix' ? 'Remix B · ' : '');
-    if (dom.pauseWorldName) dom.pauseWorldName.textContent = `${prefix}World ${game.level.code} · ${game.level.name}`;
+    const diffCfg = getDifficultyConfig();
+    const diffTag = diffCfg.id !== 'normal' ? ` · ${diffCfg.badge}` : '';
+    if (dom.pauseWorldName) dom.pauseWorldName.textContent = `${prefix}World ${game.level.code} · ${game.level.name}${diffTag}`;
     if (dom.overlayPause) dom.overlayPause.classList.remove('hidden');
     syncQuickSaveUI();
     markDirty();
@@ -684,7 +700,7 @@ export function initUI() {
     pauseSaveMeta: $('pause-save-meta'), btnSettingsSave: $('btn-settings-save'), btnSettingsLoad: $('btn-settings-load'),
     settingsSaveMeta: $('settings-save-meta'), btnDeckSave: $('btn-deck-save'), btnDeckLoad: $('btn-deck-load'),
     btnResLoad: $('btn-res-load'), togContinues: $('tog-continues'), togUnlockAll: $('tog-unlock-all'),
-    togExtraPowerups: $('tog-extra-powerups'),
+    togExtraPowerups: $('tog-extra-powerups'), diffBar: $('diff-bar'), difficultyDesc: $('difficulty-desc'),
     togPermStar: $('tog-perm-star'), debugBiome: $('debug-biome-select'), btnDebugPlay: $('btn-debug-play'),
     pauseWorldName: $('pause-world-name'), resScore: $('res-score'), resCoins: $('res-coins'),
     resStars: $('res-stars'), resTitle: $('res-title'), resSub: $('res-sub'), btnResPrimary: $('btn-res-primary'),
@@ -837,6 +853,7 @@ export function initUI() {
     syncContinuesUI();
     syncUnlockAllUI();
     syncExtraPowerupsUI();
+    syncDifficultyUI();
     syncDebugUI();
     dom.modalSettings.classList.remove('hidden');
   };
@@ -850,6 +867,21 @@ export function initUI() {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && dom.modalSettings && !dom.modalSettings.classList.contains('hidden')) closeSettings();
   });
+
+  if (dom.diffBar) {
+    dom.diffBar.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextDiff = btn.dataset.diff;
+        if (!nextDiff || !(nextDiff in DIFFICULTIES)) return;
+        save.difficulty = nextDiff;
+        syncDifficultyUI();
+        flushSave();
+        renderWorldGrid();
+        const cfg = getDifficultyConfig();
+        showActionToast(`Difficulty: ${cfg.badge} (applies to next stage/run)`);
+      });
+    });
+  }
 
   dom.btnSettingsSave.addEventListener('click', () => { AudioSys.ensureCtx(); saveQuickState(); });
   dom.btnSettingsLoad.addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });
@@ -936,6 +968,7 @@ export function initUI() {
     syncContinuesUI();
     syncUnlockAllUI();
     syncExtraPowerupsUI();
+    syncDifficultyUI();
     syncDebugUI();
     updateTouchDeckVisibility();
     closeSettings();
@@ -958,6 +991,7 @@ export function initUI() {
   syncContinuesUI();
   syncUnlockAllUI();
   syncExtraPowerupsUI();
+  syncDifficultyUI();
   syncDebugUI();
   updateTouchDeckVisibility();
   showTitleScreen();

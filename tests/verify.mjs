@@ -1098,4 +1098,37 @@ console.log('✓ Verified v54 Doc-Alignment Fixes: 9-2 King Boo, Small+Yoshi car
 }
 console.log('✓ Verified v55 Underwater Swim Animation: rapid-tap breaststroke, Frog Suit continuous swim & bubbles, and 10-3 mid-water exit pipe');
 
+// 21. v58 Abstract Difficulty Presets (Easy / Normal / Hard / Extreme)
+{
+  save.campaign = 'classic';
+  const mobCounts = {};
+  const bossHps = {};
+  const stormTimers = {};
+  const startLives = {};
+  for (const d of ['easy', 'normal', 'hard', 'extreme']) {
+    save.difficulty = d;
+    startNewRun(0); // 1-1
+    assert(checkNoOverlap(game.player, activeArea()).ok, `Difficulty ${d} 1-1 spawn must not overlap solid`);
+    mobCounts[d] = game.enemies.length;
+    startLives[d] = game.lives;
+    stormTimers[d] = game.cheepSpawnTimer;
+
+    startNewRun(3); // 1-4 Castle Boss
+    const boss = game.enemies.find((e) => e.type === 'boss');
+    assert(boss, `Difficulty ${d} 1-4 must still preserve Boss`);
+    bossHps[d] = boss.hp;
+  }
+  assert(mobCounts.easy < mobCounts.normal && mobCounts.normal < mobCounts.hard && mobCounts.hard < mobCounts.extreme,
+    `Mob counts must strictly increase with difficulty (got ${JSON.stringify(mobCounts)})`);
+  assert(bossHps.easy < bossHps.normal && bossHps.normal < bossHps.hard && bossHps.hard < bossHps.extreme,
+    `Boss HP must strictly scale with difficulty (got ${JSON.stringify(bossHps)})`);
+  assert(stormTimers.easy > stormTimers.normal && stormTimers.normal > stormTimers.hard && stormTimers.hard > stormTimers.extreme,
+    `Flying hazard spawn intervals must tighten with difficulty (got ${JSON.stringify(stormTimers)})`);
+  assert(startLives.easy === 5 && startLives.normal === 3 && startLives.hard === 3 && startLives.extreme === 2,
+    `Starting lives must match difficulty presets (got ${JSON.stringify(startLives)})`);
+  // Reset back to normal
+  save.difficulty = 'normal';
+}
+console.log('✓ Verified v58 Difficulty Levels: Easy / Normal / Hard / Extreme mob density, flying danger intervals, boss HP & lives');
+
 console.log(`\nALL ${APP_VERSION} MODULAR ARCHITECTURE & ENGINE TESTS PASSED!`);

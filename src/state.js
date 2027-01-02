@@ -2,7 +2,7 @@
  * Centralized mutable game/save state, pure geometry helpers, and decoupled UI hooks.
  * Keeps simulation & storage 100% acyclic and runnable headlessly in Node.js tests.
  */
-import { STORAGE_KEY, TILE, VIEW_H, WORLD_META, REMIX_META } from './config.js';
+import { STORAGE_KEY, TILE, VIEW_H, WORLD_META, REMIX_META, DIFFICULTIES } from './config.js';
 
 export const viewport = {
   w: 384,
@@ -22,7 +22,7 @@ export const defaultSave = () => ({
   toadHousesClaimed: {},
   debugPermStar: true, debugBiome: 'overworld',
   theme: 'midnight', sfx: true, music: true, touchMode: 'auto', endlessContinues: true, unlockAll: false,
-  extraPowerups: true,
+  extraPowerups: true, difficulty: 'normal',
 });
 
 export const save = defaultSave();
@@ -43,6 +43,7 @@ export function loadSaveFromStorage() {
   if (!save.toadHousesClaimed || typeof save.toadHousesClaimed !== 'object') save.toadHousesClaimed = {};
   if (!save.remixSeed || !Number.isFinite(save.remixSeed)) save.remixSeed = 1985;
   if (save.campaign !== 'classic' && save.campaign !== 'remix') save.campaign = 'classic';
+  if (!save.difficulty || !(save.difficulty in DIFFICULTIES)) save.difficulty = 'normal';
 }
 
 export function resetSaveState() {
@@ -60,6 +61,7 @@ export function flushSave() {
 
 loadSaveFromStorage();
 
+export const getDifficultyConfig = () => DIFFICULTIES[save.difficulty] || DIFFICULTIES.normal;
 export const getActiveMetaList = () => (save.campaign === 'remix' ? REMIX_META : WORLD_META);
 export const getCampaignUnlocked = () => (save.campaign === 'remix' ? Math.max(1, save.highestUnlockedRemix || 1) : Math.max(1, save.highestUnlocked || 1));
 export const setCampaignUnlocked = (id) => {

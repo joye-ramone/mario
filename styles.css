@@ -866,6 +866,43 @@ canvas#game-canvas {
   background: rgba(148, 163, 214, 0.08);
   border: 1px solid rgba(148, 163, 214, 0.16);
 }
+.diff-group {
+  padding: 8px;
+}
+.diff-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.diff-btn {
+  padding: 7px 3px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 214, 0.22);
+  background: rgba(148, 163, 214, 0.1);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.diff-btn:active { transform: scale(0.95); }
+.diff-btn.active {
+  background: #2563EB;
+  border-color: #3B82F6;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+.diff-btn.active[data-diff="easy"] { background: #16A34A; border-color: #22C55E; box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35); }
+.diff-btn.active[data-diff="hard"] { background: #EA580C; border-color: #F97316; box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35); }
+.diff-btn.active[data-diff="extreme"] { background: #DC2626; border-color: #EF4444; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35); }
+.diff-desc {
+  margin-top: 7px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  opacity: 0.78;
+  text-align: left;
+}
 
 .setting-row {
   display: flex;

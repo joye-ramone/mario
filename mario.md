@@ -1,4 +1,4 @@
-# Super Mario — Gameplay Guide & Reference (`v57`)
+# Super Mario — Gameplay Guide & Reference (`v58`)
 
 > **Gameplay Single Source of Truth** — all controls, moves, Mario forms, Yoshi mechanics, power-ups, active items, biomes, stages, enemies, bosses, World Map, and Toad Houses.  
 > **Play Online / Install Offline App:** https://joye-ramone.github.io/mario/  
@@ -197,7 +197,12 @@
 
 - **🗺 Interactive Pixel World Map:** Each of the 10 Worlds has a themed miniature pixel map on the Title screen with winding dotted paths, Castle forts, rainbow Secret Exit trails, and an animated walking Mario. Tap any unlocked stage to walk there, and tap again to launch!
 - **🍄 Toad House Bonus Chests:** Tap the **Toad House** stop (once per World) and pick 1 of 3 mystery treasure chests to win a free **Tanooki Suit**, **Super Leaf**, **Ice Flower**, **Hammer Suit**, **Frog Suit**, or **Fire Flower** straight into your **Reserve Box** for your next run.
+- **🎯 Difficulty Levels (⚙ Settings → 🎮 Play):** Choose between 4 abstract presets that scale mob density, enemy speed, flying & off-screen hazards (Cheep-Cheep bridges, Bullet Bill storms, Bill Blasters, Bowser flames, Lakitu/Hammer throws, Angry Sun, Podoboos), boss HP, stage timer, and starting lives:
+  - **🌿 Easy:** ~65% mobs, slower foes, rare flying hazards (`1.55×` intervals), softer bosses (`-1` HP), `+60s` timer, `5` starting lives.
+  - **🍄 Normal:** Classic balanced arcade pacing (`1.0×` everything, `3` starting lives).
+  - **🔥 Hard:** ~132% mobs, faster foes, brisker flying hazards (`0.72×` intervals + double Cheep leaps), `+2` boss HP.
+  - **💀 Extreme:** ~160% mobs (with extra hopping Paratroopas outdoors), relentless flying hazards (`0.54×` intervals, up to 2 simultaneous castle approach flames), `+4` boss HP, `-30s` timer, `2` starting lives.
 - **✨ Remix B Campaign:** Generates a fresh, seeded 40-stage remix across all 10 Worlds with its own progress, Star Coins, and `🎲 #Seed` reroll button.
-- **🧪 Debug Level Generator:** In **⚙ Settings**, pick any of **20 biome presets** with an optional **★ Perm Star** toggle for instant sandbox runs.
+- **🧪 Debug Level Generator:** In **⚙ Settings → 🧪 Sandbox**, pick any of **20 biome presets** with an optional **★ Debug Star** toggle for instant sandbox runs.
 - **💾 Save Anywhere & Endless Continues:** Save and load your exact spot anytime (`F5`/`F9`, Pause, Settings, or Touch Deck) with automatic spawn safety and brief restore invulnerability, plus toggleable **∞ Endless Continues** from mid-stage checkpoints.
 - **🎵 Chiptune Soundtrack & Mobile Modes:** Dedicated retro music for every biome, portrait & fullscreen landscape layouts, 6 color themes, and 100% offline play on desktop, Android, and iOS.

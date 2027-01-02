@@ -88,7 +88,7 @@
         <div class="title-top-bar">
           <div class="title-head">
             <h1 class="title-logo">SUPER MARIO</h1>
-            <span class="ver-pill" id="title-version">v57</span>
+            <span class="ver-pill" id="title-version">v58</span>
           </div>
           <div class="title-util-actions">
             <a href="./rules.html" class="mini-icon-btn" id="btn-title-rules" aria-label="How to Play & Rules" title="How to Play & Rules">?</a>
@@ -236,6 +236,17 @@
 
       <!-- Tab 1: Gameplay, Audio, Controls & Quick Save -->
       <div id="panel-set-play" class="settings-panel" role="tabpanel" aria-labelledby="tab-set-play">
+        <div class="settings-group-title">Difficulty</div>
+        <div class="settings-group diff-group">
+          <div class="diff-bar" id="diff-bar" role="radiogroup" aria-label="Difficulty level">
+            <button class="diff-btn" data-diff="easy" type="button" role="radio" aria-checked="false">🌿 Easy</button>
+            <button class="diff-btn active" data-diff="normal" type="button" role="radio" aria-checked="true">🍄 Normal</button>
+            <button class="diff-btn" data-diff="hard" type="button" role="radio" aria-checked="false">🔥 Hard</button>
+            <button class="diff-btn" data-diff="extreme" type="button" role="radio" aria-checked="false">💀 Extreme</button>
+          </div>
+          <div id="difficulty-desc" class="diff-desc">Balanced classic arcade enemy counts &amp; hazard pacing</div>
+        </div>
+
         <div class="settings-group-title">Audio &amp; Controls</div>
         <div class="settings-group">
           <div class="setting-row"><span>Sound Effects (SFX)</span><button id="tog-sfx" class="toggle-btn on" type="button">On</button></div>
@@ -274,7 +285,7 @@
         <div class="settings-group-title">Offline App &amp; Updates</div>
         <div class="settings-group">
           <div class="setting-row">
-            <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v57</span></span>
+            <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v58</span></span>
             <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
           </div>
           <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
