@@ -195,8 +195,13 @@ export function renderWorldGrid() {
   const campLabel = save.campaign === 'remix' ? `Remix B #${save.remixSeed}` : 'Classic NES';
   if (dom.titleBestLine) {
     dom.titleBestLine.textContent = save.bestScore > 0
-      ? `${campLabel} · Best: ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars} · World ${selection.worldGroup + 1}/${numWorlds}`
-      : `${campLabel}: ${metaList.length} Levels (1-1 to 10-4) · Yoshi · Star Coins · Bosses · World Map!`;
+      ? `${campLabel} · Best ${save.bestScore.toLocaleString()} · ★ ${totalStars}/${maxStars}`
+      : `${campLabel} · ${metaList.length} Stages (1-1 to 10-4) · World ${selection.worldGroup + 1}/${numWorlds}`;
+  }
+  const selStage = metaList[selection.worldIdx];
+  if (dom.btnStart && selStage) {
+    const tag = save.campaign === 'remix' ? 'B·' : '';
+    dom.btnStart.textContent = `▶ Play ${tag}${selStage.code} · ${selStage.name}`;
   }
 
   if (dom.worldTabs) {
@@ -421,9 +426,11 @@ export function showResultScreen(won, stars = 0) {
       btnPrim.textContent = 'Play Loop + →';
       btnPrim.onclick = () => { game.loopCount++; startLevel(0, false, game.player.power); };
     } else {
+      const nextMeta = metaList[game.worldIdx + 1];
+      const nextIsNewWorld = nextMeta && nextMeta.code.endsWith('-1');
       dom.resTitle.textContent = `WORLD ${game.level.code} CLEAR!`;
-      dom.resSub.textContent = `Next up: ${metaList[game.worldIdx + 1].code} ${metaList[game.worldIdx + 1].name}`;
-      btnPrim.textContent = 'Next World →';
+      dom.resSub.textContent = `Next up: ${nextMeta.code} · ${nextMeta.name}`;
+      btnPrim.textContent = nextIsNewWorld ? `Next World (${nextMeta.code}) →` : `Next Stage (${nextMeta.code}) →`;
       btnPrim.onclick = () => startLevel(game.worldIdx + 1, false, game.player.power);
     }
   } else {
@@ -673,7 +680,7 @@ export function initUI() {
     titleBestLine: $('title-best-line'), worldTabs: $('world-tabs'), worldGrid: $('world-grid'),
     btnToadHouse: $('btn-toad-house'), toadHousePanel: $('toad-house-panel'),
     toadHouseTitle: $('toad-house-title'), btnCloseToadHouse: $('btn-close-toad-house'),
-    btnTitleLoad: $('btn-title-load'), btnPauseSave: $('btn-pause-save'), btnPauseLoad: $('btn-pause-load'),
+    btnStart: $('btn-start'), btnTitleLoad: $('btn-title-load'), btnPauseSave: $('btn-pause-save'), btnPauseLoad: $('btn-pause-load'),
     pauseSaveMeta: $('pause-save-meta'), btnSettingsSave: $('btn-settings-save'), btnSettingsLoad: $('btn-settings-load'),
     settingsSaveMeta: $('settings-save-meta'), btnDeckSave: $('btn-deck-save'), btnDeckLoad: $('btn-deck-load'),
     btnResLoad: $('btn-res-load'), togContinues: $('tog-continues'), togUnlockAll: $('tog-unlock-all'),
@@ -806,6 +813,24 @@ export function initUI() {
   $('btn-res-secondary').addEventListener('click', showTitleScreen);
   $('btn-audio').addEventListener('click', toggleQuickMute);
 
+  const selectSettingsTab = (tabKey) => {
+    if (!dom.modalSettings) return;
+    dom.modalSettings.querySelectorAll('.settings-tab').forEach((btn) => {
+      const active = btn.dataset.setTab === tabKey;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    ['play', 'app', 'debug'].forEach((k) => {
+      const panel = $(`panel-set-${k}`);
+      if (panel) panel.classList.toggle('hidden', k !== tabKey);
+    });
+  };
+  if (dom.modalSettings) {
+    dom.modalSettings.querySelectorAll('.settings-tab').forEach((btn) => {
+      btn.addEventListener('click', () => selectSettingsTab(btn.dataset.setTab || 'play'));
+    });
+  }
+
   const openSettings = () => {
     if (game.mode === 'playing') setPaused(true);
     syncQuickSaveUI();
@@ -818,8 +843,13 @@ export function initUI() {
   $('btn-settings').addEventListener('click', openSettings);
   const btnTitleSettings = $('btn-title-settings');
   if (btnTitleSettings) btnTitleSettings.addEventListener('click', openSettings);
+  const btnPauseSettings = $('btn-pause-settings');
+  if (btnPauseSettings) btnPauseSettings.addEventListener('click', openSettings);
   $('btn-close-settings').addEventListener('click', closeSettings);
   dom.modalSettings.addEventListener('click', (e) => { if (e.target === dom.modalSettings) closeSettings(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dom.modalSettings && !dom.modalSettings.classList.contains('hidden')) closeSettings();
+  });
 
   dom.btnSettingsSave.addEventListener('click', () => { AudioSys.ensureCtx(); saveQuickState(); });
   dom.btnSettingsLoad.addEventListener('click', () => { AudioSys.ensureCtx(); loadQuickState(); });

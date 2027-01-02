@@ -84,73 +84,95 @@
 
     <!-- Overlays -->
     <div id="overlay-title" class="stage-overlay">
-      <div class="overlay-card">
-        <div class="title-head">
-          <h1 class="title-logo">SUPER MARIO</h1>
-          <span class="ver-pill" id="title-version">v56</span>
-        </div>
-        <p class="title-sub" id="title-best-line">40 Levels (1-1 to 10-4) · Yoshi, Star Coins, Bosses &amp; World Map!</p>
-        <div class="campaign-bar" role="group" aria-label="Level Set">
-          <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 40</button>
-          <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B (40)</button>
-          <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 40 Remix B levels with a new seed">🎲 #1985</button>
-        </div>
-        <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 10"></div>
-        <div class="world-map-wrap" id="world-map-wrap">
-          <canvas id="world-map-canvas" width="340" height="74" aria-label="Interactive Pixel World Map"></canvas>
-          <button id="btn-toad-house" class="toad-house-chip" type="button" title="Open this World's Toad House Bonus Chests">🍄 Toad House</button>
-        </div>
-        <div id="toad-house-panel" class="toad-house-panel hidden" role="region" aria-label="Toad House Bonus Chests">
-          <div class="toad-house-head">
-            <span id="toad-house-title">🍄 TOAD HOUSE · Pick 1 Chest for a Free Reserve Item!</span>
-            <button id="btn-close-toad-house" class="toad-close-btn" type="button" aria-label="Close Toad House">✕</button>
+      <div class="overlay-card title-card">
+        <div class="title-top-bar">
+          <div class="title-head">
+            <h1 class="title-logo">SUPER MARIO</h1>
+            <span class="ver-pill" id="title-version">v57</span>
           </div>
-          <div class="toad-chest-row">
-            <button class="toad-chest-btn" data-chest="0" type="button">🎁<small>Chest 1</small></button>
-            <button class="toad-chest-btn" data-chest="1" type="button">🎁<small>Chest 2</small></button>
-            <button class="toad-chest-btn" data-chest="2" type="button">🎁<small>Chest 3</small></button>
+          <div class="title-util-actions">
+            <a href="./rules.html" class="mini-icon-btn" id="btn-title-rules" aria-label="How to Play & Rules" title="How to Play & Rules">?</a>
+            <button id="btn-title-settings" class="mini-icon-btn" type="button" aria-label="Settings" title="Settings">⚙</button>
           </div>
         </div>
-        <div class="world-grid" id="world-grid"></div>
-        <div class="btn-row">
-          <button id="btn-start" class="btn btn-primary">▶ Start Adventure</button>
-          <button id="btn-title-load" class="btn btn-secondary" type="button" style="display:none;">📂 Load Save</button>
-          <a href="./rules.html" class="btn btn-secondary" id="btn-title-rules">? Rules</a>
-          <button id="btn-title-settings" class="btn btn-secondary" type="button" aria-label="Settings" title="Settings" style="padding-left:12px; padding-right:12px;">⚙</button>
+        <p class="title-sub" id="title-best-line">Classic NES · 40 Stages (1-1 to 10-4)</p>
+
+        <div class="menu-section">
+          <div class="campaign-bar" role="group" aria-label="Campaign Mode">
+            <div class="segmented-ctrl">
+              <button id="btn-camp-classic" class="camp-btn active" type="button">🍄 Classic 40</button>
+              <button id="btn-camp-remix" class="camp-btn" type="button">✨ Remix B</button>
+            </div>
+            <button id="btn-camp-reroll" class="camp-seed-btn hidden" type="button" title="Regenerate all 40 Remix B levels with a new seed">🎲 #1985</button>
+          </div>
+
+          <div class="world-tabs" id="world-tabs" role="tablist" aria-label="Worlds 1 to 10"></div>
+
+          <div class="world-map-wrap" id="world-map-wrap">
+            <canvas id="world-map-canvas" width="340" height="74" aria-label="Interactive Pixel World Map"></canvas>
+            <button id="btn-toad-house" class="toad-house-chip" type="button" title="Open this World's Toad House Bonus Chests">🍄 Toad House</button>
+          </div>
+
+          <div id="toad-house-panel" class="toad-house-panel hidden" role="region" aria-label="Toad House Bonus Chests">
+            <div class="toad-house-head">
+              <span id="toad-house-title">🍄 TOAD HOUSE · Pick 1 Chest for a Free Reserve Item!</span>
+              <button id="btn-close-toad-house" class="toad-close-btn" type="button" aria-label="Close Toad House">✕</button>
+            </div>
+            <div class="toad-chest-row">
+              <button class="toad-chest-btn" data-chest="0" type="button">🎁<small>Chest 1</small></button>
+              <button class="toad-chest-btn" data-chest="1" type="button">🎁<small>Chest 2</small></button>
+              <button class="toad-chest-btn" data-chest="2" type="button">🎁<small>Chest 3</small></button>
+            </div>
+          </div>
+
+          <div class="world-grid" id="world-grid"></div>
         </div>
+
+        <div class="title-cta-stack">
+          <button id="btn-start" class="btn btn-primary btn-block">▶ Play 1-1 · Mushroom Plains</button>
+          <button id="btn-title-load" class="btn btn-secondary btn-block" type="button" style="display:none;">📂 Load Save</button>
+        </div>
+
         <div class="title-install-row" id="title-install-row">
-          <button id="btn-title-install" class="title-install-btn" type="button">📲 Install App (Android / iOS)</button>
+          <button id="btn-title-install" class="title-install-btn" type="button">📲 Install Offline App (Android / iOS)</button>
         </div>
         <div class="controls-hint">
-          <span class="kbd">←</span><span class="kbd">→</span> Move ·
+          <span class="kbd">←→</span> Move ·
           <span class="kbd">↓</span> Pipe/Pound ·
           <span class="kbd">Space</span>/<span class="kbd">Z</span> Jump ·
           <span class="kbd">C</span> Spin ·
-          <span class="kbd">Shift</span>/<span class="kbd">X</span> Run/Fire/Tongue ·
+          <span class="kbd">X</span> Run/Fire ·
           <span class="kbd">F5</span>/<span class="kbd">F9</span> Save/Load
         </div>
       </div>
     </div>
 
     <div id="overlay-pause" class="stage-overlay hidden">
-      <div class="overlay-card">
+      <div class="overlay-card compact-card">
+        <div class="overlay-eyebrow">Game Paused</div>
         <h2 class="title-logo" style="font-size:24px;">PAUSED</h2>
         <p class="title-sub" id="pause-world-name">World 1-1 · Mushroom Plains</p>
-        <div class="btn-row">
-          <button id="btn-resume" class="btn btn-primary">▶ Resume</button>
-          <button id="btn-restart-level" class="btn btn-secondary">↻ Restart</button>
-          <button id="btn-quit-title" class="btn btn-secondary">Worlds</button>
-        </div>
-        <div class="btn-row" style="margin-top:8px;">
+
+        <button id="btn-resume" class="btn btn-primary btn-block">▶ Resume Game</button>
+
+        <div class="menu-divider-label">Quick Save</div>
+        <div class="btn-grid-2">
           <button id="btn-pause-save" class="btn btn-secondary" type="button">💾 Save State</button>
           <button id="btn-pause-load" class="btn btn-secondary" type="button" disabled>📂 Load State</button>
         </div>
         <div class="save-slot-meta" id="pause-save-meta">No saved state yet</div>
+
+        <div class="menu-divider-label">Navigation</div>
+        <div class="btn-grid-3">
+          <button id="btn-restart-level" class="btn btn-secondary" type="button">↻ Restart</button>
+          <button id="btn-quit-title" class="btn btn-secondary" type="button">🗺 Worlds</button>
+          <button id="btn-pause-settings" class="btn btn-secondary" type="button">⚙ Settings</button>
+        </div>
       </div>
     </div>
 
     <div id="overlay-result" class="stage-overlay hidden">
-      <div class="overlay-card">
+      <div class="overlay-card compact-card">
         <h2 class="title-logo" id="res-title" style="font-size:24px;">COURSE CLEAR!</h2>
         <p class="title-sub" id="res-sub">Great run!</p>
         <div class="summary-stats">
@@ -158,10 +180,12 @@
           <div class="sum-box"><small>Coins</small><strong id="res-coins">0</strong></div>
           <div class="sum-box"><small>Rating</small><strong id="res-stars">★★★</strong></div>
         </div>
-        <div class="btn-row">
-          <button id="btn-res-primary" class="btn btn-primary">Next World →</button>
-          <button id="btn-res-load" class="btn btn-secondary" type="button" style="display:none;">📂 Load Save</button>
-          <button id="btn-res-secondary" class="btn btn-secondary">Worlds</button>
+        <div class="title-cta-stack">
+          <button id="btn-res-primary" class="btn btn-primary btn-block">Next Stage →</button>
+          <div class="btn-row" style="margin-top:0;">
+            <button id="btn-res-load" class="btn btn-secondary" type="button" style="display:none; flex:1;">📂 Load Save</button>
+            <button id="btn-res-secondary" class="btn btn-secondary" type="button" style="flex:1;">🗺 World Map</button>
+          </div>
         </div>
       </div>
     </div>
@@ -196,72 +220,110 @@
     </section>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Settings Modal (3 Clean Categorized Tabs) -->
   <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game settings">
     <div class="modal-sheet" id="modal-sheet">
       <div class="modal-head">
         <h2>Settings</h2>
         <button id="btn-close-settings" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <div class="setting-row"><span>Sound Effects (SFX)</span><button id="tog-sfx" class="toggle-btn on">On</button></div>
-      <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on">On</button></div>
-      <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn">Auto</button></div>
-      <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
-      <div class="setting-row"><span>Unlock All 40 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
-      <div class="setting-row"><span>Extra Power-Ups <small style="opacity:0.65;">(Yoshi·Hammer·Frog)</small></span><button id="tog-extra-powerups" class="toggle-btn on" type="button">On</button></div>
-      <div class="debug-box">
-        <div class="debug-head">
-          <span>🧪 Debug Level Generator</span>
-          <button id="tog-perm-star" class="toggle-btn" type="button" style="padding:4px 9px; font-size:11px;">★ Perm Star: Off</button>
-        </div>
-        <div class="debug-row">
-          <select id="debug-biome-select" class="debug-select" aria-label="Debug biome">
-            <option value="overworld">🌿 Overworld Plains</option>
-            <option value="underground">⛏ Underground Cavern</option>
-            <option value="sky">🌳 Sky Treetops</option>
-            <option value="cloud_vine">☁️ Cloud Heaven &amp; Vine</option>
-            <option value="mushroom">🍄 Mushroom Canopy</option>
-            <option value="underwater">🌊 Underwater Reef</option>
-            <option value="bridge">🐟 Cheep-Cheep Bridge</option>
-            <option value="night">🌙 Starlight Night</option>
-            <option value="snow">❄️ Winter Snow</option>
-            <option value="snow_treetop">🏔 Frosted Treetops</option>
-            <option value="castle">🏰 Castle Maze &amp; Boss</option>
-            <option value="castle_84">👑 8-4 Water Castle</option>
-            <option value="desert">🏜 Desert &amp; Angry Sun</option>
-            <option value="ghost">👻 Ghost House &amp; Boos</option>
-            <option value="airship">⚓ Sky Airship &amp; Bob-ombs</option>
-            <option value="volcano">🌋 Volcano &amp; Thwomps</option>
-            <option value="jungle">🌴 Jungle &amp; Wigglers</option>
-            <option value="giant">🦕 Giant Land (2×)</option>
-            <option value="shipwreck">⚓ Sunken Ghost Ship</option>
-            <option value="star_road">🌌 Star Road Summit</option>
-          </select>
-          <button id="btn-debug-play" class="btn btn-primary" type="button" style="padding:7px 11px; font-size:12px;">▶ Play ★</button>
-        </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Settings categories">
+        <button id="tab-set-play" class="settings-tab active" data-set-tab="play" type="button" role="tab" aria-selected="true" aria-controls="panel-set-play">🎮 Play</button>
+        <button id="tab-set-app" class="settings-tab" data-set-tab="app" type="button" role="tab" aria-selected="false" aria-controls="panel-set-app">🎨 App &amp; Theme</button>
+        <button id="tab-set-debug" class="settings-tab" data-set-tab="debug" type="button" role="tab" aria-selected="false" aria-controls="panel-set-debug">🧪 Sandbox</button>
       </div>
-      <div class="setting-row">
-        <span>Quick Save / Load</span>
-        <div class="inline-actions">
-          <button id="btn-settings-save" class="toggle-btn" type="button">💾 Save</button>
-          <button id="btn-settings-load" class="toggle-btn" type="button" disabled>📂 Load</button>
+
+      <!-- Tab 1: Gameplay, Audio, Controls & Quick Save -->
+      <div id="panel-set-play" class="settings-panel" role="tabpanel" aria-labelledby="tab-set-play">
+        <div class="settings-group-title">Audio &amp; Controls</div>
+        <div class="settings-group">
+          <div class="setting-row"><span>Sound Effects (SFX)</span><button id="tog-sfx" class="toggle-btn on" type="button">On</button></div>
+          <div class="setting-row"><span>Chiptune Music</span><button id="tog-music" class="toggle-btn on" type="button">On</button></div>
+          <div class="setting-row"><span>On-Screen Touch Pad</span><button id="tog-touch" class="toggle-btn" type="button">Auto</button></div>
+        </div>
+
+        <div class="settings-group-title">Gameplay Options</div>
+        <div class="settings-group">
+          <div class="setting-row">
+            <span class="setting-label-stack"><span>Extra Power-Ups</span><small>Yoshi · Hammer · Frog · Tanooki · Box</small></span>
+            <button id="tog-extra-powerups" class="toggle-btn on" type="button">On</button>
+          </div>
+          <div class="setting-row"><span>Endless Continues (∞)</span><button id="tog-continues" class="toggle-btn on" type="button">On</button></div>
+          <div class="setting-row"><span>Unlock All 40 Levels</span><button id="tog-unlock-all" class="toggle-btn" type="button">Off</button></div>
+        </div>
+
+        <div class="settings-group-title">Quick Save Slot</div>
+        <div class="settings-group">
+          <div class="setting-row">
+            <span>State Slot</span>
+            <div class="inline-actions">
+              <button id="btn-settings-save" class="toggle-btn" type="button">💾 Save</button>
+              <button id="btn-settings-load" class="toggle-btn" type="button" disabled>📂 Load</button>
+            </div>
+          </div>
+          <div id="settings-save-meta" class="update-status save-meta-inline">No saved state yet</div>
         </div>
       </div>
-      <div id="settings-save-meta" class="update-status" style="color:#94A3B8; padding-top:0;">No saved state yet</div>
-      <div class="setting-row">
-        <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v56</span></span>
-        <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
+
+      <!-- Tab 2: Theme, Offline App, Updates, Rules & Reset -->
+      <div id="panel-set-app" class="settings-panel hidden" role="tabpanel" aria-labelledby="tab-set-app">
+        <div class="settings-group-title">Shell Color Theme</div>
+        <div class="theme-grid" id="theme-grid"></div>
+
+        <div class="settings-group-title">Offline App &amp; Updates</div>
+        <div class="settings-group">
+          <div class="setting-row">
+            <span>App Version <span class="ver-pill" id="settings-version" style="margin-left:6px;">v57</span></span>
+            <button id="btn-check-update" class="toggle-btn" type="button">↻ Check Update</button>
+          </div>
+          <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="btn-grid-2" style="margin-top:10px;">
+          <a href="./rules.html" class="btn btn-secondary" id="link-rules">? Rules Guide</a>
+          <button id="btn-open-install" class="btn btn-secondary" type="button">📲 Install App</button>
+        </div>
+        <button id="btn-install-pwa" class="btn btn-primary btn-block" style="display:none; margin-top:8px;" type="button">⬇ Install App Offline</button>
+
+        <div class="settings-group-title danger-title">Danger Zone</div>
+        <button id="btn-reset-save" class="btn btn-danger btn-block" type="button" style="font-size:12.5px; padding:9px 12px;">Reset All Saved Progress</button>
       </div>
-      <div id="update-status" class="update-status hidden" role="status" aria-live="polite"></div>
-      <div style="margin-top:12px; font-size:12px; font-weight:700; opacity:0.7; text-transform:uppercase; letter-spacing:0.06em;">Shell Color Theme</div>
-      <div class="theme-grid" id="theme-grid"></div>
-      <div class="btn-row" style="margin-top:12px;">
-        <a href="./rules.html" class="btn btn-secondary" id="link-rules" style="width:100%;">? How to Play &amp; Rules</a>
-        <button id="btn-open-install" class="btn btn-secondary" type="button" style="width:100%;">📲 Install App (Android / iOS)</button>
-      </div>
-      <div class="btn-row" style="margin-top:10px;">
-        <button id="btn-install-pwa" class="btn btn-primary" style="display:none; width:100%;">⬇ Install App Offline</button>
-        <button id="btn-reset-save" class="btn btn-danger" style="width:100%; font-size:12.5px; padding:8px 12px; opacity:0.86;">Reset Saved Progress</button>
+
+      <!-- Tab 3: Debug / Biome Sandbox -->
+      <div id="panel-set-debug" class="settings-panel hidden" role="tabpanel" aria-labelledby="tab-set-debug">
+        <div class="debug-box" style="margin-top:2px;">
+          <div class="debug-head">
+            <span>🧪 Biome Level Generator</span>
+            <button id="tog-perm-star" class="toggle-btn" type="button" style="padding:4px 9px; font-size:11px;">★ Perm Star: Off</button>
+          </div>
+          <p class="debug-desc">Generate an instant practice stage in any of the 20 biomes. Debug Star only applies inside generated stages.</p>
+          <div class="debug-row">
+            <select id="debug-biome-select" class="debug-select" aria-label="Debug biome">
+              <option value="overworld">🌿 Overworld Plains</option>
+              <option value="underground">⛏ Underground Cavern</option>
+              <option value="sky">🌳 Sky Treetops</option>
+              <option value="cloud_vine">☁️ Cloud Heaven &amp; Vine</option>
+              <option value="mushroom">🍄 Mushroom Canopy</option>
+              <option value="underwater">🌊 Underwater Reef</option>
+              <option value="bridge">🐟 Cheep-Cheep Bridge</option>
+              <option value="night">🌙 Starlight Night</option>
+              <option value="snow">❄️ Winter Snow</option>
+              <option value="snow_treetop">🏔 Frosted Treetops</option>
+              <option value="castle">🏰 Castle Maze &amp; Boss</option>
+              <option value="castle_84">👑 8-4 Water Castle</option>
+              <option value="desert">🏜 Desert &amp; Angry Sun</option>
+              <option value="ghost">👻 Ghost House &amp; Boos</option>
+              <option value="airship">⚓ Sky Airship &amp; Bob-ombs</option>
+              <option value="volcano">🌋 Volcano &amp; Thwomps</option>
+              <option value="jungle">🌴 Jungle &amp; Wigglers</option>
+              <option value="giant">🦕 Giant Land (2×)</option>
+              <option value="shipwreck">⚓ Sunken Ghost Ship</option>
+              <option value="star_road">🌌 Star Road Summit</option>
+            </select>
+            <button id="btn-debug-play" class="btn btn-primary" type="button" style="padding:8px 13px; font-size:12.5px;">▶ Play</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
